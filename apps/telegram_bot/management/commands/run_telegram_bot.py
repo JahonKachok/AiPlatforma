@@ -736,7 +736,9 @@ class Command(BaseCommand):
             from apps.ai_agents.services import transcribe
             from apps.core.runtime_config import get_config as _cfg
 
-            if not await sync_to_async(_cfg)("GEMINI_API_KEY"):
+            # VAQTINCHA: Gemini o'chirilgan — ovozli xabarlar qabul qilinmaydi.
+            # Qayta yoqish: quyidagi qatorni `if not await sync_to_async(_cfg)("GEMINI_API_KEY"):` ga qaytaring.
+            if True:
                 # Claude audio eshitmaydi — javobni to'qib chiqarmasin.
                 await update.message.reply_text(t("ag.voice_needs_gemini", lang))
                 return

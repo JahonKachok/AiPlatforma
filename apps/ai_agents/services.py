@@ -15,12 +15,14 @@ logger = logging.getLogger(__name__)
 
 def get_provider() -> str | None:
     """Ishlatiladigan provayderni qaytaradi: "gemini", "anthropic" yoki None."""
-    forced = get_config("AI_PROVIDER")
-    if forced in ("gemini", "anthropic"):
-        key = get_config("GEMINI_API_KEY") if forced == "gemini" else get_config("ANTHROPIC_API_KEY")
-        return forced if key else None
-    if get_config("GEMINI_API_KEY"):
-        return "gemini"
+    # VAQTINCHA: Gemini o'chirilgan — faqat Claude ishlatiladi. Qayta yoqish
+    # uchun quyidagi izohdagi qatorlarni tiklang (transcribe() ga ham qarang).
+    # forced = get_config("AI_PROVIDER")
+    # if forced in ("gemini", "anthropic"):
+    #     key = get_config("GEMINI_API_KEY") if forced == "gemini" else get_config("ANTHROPIC_API_KEY")
+    #     return forced if key else None
+    # if get_config("GEMINI_API_KEY"):
+    #     return "gemini"
     if get_config("ANTHROPIC_API_KEY"):
         return "anthropic"
     return None
@@ -276,6 +278,8 @@ def ask_json(system: str, prompt: str, schema: dict, agent: str = "", max_tokens
 def transcribe(audio: tuple[bytes, str]) -> str | None:
     """Ovozli xabar -> matn (faqat Gemini eshita oladi). Matn keyin oddiy xabar
     kabi Orchestrator'dan o'tadi. Gemini sozlanmagan bo'lsa None."""
+    # VAQTINCHA: Gemini o'chirilgan (get_provider() ga qarang).
+    return None
     if not get_config("GEMINI_API_KEY"):
         return None
     try:

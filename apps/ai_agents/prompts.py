@@ -195,6 +195,34 @@ AGENTS = {
     "secretary": (SECRETARY, SECRETARY_SCHEMA, "worker"),
 }
 
+# --- O'z-o'zini o'rgatish (learning.py) ----------------------------------------
+
+LESSON = (
+    "An AI agent of a design/construction company made a mistake and the user corrected it. "
+    "Turn the correction into ONE short, general, reusable instruction for the agent (imperative, "
+    "max 25 words, in the user's language), not a retelling of this case. Keep concrete facts the user "
+    "insists on (names, categories, defaults). scope=all if it applies to every agent (e.g. tone, "
+    "language), else agent. Reply JSON only."
+)
+LESSON_SCHEMA = {
+    "type": "object",
+    "properties": {"rule": {"type": "string"}, "scope": {"type": "string", "enum": ["agent", "all"]}},
+    "required": ["rule", "scope"],
+    "additionalProperties": False,
+}
+
+CONSOLIDATE = (
+    "Merge an AI agent's learned user rules (newest first) into at most 8 short rules: drop duplicates, "
+    "merge overlapping ones, and when two rules conflict keep the NEWER one. Keep the original language. "
+    "Reply JSON only."
+)
+CONSOLIDATE_SCHEMA = {
+    "type": "object",
+    "properties": {"rules": {"type": "array", "items": {"type": "string"}}},
+    "required": ["rules"],
+    "additionalProperties": False,
+}
+
 # Ishchi kompyuterga ish: qaysi fayllar (tarjima / PDF+shtamp / normokontrol).
 WORKER_REQUEST = (
     "Extract which project files the user wants processed. project: name from the list ('' if not said). "

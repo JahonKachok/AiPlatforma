@@ -16,6 +16,6 @@ class AILogAdmin(admin.ModelAdmin):
 
 @admin.register(AgentMemory)
 class AgentMemoryAdmin(admin.ModelAdmin):
-    list_display = ["agent", "text", "user", "created_at"]
-    list_filter = ["agent"]
+    list_display = ["agent", "text", "source", "user", "created_at"]
+    list_filter = ["agent", "source"]
     search_fields = ["text"]

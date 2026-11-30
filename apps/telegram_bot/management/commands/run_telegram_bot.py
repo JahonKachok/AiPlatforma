@@ -114,7 +114,7 @@ class Command(BaseCommand):
         def main_keyboard(lang, is_manager=False):
             rows = [
                 [t("menu.profile", lang), t("menu.upload", lang)],
-                [t("menu.help", lang), t("menu.settings", lang)],
+                [t("menu.agents", lang), t("menu.help", lang), t("menu.settings", lang)],
             ]
             if is_manager:
                 rows.insert(0, [t("menu.report", lang)])
@@ -317,6 +317,8 @@ class Command(BaseCommand):
                 await settings_menu(update, context)
             elif key == "menu.report":
                 await ai_report(update, context)
+            elif key == "menu.agents":
+                await agents_cmd(update, context)
             elif key == "menu.upload":
                 lang = await get_lang(update, context)
                 await update.message.reply_text(t("upload.hint", lang))
@@ -651,9 +653,115 @@ class Command(BaseCommand):
             reply = await _orchestrator_reply(update.effective_chat.id, text, lang)
             if reply is None:
                 return False
+            buttons = reply.buttons
+            if reply.agent:
+                _remember_last(context, reply.agent, text, reply.text)
+                if not buttons:
+                    buttons = _agent_buttons(reply.agent, lang)
             await update.effective_chat.send_message(
-                reply.text, parse_mode="HTML" if reply.html else None, reply_markup=_markup(reply.buttons))
+                reply.text, parse_mode="HTML" if reply.html else None, reply_markup=_markup(buttons))
             return True
+
+        # --- Agentlar qo'llanmasi va o'z-o'zini o'rgatish (ai_agents/learning.py)
+
+        TEACH_WAIT_SECONDS = 10 * 60
+
+        def _remember_last(context, agent, text, result):
+            """Oxirgi agent javobi — «✏️ O'rgatish» bosilsa, saboqqa kontekst bo'ladi."""
+            context.user_data["ag_last"] = {"agent": agent, "text": text[:600], "result": (result or "")[:600]}
+
+        def _agent_buttons(agent, lang):
+            from apps.ai_agents import learning
+
+            if agent not in learning.CATALOG or agent in learning.NOT_TRAINABLE:
+                return []
+            return [[(t("agent.btn_info", lang, name=t(f"agent.{agent}", lang)), f"ai:i:{agent}"),
+                     (t("agent.btn_teach", lang), f"ai:t:{agent}")]]
+
+        def _teach_only(lang):
+            return [[(t("agent.btn_teach", lang), "ai:t:chat")]]
+
+        def _take_teach(context):
+            wait = context.user_data.pop("ag_teach", None)
+            if wait and time.monotonic() - wait["at"] < TEACH_WAIT_SECONDS:
+                return wait
+            return None
+
+        @sync_to_async
+        def _learn(chat_id, wait, correction):
+            from apps.ai_agents import learning
+
+            user = _user_by_chat_sync(chat_id)
+            if user is None:
+                return None
+            return learning.learn(user, wait["agent"], correction, wait.get("text", ""), wait.get("result", ""))
+
+        async def _apply_teach(update, context, wait, correction, lang):
+            await update.effective_chat.send_action("typing")
+            rule = await _learn(update.effective_chat.id, wait, correction)
+            if rule is None:
+                await update.effective_chat.send_message(t("not_linked", lang))
+            elif rule:
+                from apps.ai_agents import learning
+
+                await update.effective_chat.send_message(
+                    t("agent.learned_ok", lang, name=learning.label(wait["agent"], lang), rule=rule))
+
+        @sync_to_async
+        def _guide(chat_id, action, arg, lang):
+            from apps.ai_agents import learning
+
+            user = _user_by_chat_sync(chat_id)
+            if action == "f" and user and arg in learning.CATALOG:
+                learning.forget(user, agent=arg)
+            if action == "d" and user and arg.isdigit():
+                learning.forget(user, pk=int(arg))
+            if action in ("i", "f") and arg in learning.CATALOG:
+                return learning.card(user, arg, lang)
+            if action in ("l", "d") and user:
+                return learning.learned_list(user, lang)
+            return learning.overview(user, lang)
+
+        async def agents_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+            """/agents — agentlar qanday ishlashi, nimalarni o'rgangani."""
+            lang = await get_lang(update, context)
+            text, buttons = await _guide(update.effective_chat.id, "o", "", lang)
+            await update.message.reply_html(text, reply_markup=_markup(buttons))
+
+        async def cancel_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+            lang = await get_lang(update, context)
+            context.user_data.pop("ag_teach", None)
+            await update.message.reply_text(t("agent.teach_cancelled", lang))
+
+        async def ai_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+            """ai:o — umumiy; ai:i:<agent> — karta; ai:l — qoidalarim; ai:t:<agent> — o'rgatish;
+            ai:f:<agent> — agent qoidalarini o'chirish; ai:d:<id> — bitta qoidani o'chirish."""
+            from apps.ai_agents import learning
+
+            query = update.callback_query
+            await query.answer()
+            lang = await get_lang(update, context)
+            parts = query.data.split(":", 2)
+            action, arg = parts[1] if len(parts) > 1 else "o", parts[2] if len(parts) > 2 else ""
+            if action == "t":
+                if await sync_to_async(_user_by_chat_sync)(update.effective_chat.id) is None:
+                    await update.effective_chat.send_message(t("not_linked", lang))
+                    return
+                agent = arg if arg in learning.CATALOG else "chat"
+                last = context.user_data.get("ag_last") or {}
+                same = last.get("agent") == agent
+                context.user_data["ag_teach"] = {
+                    "agent": agent, "at": time.monotonic(),
+                    "text": last.get("text", "") if same else "", "result": last.get("result", "") if same else "",
+                }
+                await update.effective_chat.send_message(
+                    t("agent.teach_ask", lang, name=learning.label(agent, lang)))
+                return
+            text, buttons = await _guide(update.effective_chat.id, action, arg, lang)
+            try:
+                await query.edit_message_text(text, parse_mode="HTML", reply_markup=_markup(buttons))
+            except Exception:  # xabar o'zgarmagan yoki juda eski — yangisini yuboramiz
+                await update.effective_chat.send_message(text, parse_mode="HTML", reply_markup=_markup(buttons))
 
         async def ag_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             """Agent amalini tasdiqlash/bekor qilish (moliya yozuvi)."""
@@ -668,7 +776,7 @@ class Command(BaseCommand):
                 await query.edit_message_reply_markup(reply_markup=None)
             except Exception:
                 pass
-            await update.effective_chat.send_message(reply.text)
+            await update.effective_chat.send_message(reply.text, reply_markup=_markup(reply.buttons))
 
         async def sg_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             """Direktor: hujjatga imzo va muhr qo'yish yoki rad etish."""
@@ -700,6 +808,10 @@ class Command(BaseCommand):
                 reply = await sync_to_async(dispatcher.handle_text)(update.effective_chat.id, wait, text)
                 await _send_reply(update.effective_chat, reply, context)
                 return
+            teach = _take_teach(context)
+            if teach:
+                await _apply_teach(update, context, teach, text, lang)
+                return
             if await _orchestrate(update, context, text, lang):
                 return
             history = context.user_data.get("ai_history", [])
@@ -718,7 +830,8 @@ class Command(BaseCommand):
             else:
                 history.extend([("user", text), ("assistant", answer)])
                 context.user_data["ai_history"] = history[-8:]
-                await update.message.reply_text(answer, reply_markup=_markup(buttons))
+                _remember_last(context, "chat", text, answer)
+                await update.message.reply_text(answer, reply_markup=_markup(buttons or _teach_only(lang)))
                 if documents:
                     await _send_found_documents(update, documents)
 
@@ -748,6 +861,10 @@ class Command(BaseCommand):
                 # Avval matnga: keyin Orchestrator (pul, ZIP, KPI) yoki oddiy chat —
                 # audio modelga ikkinchi marta yuborilmaydi.
                 transcript = await sync_to_async(transcribe)((data, voice.mime_type or "audio/ogg"))
+                teach = _take_teach(context)
+                if teach and transcript:  # ovoz bilan o'rgatish
+                    await _apply_teach(update, context, teach, transcript, lang)
+                    return
                 if transcript:
                     if await _orchestrate(update, context, transcript, lang):
                         return
@@ -767,7 +884,8 @@ class Command(BaseCommand):
             else:
                 history.extend([("user", f"[ovozli xabar, {voice.duration}s]"), ("assistant", answer)])
                 context.user_data["ai_history"] = history[-8:]
-                await update.message.reply_text(answer, reply_markup=_markup(buttons))
+                _remember_last(context, "chat", transcript or "", answer)
+                await update.message.reply_text(answer, reply_markup=_markup(buttons or _teach_only(lang)))
                 if documents:
                     await _send_found_documents(update, documents)
 
@@ -778,18 +896,21 @@ class Command(BaseCommand):
                 None: [  # standart (til aniqlanmaganda)
                     ("start", "Botni ishga tushirish"), ("whoami", "Profil ma'lumotlari"),
                     ("report", "Kunlik hisobot (foiz)"), ("kpi", "KPI ballarim"),
+                    ("agents", "AI agentlar va ularni o'rgatish"),
                     ("link", "Hisobni ulash"), ("unlink", "Hisobni uzish"),
                     ("help", "Yordam"),
                 ],
                 "ru": [
                     ("start", "Запустить бота"), ("whoami", "Данные профиля"),
                     ("report", "Ежедневный отчёт (%)"), ("kpi", "Мои баллы KPI"),
+                    ("agents", "AI-агенты и их обучение"),
                     ("link", "Привязать аккаунт"), ("unlink", "Отвязать аккаунт"),
                     ("help", "Помощь"),
                 ],
                 "en": [
                     ("start", "Start the bot"), ("whoami", "Profile info"),
                     ("report", "Daily report (%)"), ("kpi", "My KPI points"),
+                    ("agents", "AI agents and teaching them"),
                     ("link", "Link account"), ("unlink", "Unlink account"),
                     ("help", "Help"),
                 ],
@@ -830,6 +951,9 @@ class Command(BaseCommand):
         application.add_handler(CommandHandler("unlink", unlink))
         application.add_handler(CommandHandler("report", pd_report))
         application.add_handler(CommandHandler("kpi", pd_kpi))
+        application.add_handler(CommandHandler("agents", agents_cmd))
+        application.add_handler(CommandHandler("cancel", cancel_cmd))
+        application.add_handler(CallbackQueryHandler(ai_callback, pattern=r"^ai:"))
         application.add_handler(MessageHandler(filters.Document.ALL | filters.PHOTO, receive_file))
         application.add_handler(MessageHandler(filters.VOICE, voice_message))
         application.add_handler(CallbackQueryHandler(choose_project, pattern=r"^tgdoc:"))

@@ -283,3 +283,117 @@ class AskJsonTests(TestCase):
         with self.settings(AI_MODEL="claude-haiku-5-5"), mock.patch.object(services, "_get_anthropic_client", return_value=client):
             services.ask_json("s", "p", {}, agent="x")
         self.assertNotIn("fallbacks", client.messages.create.call_args.kwargs)
+
+
+LEARN_ASK = "apps.ai_agents.learning.ask_json"
+
+
+class LearningTests(TestCase):
+    """Agentlarning o'z-o'zini o'rgatishi va Telegram qo'llanmasi (learning.py)."""
+
+    def setUp(self):
+        self.boss = User.objects.create_user(email="l@example.com", password="x", full_name="Boss", role=User.Role.MANAGER)
+        self.project = Project.objects.create(name="Zavod", created_by=self.boss)
+
+    def test_correction_becomes_a_rule_in_the_agent_prompt(self):
+        from . import learning
+
+        with mock.patch(LEARN_ASK, return_value={"rule": "Dollar to'lovlarini naqd deb yoz", "scope": "agent"}) as ask:
+            rule = learning.learn(self.boss, "treasurer", "naqd edi, o'tkazma emas", "50 dollar berdim", "Kaznachey: ...")
+        self.assertEqual(rule, "Dollar to'lovlarini naqd deb yoz")
+        self.assertIn("naqd edi", ask.call_args.args[1])
+        memory = AgentMemory.objects.get()
+        self.assertEqual((memory.agent, memory.source), ("treasurer", AgentMemory.Source.LEARNED))
+        with mock.patch(ASK, return_value=finance()) as ask:
+            orchestrator.handle(self.boss, "100 dollar to'ladim Zavod", "uz")
+        self.assertIn("naqd deb yoz", ask.call_args.args[0])
+
+    def test_without_ai_the_correction_itself_is_kept_and_duplicates_skipped(self):
+        from . import learning
+
+        with mock.patch(LEARN_ASK, return_value=None):
+            learning.learn(self.boss, "archivist", "PDF'larni ham qo'sh")
+            learning.learn(self.boss, "archivist", "PDF'larni ham qo'sh")
+        self.assertEqual(list(AgentMemory.objects.values_list("text", flat=True)), ["PDF'larni ham qo'sh"])
+
+    def test_general_lesson_applies_to_all_agents(self):
+        from . import learning
+
+        with mock.patch(LEARN_ASK, return_value={"rule": "Qisqa javob ber", "scope": "all"}):
+            learning.learn(self.boss, "chat", "uzun yozma")
+        self.assertEqual(AgentMemory.objects.get().agent, "*")
+        self.assertIn("Qisqa javob ber", learning.memory_rules(self.boss, "secretary"))
+
+    def test_rules_are_consolidated_when_over_limit(self):
+        from . import learning
+
+        for n in range(learning.MEMORY_LIMIT):
+            AgentMemory.objects.create(user=self.boss, agent="translator", text=f"qoida {n}")
+        answers = [{"rule": "yangi qoida", "scope": "agent"}, {"rules": ["birlashgan A", "birlashgan B"]}]
+        with mock.patch(LEARN_ASK, side_effect=answers):
+            learning.learn(self.boss, "translator", "yana bir tuzatish")
+        texts = list(AgentMemory.objects.filter(agent="translator").values_list("text", flat=True))
+        self.assertEqual(sorted(texts), ["birlashgan A", "birlashgan B"])
+        self.assertEqual(learning.memory_rules(self.boss, "translator").count("\n- "), 2)
+
+    def test_failed_consolidation_keeps_memory_bounded(self):
+        from . import learning
+
+        for n in range(learning.MEMORY_LIMIT):
+            AgentMemory.objects.create(user=self.boss, agent="translator", text=f"qoida {n}")
+        with mock.patch(LEARN_ASK, return_value=None):
+            learning.learn(self.boss, "translator", "yana bir tuzatish")
+        self.assertEqual(AgentMemory.objects.filter(agent="translator").count(), learning.MEMORY_LIMIT)
+
+    def test_guide_is_routed_without_llm_and_lists_every_agent(self):
+        from . import learning
+
+        self.assertEqual(orchestrator.route("Agentlar qanday ishlaydi?"), "guide")
+        self.assertEqual(orchestrator.route("Как ты работаешь?"), "guide")
+        with mock.patch(ASK) as ask:
+            reply = orchestrator.handle(self.boss, "agentlar", "uz")
+        ask.assert_not_called()
+        self.assertTrue(reply.html)
+        callbacks = [data for row in reply.buttons for _, data in row]
+        self.assertEqual(callbacks, [f"ai:i:{k}" for k in learning.CATALOG])
+
+    def test_agent_card_explains_and_shows_learned_rules(self):
+        from . import learning
+
+        AgentMemory.objects.create(user=self.boss, agent="archivist", text="<b>DWG</b> & PDF birga")
+        text, buttons = learning.card(self.boss, "archivist", "uz")
+        self.assertIn("Arxivarius", text)
+        self.assertIn("&lt;b&gt;DWG&lt;/b&gt; &amp; PDF", text)  # HTML xavfsiz
+        self.assertIn(("✏️ O'rgatish", "ai:t:archivist"), buttons[0])
+        self.assertIn("ai:f:archivist", [d for _, d in buttons[0]])
+        self.assertEqual(learning.forget(self.boss, agent="archivist"), 1)
+        text, buttons = learning.card(self.boss, "kpi", "ru")
+        self.assertIn("не обучается", text)
+        self.assertEqual(buttons, [[("⬅️ Агенты", "ai:o")]])
+
+    def test_forget_only_touches_own_rules(self):
+        from . import learning
+
+        other = User.objects.create_user(email="o@example.com", password="x", full_name="O", role=User.Role.DESIGNER)
+        mine = AgentMemory.objects.create(user=self.boss, agent="chat", text="a")
+        theirs = AgentMemory.objects.create(user=other, agent="chat", text="b")
+        self.assertEqual(learning.forget(self.boss, pk=theirs.pk), 0)
+        self.assertEqual(learning.forget(self.boss, pk=mine.pk), 1)
+
+    def test_agent_reply_is_tagged_and_cancel_offers_teaching(self):
+        with mock.patch(ASK, return_value=finance()):
+            reply = orchestrator.handle(self.boss, "50 dollar to'ladim Zavod", "uz")
+        self.assertEqual(reply.agent, "treasurer")
+        reply = orchestrator.confirm(self.boss, reply.buttons[0][1][1], "uz")
+        self.assertEqual(reply.buttons, [[("✏️ O'rgatish", "ai:t:treasurer")]])
+        self.assertFalse(FinancialRecord.objects.exists())
+
+    def test_every_agent_has_texts_in_every_language(self):
+        from apps.telegram_bot.texts import LANGS, T
+
+        from . import learning
+
+        for key in learning.CATALOG:
+            for lang in LANGS:
+                self.assertTrue(T[f"agent.{key}"].get(lang), (key, lang))
+                self.assertTrue(T[f"agent.{key}.how"].get(lang), (key, lang))

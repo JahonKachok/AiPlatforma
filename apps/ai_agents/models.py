@@ -39,12 +39,18 @@ class AILog(models.Model):
 class AgentMemory(models.Model):
     """Foydalanuvchi tuzatishlari («eslab qol: matn ustma-ust tushmasin») —
     keyingi so'rovlarda shu agentning promptiga qisqa qoida bo'lib qo'shiladi.
-    agent="*" — barcha agentlar uchun."""
+    agent="*" — barcha agentlar uchun. source=learned — agent tuzatishdan o'zi
+    chiqargan saboq (learning.py)."""
+
+    class Source(models.TextChoices):
+        USER = "user", "Foydalanuvchi aytgan"
+        LEARNED = "learned", "Agent o'rgangan"
 
     user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, null=True, blank=True,
                              related_name="agent_memories")
     agent = models.CharField(max_length=32, default="*", db_index=True)
     text = models.CharField(max_length=500)
+    source = models.CharField(max_length=16, choices=Source.choices, default=Source.USER)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

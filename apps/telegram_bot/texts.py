@@ -57,7 +57,8 @@ T = {
         "uz": "/start — botni ishga tushirish\n"
               "/link &lt;token&gt; — hisobni ulash\n"
               "/unlink — hisobni uzish\n"
-              "/whoami — profil ma'lumotlari\n\n"
+              "/whoami — profil ma'lumotlari\n"
+              "/agents — AI agentlar qanday ishlaydi va ularni o'rgatish\n\n"
               "📎 Fayl yuborib, izohida mazmunini yozsangiz, "
               "u platformadagi hujjatlar bo'limiga saqlanadi.\n\n"
               "🤖 AI yordamchi: oddiy xabar yozing — loyihalar va vazifalar "
@@ -70,7 +71,8 @@ T = {
         "ru": "/start — запустить бота\n"
               "/link &lt;token&gt; — привязать аккаунт\n"
               "/unlink — отвязать аккаунт\n"
-              "/whoami — данные профиля\n\n"
+              "/whoami — данные профиля\n"
+              "/agents — как работают AI-агенты и их обучение\n\n"
               "📎 Если вы отправите файл с описанием в подписи, "
               "он сохранится в разделе документов платформы.\n\n"
               "🤖 AI-помощник: напишите обычное сообщение — ответит по проектам "
@@ -83,7 +85,8 @@ T = {
         "en": "/start — start the bot\n"
               "/link &lt;token&gt; — link account\n"
               "/unlink — unlink account\n"
-              "/whoami — profile info\n\n"
+              "/whoami — profile info\n"
+              "/agents — how the AI agents work and how to teach them\n\n"
               "📎 When you send a file with a caption describing it, "
               "it is saved to the platform's documents section.\n\n"
               "🤖 AI assistant: just type a message — it answers about projects "
@@ -535,9 +538,273 @@ T = {
               "• accepted without reworks: {clean}; each rework: −{rework}\n"
               "• missed daily report: −{missed} (at most −{missed_max} per task)",
     },
+    # --- Agentlar qo'llanmasi va o'z-o'zini o'rgatish (ai_agents/learning.py) -
+    "menu.agents": {"uz": "🤖 Agentlar", "ru": "🤖 Агенты", "en": "🤖 Agents"},
+    "ag.cancelled_teach": {
+        "uz": "Bekor qilindi. Agent noto'g'ri tushungan bo'lsa — «✏️ O'rgatish»ni bosing, keyingi safar xato qilmaydi.",
+        "ru": "Отменено. Если агент понял неверно — нажмите «✏️ Обучить», в следующий раз он не ошибётся.",
+        "en": "Cancelled. If the agent got it wrong, press «✏️ Teach» and it will not repeat the mistake.",
+    },
+    "agent.overview": {
+        "uz": "🤖 <b>AI agentlar qanday ishlaydi</b>\n\n"
+              "1️⃣ Siz oddiy xabar yoki 🎤 ovoz yuborasiz.\n"
+              "2️⃣ <b>Orchestrator</b> kalit so'zlar bo'yicha (tokensiz) kerakli agentni tanlaydi: "
+              "pul → Kaznachey/Zavxoz, «zip» → Arxivarius, «tarjima qil» → Tarjimon...\n"
+              "3️⃣ Agent xabardan kerakli ma'lumotni ajratadi (loyiha, summa, fayllar) va "
+              "sizning qoidalaringizni hisobga oladi.\n"
+              "4️⃣ Pul yozuvlari va vazifalar faqat siz <b>✅ tasdiqlaganingizdan</b> keyin bajariladi.\n"
+              "5️⃣ Hech bir agentga tegishli bo'lmasa — AI yordamchi javob beradi.\n\n"
+              "🧠 <b>Agentlar o'z-o'zini o'rgatadi:</b> javob ostidagi «✏️ O'rgatish»ni bosib, nima "
+              "noto'g'ri bo'lganini yozing — agent undan qisqa qoida chiqarib eslab qoladi. "
+              "Qoidalar ko'payib ketsa, o'zi jamlab ixchamlaydi. «Eslab qol: ...» deb yozish ham mumkin.\n"
+              "Siz o'rgatgan qoidalar: <b>{learned}</b>\n\n"
+              "Batafsil bilish uchun agentni tanlang 👇",
+        "ru": "🤖 <b>Как работают AI-агенты</b>\n\n"
+              "1️⃣ Вы отправляете обычное сообщение или 🎤 голос.\n"
+              "2️⃣ <b>Оркестратор</b> по ключевым словам (без токенов) выбирает агента: "
+              "деньги → Казначей/Завхоз, «zip» → Архивариус, «переведи» → Переводчик...\n"
+              "3️⃣ Агент извлекает нужные данные (проект, сумму, файлы) с учётом ваших правил.\n"
+              "4️⃣ Денежные записи и задачи выполняются только после вашего <b>✅ подтверждения</b>.\n"
+              "5️⃣ Если сообщение не для агента — отвечает AI-помощник.\n\n"
+              "🧠 <b>Агенты обучаются сами:</b> нажмите «✏️ Обучить» под ответом и напишите, что было "
+              "не так — агент сделает из этого короткое правило и запомнит. Когда правил становится "
+              "много, он сам их объединяет. Можно и написать «Запомни: ...».\n"
+              "Ваших правил: <b>{learned}</b>\n\n"
+              "Выберите агента, чтобы узнать подробнее 👇",
+        "en": "🤖 <b>How the AI agents work</b>\n\n"
+              "1️⃣ You send a plain message or a 🎤 voice note.\n"
+              "2️⃣ The <b>Orchestrator</b> picks an agent by keywords (no tokens spent): "
+              "money → Treasurer/Quartermaster, «zip» → Archivist, «translate» → Translator...\n"
+              "3️⃣ The agent extracts what it needs (project, amount, files), applying your rules.\n"
+              "4️⃣ Money records and tasks are executed only after you <b>✅ confirm</b>.\n"
+              "5️⃣ If no agent fits, the AI assistant answers.\n\n"
+              "🧠 <b>Agents teach themselves:</b> press «✏️ Teach» under a reply and say what was "
+              "wrong — the agent turns it into a short rule and remembers it. When rules pile up, it "
+              "merges them by itself. You can also write «Remember: ...».\n"
+              "Rules you have taught: <b>{learned}</b>\n\n"
+              "Pick an agent to learn more 👇",
+    },
+    "agent.all": {"uz": "🌐 Barcha agentlar", "ru": "🌐 Все агенты", "en": "🌐 All agents"},
+    "agent.chat": {"uz": "AI yordamchi", "ru": "AI-помощник", "en": "AI assistant"},
+    "agent.chat.how": {
+        "uz": "Loyihalar, vazifalar, muddatlar va hujjatlar haqidagi savollarga javob beradi; menejerlar uchun "
+              "loyiha/vazifa yaratadi va holatini o'zgartiradi (tasdiq bilan).\n"
+              "<i>Misol:</i> «Qaysi vazifalar kechikyapti?», «Sardorga chizmalarni tekshirishni ber».\n"
+              "<i>Qanday:</i> platformadagi ma'lumotlarni vositalar (qidiruv, ro'yxatlar) orqali o'qiydi, "
+              "oxirgi 4 ta xabarni eslab turadi.",
+        "ru": "Отвечает на вопросы о проектах, задачах, сроках и документах; менеджерам создаёт проекты/задачи "
+              "и меняет статусы (с подтверждением).\n"
+              "<i>Пример:</i> «Какие задачи просрочены?», «Поручи Сардору проверку чертежей».\n"
+              "<i>Как:</i> читает данные платформы через инструменты (поиск, списки), помнит последние 4 сообщения.",
+        "en": "Answers questions about projects, tasks, deadlines and documents; for managers it creates "
+              "projects/tasks and changes statuses (with confirmation).\n"
+              "<i>Example:</i> «Which tasks are overdue?», «Assign drawing review to Sardor».\n"
+              "<i>How:</i> reads platform data through tools (search, lists) and remembers the last 4 messages.",
+    },
+    "agent.dispatcher": {"uz": "Dispetcher", "ru": "Диспетчер", "en": "Dispatcher"},
+    "agent.dispatcher.how": {
+        "uz": "Vazifalarni tarqatadi, kunlik foiz hisobotini so'raydi va muddat xavfli bo'lsa trevoga beradi.\n"
+              "<i>Misol:</i> /report — faol vazifalar bo'yicha foiz tugmalari.\n"
+              "<i>Qanday:</i> AI'siz, qat'iy qoidalar bilan: muddatning 50% / 70% o'tib, ish orqada qolsa — "
+              "sizga va rahbarga xabar.",
+        "ru": "Раздаёт задачи, запрашивает ежедневный процент выполнения и бьёт тревогу при угрозе срока.\n"
+              "<i>Пример:</i> /report — кнопки процента по активным задачам.\n"
+              "<i>Как:</i> без AI, по жёстким правилам: прошло 50% / 70% срока, а работа отстаёт — "
+              "сообщение вам и руководителю.",
+        "en": "Hands out tasks, asks for a daily completion percentage and raises an alarm when a deadline is at risk.\n"
+              "<i>Example:</i> /report — percentage buttons for active tasks.\n"
+              "<i>How:</i> no AI, fixed rules: when 50% / 70% of the term has passed and work lags — "
+              "you and your manager are notified.",
+    },
+    "agent.kpi": {"uz": "KPI", "ru": "KPI", "en": "KPI"},
+    "agent.kpi.how": {
+        "uz": "Oylik ballaringiz va reytingdagi o'rningizni ko'rsatadi.\n"
+              "<i>Misol:</i> «KPI ballarim», /kpi.\n"
+              "<i>Qanday:</i> ballar kodda yozilgan qoidalar bo'yicha avtomatik hisoblanadi (muddat, qayta ishlash, "
+              "hisobotlar) — iltimos bilan o'zgarmaydi.",
+        "ru": "Показывает ваши баллы за месяц и место в рейтинге.\n"
+              "<i>Пример:</i> «мои баллы KPI», /kpi.\n"
+              "<i>Как:</i> баллы считаются автоматически по правилам в коде (сроки, доработки, отчёты) — "
+              "по просьбам не меняются.",
+        "en": "Shows your monthly points and rank.\n"
+              "<i>Example:</i> «my KPI points», /kpi.\n"
+              "<i>How:</i> points are computed automatically by rules in code (deadlines, reworks, reports) — "
+              "they do not change on request.",
+    },
+    "agent.treasurer": {"uz": "Kaznachey", "ru": "Казначей", "en": "Treasurer"},
+    "agent.treasurer.how": {
+        "uz": "Loyiha bo'yicha kirim/chiqimni yozadi (faqat rahbar).\n"
+              "<i>Misol:</i> «Bugun Zavod bo'yicha o'tkazgichga 50 dollar naqd berdim».\n"
+              "<i>Qanday:</i> summa + pul so'zi bo'lsa ishga tushadi, AI summa, valyuta, loyiha, kim va toifani "
+              "ajratadi, siz ✅ bosgandan keyingina yoziladi va loyiha balansi ko'rsatiladi.",
+        "ru": "Записывает приход/расход по проекту (только руководитель).\n"
+              "<i>Пример:</i> «Сегодня отдал подрядчику 50 долларов наличными по проекту Завод».\n"
+              "<i>Как:</i> срабатывает на сумму + денежное слово, AI извлекает сумму, валюту, проект, контрагента "
+              "и категорию; запись — только после ✅, затем показывается баланс проекта.",
+        "en": "Records project income/expenses (management only).\n"
+              "<i>Example:</i> «Paid the contractor 50 dollars cash today for Zavod».\n"
+              "<i>How:</i> triggered by an amount + money word; AI extracts amount, currency, project, counterparty "
+              "and category; saved only after ✅, then the project balance is shown.",
+    },
+    "agent.quartermaster": {"uz": "Zavxoz", "ru": "Завхоз", "en": "Quartermaster"},
+    "agent.quartermaster.how": {
+        "uz": "Ofis xarajatlarini yozadi: ijara, maosh, mebel, kanselyariya, kommunal, soliq (faqat rahbar).\n"
+              "<i>Misol:</i> «Ofis ijarasi uchun 5 mln so'm to'ladim».\n"
+              "<i>Qanday:</i> Kaznachey bilan bir xil, lekin ofis so'zlari bo'lsa ishlaydi; oylik to'lovlar "
+              "muddatidan 3 kun oldin eslatadi.",
+        "ru": "Записывает офисные расходы: аренда, зарплата, мебель, канцелярия, коммуналка, налоги (только руководитель).\n"
+              "<i>Пример:</i> «Заплатил 5 млн сум за аренду офиса».\n"
+              "<i>Как:</i> как Казначей, но срабатывает на офисные слова; за 3 дня напоминает о ежемесячных платежах.",
+        "en": "Records office costs: rent, salary, furniture, stationery, utilities, tax (management only).\n"
+              "<i>Example:</i> «Paid 5 mln so'm for office rent».\n"
+              "<i>How:</i> like the Treasurer but triggered by office words; reminds of monthly payments 3 days ahead.",
+    },
+    "agent.archivist": {"uz": "Arxivarius", "ru": "Архивариус", "en": "Archivist"},
+    "agent.archivist.how": {
+        "uz": "Loyiha fayllarini topib, sizga yoki hamkasbga ZIP qilib Telegram'da yuboradi.\n"
+              "<i>Misol:</i> «Aliga Zavodning AR razdellarini zip qilib tashla».\n"
+              "<i>Qanday:</i> AI loyiha, obyekt, bo'lim (AR, KJ, OV...) va qabul qiluvchini ajratadi, fayllar "
+              "fon rejimida yuboriladi.",
+        "ru": "Находит файлы проекта и отправляет их вам или коллеге архивом ZIP в Telegram.\n"
+              "<i>Пример:</i> «Скинь Али разделы АР по Заводу в zip».\n"
+              "<i>Как:</i> AI извлекает проект, объект, раздел (АР, КЖ, ОВ...) и получателя, файлы уходят в фоне.",
+        "en": "Finds project files and sends them to you or a colleague as a ZIP in Telegram.\n"
+              "<i>Example:</i> «Zip the AR sections of Zavod and send them to Ali».\n"
+              "<i>How:</i> AI extracts project, object, discipline (AR, KJ, OV...) and recipient; files go out in the background.",
+    },
+    "agent.translator": {"uz": "Tarjimon", "ru": "Переводчик", "en": "Translator"},
+    "agent.translator.how": {
+        "uz": "DWG chizmalar va Excel fayllarni zh/ru/en tillariga tarjima qiladi.\n"
+              "<i>Misol:</i> «Zavod AR chizmalarini ruschaga tarjima qil».\n"
+              "<i>Qanday:</i> ishlar ishchi kompyuter (AutoCAD/Excel) navbatiga qo'yiladi; raqamlar, o'lchamlar va "
+              "kodlar o'zgarmaydi, matn ramkadan chiqib ketmasligi uchun qisqartiriladi.",
+        "ru": "Переводит чертежи DWG и файлы Excel на zh/ru/en.\n"
+              "<i>Пример:</i> «Переведи чертежи АР по Заводу на русский».\n"
+              "<i>Как:</i> задания ставятся в очередь рабочего компьютера (AutoCAD/Excel); числа, размеры и коды "
+              "не меняются, текст сокращается, чтобы не вылезал из рамки.",
+        "en": "Translates DWG drawings and Excel files into zh/ru/en.\n"
+              "<i>Example:</i> «Translate the Zavod AR drawings to Russian».\n"
+              "<i>How:</i> jobs are queued on the worker PC (AutoCAD/Excel); numbers, dimensions and codes stay, "
+              "text is shortened so it never overflows the frame.",
+    },
+    "agent.printer": {"uz": "Pechatnik-Shtampovshik", "ru": "Печатник-штамповщик", "en": "Printer-Stamper"},
+    "agent.printer.how": {
+        "uz": "DWG'ni PDF'ga chiqaradi va shtampni (asosiy yozuv) to'ldiradi.\n"
+              "<i>Misol:</i> «Zavod KJ chizmalarini pdf qil».\n"
+              "<i>Qanday:</i> ishchi kompyuterda AutoCAD orqali; shtamp maydonlarini loyiha ma'lumotidan AI to'ldiradi.",
+        "ru": "Выводит DWG в PDF и заполняет штамп (основную надпись).\n"
+              "<i>Пример:</i> «Сделай в pdf чертежи КЖ по Заводу».\n"
+              "<i>Как:</i> на рабочем компьютере через AutoCAD; поля штампа AI заполняет из данных проекта.",
+        "en": "Plots DWG to PDF and fills in the title block.\n"
+              "<i>Example:</i> «Make PDFs of the Zavod KJ drawings».\n"
+              "<i>How:</i> on the worker PC via AutoCAD; AI fills title-block fields from project data.",
+    },
+    "agent.gost": {"uz": "GOST rasmiylashtirish", "ru": "Оформление по ГОСТ", "en": "GOST formatting"},
+    "agent.gost.how": {
+        "uz": "Chizmaga GOST shablonini (ramka, shtamp, shriftlar) qo'llaydi.\n"
+              "<i>Misol:</i> «Zavod AR chizmalarini GOST bo'yicha rasmiylashtir».\n"
+              "<i>Qanday:</i> ishchi kompyuter navbatida AutoCAD orqali bajariladi.",
+        "ru": "Применяет к чертежу шаблон ГОСТ (рамка, штамп, шрифты).\n"
+              "<i>Пример:</i> «Оформи чертежи АР по Заводу по ГОСТ».\n"
+              "<i>Как:</i> выполняется в очереди рабочего компьютера через AutoCAD.",
+        "en": "Applies the GOST drafting template (frame, title block, fonts) to a drawing.\n"
+              "<i>Example:</i> «Format the Zavod AR drawings to GOST».\n"
+              "<i>How:</i> runs in the worker PC queue via AutoCAD.",
+    },
+    "agent.norm_control": {"uz": "Normokontrol", "ru": "Нормоконтроль", "en": "Norm control"},
+    "agent.norm_control.how": {
+        "uz": "Chizmalarni standartlarga tekshiradi: ustma-ust matn, ramka o'lchami, bo'sh shtamp maydonlari.\n"
+              "<i>Misol:</i> «Zavod OV chizmalarini normokontroldan o'tkaz».\n"
+              "<i>Qanday:</i> faktlarni kod ajratadi, AI faqat haqiqiy muammolarni «kritik/kichik» deb yozadi.",
+        "ru": "Проверяет чертежи на соответствие стандартам: наложение текста, формат рамки, пустые поля штампа.\n"
+              "<i>Пример:</i> «Проведи нормоконтроль чертежей ОВ по Заводу».\n"
+              "<i>Как:</i> факты извлекает код, AI записывает только реальные замечания «критичное/мелкое».",
+        "en": "Checks drawings against standards: overlapping text, frame size, empty title-block fields.\n"
+              "<i>Example:</i> «Run norm control on the Zavod OV drawings».\n"
+              "<i>How:</i> code extracts the facts, AI reports only real issues as critical/minor.",
+    },
+    "agent.drawing_pipeline": {"uz": "Chizmalar konveyeri", "ru": "Конвейер чертежей", "en": "Drawing pipeline"},
+    "agent.drawing_pipeline.how": {
+        "uz": "Bir buyruq bilan to'liq zanjir: tarjima (inglizchasi saqlanadi) → GOST → PDF.\n"
+              "<i>Misol:</i> «Zavod uchun chizmalar konveyerini ishga tushir».\n"
+              "<i>Qanday:</i> har bosqich tugagach keyingisi ishchi kompyuter navbatiga avtomatik qo'yiladi.",
+        "ru": "Полная цепочка одной командой: перевод (английский сохраняется) → ГОСТ → PDF.\n"
+              "<i>Пример:</i> «Запусти конвейер чертежей по Заводу».\n"
+              "<i>Как:</i> после каждого этапа следующий автоматически ставится в очередь рабочего компьютера.",
+        "en": "The full chain in one command: translate (English kept) → GOST → PDF.\n"
+              "<i>Example:</i> «Run the drawing pipeline for Zavod».\n"
+              "<i>How:</i> each step queues the next one on the worker PC automatically.",
+    },
+    "agent.secretary": {"uz": "Sekretar", "ru": "Секретарь", "en": "Secretary"},
+    "agent.secretary.how": {
+        "uz": "Rasmiy xat va shartnoma qoralamasini blankada tayyorlaydi; «imzola» izohli PDF'ni direktor "
+              "imzosi va muhriga yuboradi.\n"
+              "<i>Misol:</i> «Buyurtmachiga muddat uzaytirish haqida xat tayyorla».\n"
+              "<i>Qanday:</i> AI matnni yozadi, Word fayl ishchi kompyuterda yig'iladi; imzo faqat direktor "
+              "tasdig'idan keyin qo'yiladi.",
+        "ru": "Готовит официальные письма и договоры на бланке; PDF с подписью «подпиши» отправляет директору "
+              "на подпись и печать.\n"
+              "<i>Пример:</i> «Подготовь письмо заказчику о продлении срока».\n"
+              "<i>Как:</i> AI пишет текст, Word собирается на рабочем компьютере; подпись ставится только после "
+              "одобрения директора.",
+        "en": "Drafts official letters and contracts on the letterhead; a PDF captioned «sign» goes to the "
+              "director for signature and seal.\n"
+              "<i>Example:</i> «Draft a letter to the client about extending the deadline».\n"
+              "<i>How:</i> AI writes the text, the Word file is built on the worker PC; signing happens only "
+              "after the director approves.",
+    },
+    "agent.stats": {
+        "uz": "📊 Oxirgi {days} kunda: {total} ta AI so'rov, {pct}% muvaffaqiyatli.",
+        "ru": "📊 За {days} дней: {total} AI-запросов, {pct}% успешно.",
+        "en": "📊 Last {days} days: {total} AI calls, {pct}% successful.",
+    },
+    "agent.fixed_rules": {
+        "uz": "⚙️ Bu agent qat'iy qoidalar bilan ishlaydi — o'rgatilmaydi.",
+        "ru": "⚙️ Этот агент работает по жёстким правилам — не обучается.",
+        "en": "⚙️ This agent runs on fixed rules — it cannot be taught.",
+    },
+    "agent.rules_title": {
+        "uz": "🧠 <b>Nimalarni o'rgangan</b> (🌐 — hammaga umumiy):",
+        "ru": "🧠 <b>Чему научился</b> (🌐 — общее для всех):",
+        "en": "🧠 <b>What it has learned</b> (🌐 — shared by everyone):",
+    },
+    "agent.no_rules": {
+        "uz": "🧠 Hali hech narsa o'rgatilmagan.",
+        "ru": "🧠 Пока ничему не обучен.",
+        "en": "🧠 Nothing taught yet.",
+    },
+    "agent.teach_hint": {
+        "uz": "\n«✏️ O'rgatish»ni bosing va qoida yoki tuzatishni yozing.",
+        "ru": "\nНажмите «✏️ Обучить» и напишите правило или исправление.",
+        "en": "\nPress «✏️ Teach» and write a rule or correction.",
+    },
+    "agent.learned_title": {
+        "uz": "🧠 <b>Agentlarga o'rgatganlaringiz</b> (🧠 — tuzatishdan o'rgangan, 📝 — «eslab qol»):",
+        "ru": "🧠 <b>Чему вы научили агентов</b> (🧠 — выучено из исправлений, 📝 — «запомни»):",
+        "en": "🧠 <b>What you taught the agents</b> (🧠 — learned from corrections, 📝 — «remember»):",
+    },
+    "agent.btn_teach": {"uz": "✏️ O'rgatish", "ru": "✏️ Обучить", "en": "✏️ Teach"},
+    "agent.btn_info": {"uz": "ℹ️ {name}", "ru": "ℹ️ {name}", "en": "ℹ️ {name}"},
+    "agent.btn_forget": {"uz": "🗑 Unutsin", "ru": "🗑 Забыть", "en": "🗑 Forget"},
+    "agent.btn_back": {"uz": "⬅️ Agentlar", "ru": "⬅️ Агенты", "en": "⬅️ Agents"},
+    "agent.btn_learned": {"uz": "🧠 O'rgatganlarim", "ru": "🧠 Мои правила", "en": "🧠 My rules"},
+    "agent.teach_ask": {
+        "uz": "✏️ {name}: nima noto'g'ri bo'ldi yoki qanday qilish kerak? Bitta xabarda yozing (yoki 🎤). "
+              "Bekor qilish — /cancel",
+        "ru": "✏️ {name}: что было не так или как нужно делать? Напишите одним сообщением (или 🎤). "
+              "Отмена — /cancel",
+        "en": "✏️ {name}: what went wrong, or how should it be done? Write it in one message (or 🎤). "
+              "Cancel — /cancel",
+    },
+    "agent.learned_ok": {
+        "uz": "🧠 O'rgandim ({name}):\n«{rule}»\nKeyingi safar shunday qilaman. Ko'rish/o'chirish — /agents",
+        "ru": "🧠 Усвоил ({name}):\n«{rule}»\nВ следующий раз сделаю так. Посмотреть/удалить — /agents",
+        "en": "🧠 Learned ({name}):\n«{rule}»\nI will do it this way next time. View/delete — /agents",
+    },
+    "agent.teach_cancelled": {"uz": "O'rgatish bekor qilindi.", "ru": "Обучение отменено.", "en": "Teaching cancelled."},
 }
 
-MENU_KEYS = ["menu.profile", "menu.upload", "menu.settings", "menu.help", "menu.report"]
+MENU_KEYS = ["menu.profile", "menu.upload", "menu.settings", "menu.help", "menu.report", "menu.agents"]
 
 LANGUAGE_LABELS = {"uz": "🇺🇿 Oʻzbekcha", "ru": "🇷🇺 Русский", "en": "🇬🇧 English"}
 

@@ -425,9 +425,11 @@ def answer_telegram(user, text: str, lang: str = "uz",
     (javob_matni, topilgan_hujjatlar) qaytaradi — ikkinchisi AI `find_documents`
     vositasini chaqirgan bo'lsa haqiqiy fayl(lar)ni yuborish uchun ishlatiladi."""
     from . import agent_tools
+    from .learning import memory_rules
 
     lang_rule = TELEGRAM_CHAT_LANG_RULES.get(lang, TELEGRAM_CHAT_LANG_RULES["uz"])
-    system = TELEGRAM_CHAT_SYSTEM.format(lang_rule=lang_rule)
+    # Foydalanuvchi o'rgatgan qoidalar (learning.py) chat AI'ga ham qo'llanadi.
+    system = TELEGRAM_CHAT_SYSTEM.format(lang_rule=lang_rule) + memory_rules(user, "chat")
     context = collect_chat_context(user)
 
     history_block = ""

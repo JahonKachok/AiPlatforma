@@ -18,12 +18,12 @@ from django.utils import timezone
 
 from apps.telegram_bot.texts import t
 
-from . import prompts
+from . import learning, prompts
 from .models import AgentMemory, PendingAction
 from .services import ask_json
 
 PENDING_TTL = timedelta(hours=24)
-MEMORY_LIMIT = 8
+MEMORY_LIMIT = learning.MEMORY_LIMIT
 
 _AMOUNT = re.compile(r"\d|\b(?:ming|million|milliard|yuz|тысяч\w*|миллион\w*|миллиард\w*|"
                      r"bir|ikki|uch|to[‘’'ʻ]?rt|besh|olti|yetti|sakkiz|to[‘’'ʻ]?qqiz|o[‘’'ʻ]?n|"
@@ -42,6 +42,9 @@ _OFFICE = re.compile(
     re.I,
 )
 _ARCHIVE = re.compile(r"(\bzip\b|архив|arxiv|tashlab ber|скинь|отправь .*(раздел|чертеж|файл)|razdel)", re.I)
+# «Agentlar qanday ishlaydi?» — qo'llanma (learning.overview), LLM'siz.
+_GUIDE = re.compile(r"(\bagent\w*|агент\w*|qanday ishlaysan|nima(lar)? qila olasan|как ты работаешь|"
+                    r"что ты умеешь|how do you work|what can you do)", re.I)
 _KPI = re.compile(r"(\bkpi\b|reyting|рейтинг|ballarim|мои баллы|\bball\b)", re.I)
 _MEMORY = re.compile(r"^\s*(eslab qol\w*|esla\w*|запомни\w*|remember)\s*[:,-]?\s*(?P<text>.+)$", re.I | re.S)
 # Tuzatish qaysi agentga tegishli (bo'lmasa — hammasiga).
@@ -73,14 +76,13 @@ class Reply:
     text: str
     buttons: list = field(default_factory=list)
     html: bool = False
+    agent: str = ""  # javob bergan agent — bot «✏️ O'rgatish» tugmasini qo'yadi
 
 
 # ---------------------------------------------------------------- yordamchilar
 
 def _memory_rules(user, agent):
-    rows = (AgentMemory.objects.filter(Q(user=user) | Q(user__isnull=True), agent__in=[agent, "*"])
-            .values_list("text", flat=True)[:MEMORY_LIMIT])
-    return ("\nUser rules (always apply):\n- " + "\n- ".join(rows)) if rows else ""
+    return learning.memory_rules(user, agent)
 
 
 def _projects(user, limit=40):
@@ -139,6 +141,8 @@ def route(text):
             return agent
     if _ARCHIVE.search(text):
         return "archivist"
+    if len(text) <= 120 and _GUIDE.search(text):
+        return "guide"
     return None
 
 
@@ -150,15 +154,22 @@ def handle(user, text, lang="uz"):
         return None
     if agent == "memory":
         return _remember(user, lang, _MEMORY.match(text).group("text"))
+    if agent == "guide":
+        body, buttons = learning.overview(user, lang)
+        return Reply(body, buttons, html=True)
     if agent == "kpi":
         from apps.pult.dispatcher import kpi_summary
 
-        return Reply(kpi_summary(user, lang), html=True)
-    if agent in ("treasurer", "quartermaster"):
-        return _finance(user, lang, text, agent)
-    if agent == "archivist":
-        return _archive(user, lang, text)
-    return _worker(user, lang, text, agent)
+        reply = Reply(kpi_summary(user, lang), html=True)
+    elif agent in ("treasurer", "quartermaster"):
+        reply = _finance(user, lang, text, agent)
+    elif agent == "archivist":
+        reply = _archive(user, lang, text)
+    else:
+        reply = _worker(user, lang, text, agent)
+    if reply is not None:
+        reply.agent = agent
+    return reply
 
 
 def _remember(user, lang, text):
@@ -243,6 +254,9 @@ def _execute(pending):
     return "office_saved", {"money": _fmt(float(data["amount"]), data["currency"]), "cat": stored}
 
 
+_PENDING_AGENT = {"project_operation": "treasurer", "office_expense": "quartermaster"}
+
+
 def confirm(user, data, lang="uz"):
     """Tugma «ag:ok:<id>» / «ag:no:<id>»."""
     from apps.pult.services import PultError
@@ -263,9 +277,12 @@ def confirm(user, data, lang="uz"):
         with transaction.atomic():
             if not available.update(done_at=timezone.now()):
                 return Reply(t("pd.expired", lang))
-            if parts[1] == "no":
-                return Reply(t("ag.cancelled", lang))
             pending = PendingAction.objects.get(pk=key)
+            if parts[1] == "no":
+                # Bekor qilish — agent xato tushungan bo'lishi mumkin: o'rgatishni taklif qilamiz.
+                agent = _PENDING_AGENT.get(pending.kind, "chat")
+                return Reply(t("ag.cancelled_teach", lang),
+                             [[(t("agent.btn_teach", lang), f"ai:t:{agent}")]], agent=agent)
             if pending.kind in ("task_create", "task_status"):
                 from .agent_tools import apply_task_proposal
                 return Reply(apply_task_proposal(pending, lang))

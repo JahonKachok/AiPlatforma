@@ -11,7 +11,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.pult.models import PlanRow, ProgressReport, PultSettings
 from apps.pult.models import WorkflowStatus as WS
 from apps.pult.services import (
-    ACTIVE, CLOSED, _approver_for, can_approve, effective_status, ensure_workflow, task_metrics, today,
+    ACTIVE, CLOSED, _approver_for, can_approve, effective_status, ensure_workflow, is_boss, task_metrics, today,
 )
 
 STATUS_LABELS = {
@@ -81,6 +81,8 @@ def _actions(user, task, wf, status):
                 intro=_last_log(task, "Есть вопрос"))
         if status == WS.REVIEW:
             add("review_ok", _("Accept the work"), primary=True)
+            if not is_boss(user):  # ТЗ: доработку отмечает только руководитель
+                return out
             add("review_back", _("Send back for revision"), [("why", "textarea", _("What to fix (the assignee will see it)"), True)],
                 danger=True, intro=_("A revision counts in the assignee's KPI."))
     return out

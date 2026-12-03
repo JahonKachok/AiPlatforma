@@ -167,6 +167,8 @@ class FinanceAgentTests(TestCase):
         self.boss = User.objects.create_user(email="b@example.com", password="x", full_name="Boss", role=User.Role.MANAGER)
         self.designer = User.objects.create_user(email="d@example.com", password="x", full_name="Des", role=User.Role.DESIGNER)
         self.project = Project.objects.create(name="Zavod", created_by=self.boss)
+        # «Люди» ro'yxatidagi kontragent — Kaznachey uni aniqlashtirmasdan qabul qiladi.
+        User.objects.create_user(email="otk@example.com", password="x", full_name="o'tkazgich")
 
     def test_treasurer_asks_confirmation_then_writes_operation(self):
         with mock.patch(ASK, return_value=finance()) as ask:
@@ -210,11 +212,15 @@ class FinanceAgentTests(TestCase):
         ask.assert_not_called()
         self.assertIn("faqat rahbar", reply.text)
 
-    def test_unknown_project_is_asked_back(self):
+    def test_unknown_project_is_asked_back_with_choices(self):
         with mock.patch(ASK, return_value=finance(project="Yo'q loyiha")):
             reply = orchestrator.handle(self.boss, "50 dollar to'ladim", "uz")
-        self.assertFalse(reply.buttons)
         self.assertIn("Yo'q loyiha", reply.text)
+        self.assertEqual(reply.buttons[0][0][0], "Zavod")  # tanlov, jimgina tanlamaydi
+        self.assertFalse(FinancialRecord.objects.exists())
+        reply = orchestrator.confirm(self.boss, reply.buttons[0][0][1], "uz")
+        self.assertTrue(reply.buttons[0][0][1].startswith("ag:ok:"))
+        self.assertIn("Zavod", reply.text)
 
     def test_not_money_falls_back_to_chat(self):
         with mock.patch(ASK, return_value=finance(scope="none")):
@@ -294,6 +300,7 @@ class LearningTests(TestCase):
     def setUp(self):
         self.boss = User.objects.create_user(email="l@example.com", password="x", full_name="Boss", role=User.Role.MANAGER)
         self.project = Project.objects.create(name="Zavod", created_by=self.boss)
+        User.objects.create_user(email="otk@example.com", password="x", full_name="o'tkazgich")
 
     def test_correction_becomes_a_rule_in_the_agent_prompt(self):
         from . import learning

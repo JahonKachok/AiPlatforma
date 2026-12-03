@@ -331,6 +331,8 @@ def apply_task_proposal(pending, lang):
     from apps.tasks.models import Task
     from apps.telegram_bot.texts import t
 
+    from . import journal
+
     data, user = pending.payload, pending.user
     projects = visible_projects_for(user)
     if not _can_mutate(user):
@@ -345,6 +347,9 @@ def apply_task_proposal(pending, lang):
         wf = ensure_workflow(task)
         log_status(task, wf, user, wf.status)
         AuditLog.log(obj=task, action="created", user=user, details={"source": "telegram-ai", "proposal": str(pending.pk)})
+        journal.record(user, "dispatcher", "task_create",
+                       f"📋 №{wf.number} {task.title[:120]} · {assignee.full_name if assignee else '—'}",
+                       {"kind": "task_create", "task": str(task.pk)})
         if assignee:
             ensure_project_member(project, assignee)
             _notify(user, assignee, t("ag.created_task", lang, n=wf.number), offer_text(task, wf), task, wf)
@@ -353,9 +358,13 @@ def apply_task_proposal(pending, lang):
     if not task or task.status != data["previous"] or task.updated_at.isoformat() != data["updated"]:
         raise PultError(t("pd.expired", lang))
     wf = ensure_workflow(task)
+    before = {"status": wf.status, "reworks": wf.reworks, "done": wf.done,
+              "finished_at": wf.finished_at.isoformat() if wf.finished_at else None}
     actions = {Task.Status.NEW: ("move", {"col": "new"}), Task.Status.IN_PROGRESS: ("move", {"col": "work"}),
                Task.Status.REVIEW: ("submit", {}), Task.Status.REVISION: ("review_back", {"why": data.get("reason", "")}),
                Task.Status.APPROVED: ("review_ok", {}), Task.Status.COMPLETED: ("review_ok", {})}
     action, params = actions[data["status"]]
     _, wf = run_action(user, wf.number, action, params)
+    journal.record(user, "dispatcher", "task_status", f"📋 №{wf.number} {task.title[:100]}: {before['status']} → {wf.status}",
+                   {"kind": "task_status", "wf": wf.pk, "before": before})
     return t("pd.done", lang, n=wf.number, status=wf.status)

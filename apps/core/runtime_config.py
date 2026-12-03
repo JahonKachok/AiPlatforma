@@ -48,6 +48,18 @@ FIELDS = (
     ConfigField("GEMINI_MODEL", _("Gemini model"), "ai"),
     ConfigField("GEMINI_FALLBACK_MODEL", _("Gemini fallback model"), "ai"),
     ConfigField("AI_MODEL", _("Claude model"), "ai"),
+    # Ovozli xabarlar (ТЗ: «голосом в Telegram»): Claude audio eshitmaydi,
+    # shuning uchun alohida transkripsiya — Whisper (OpenAI), Gemini yoki lokal.
+    ConfigField("STT_PROVIDER", _("Speech-to-text"), "ai",
+                help_text=_("Automatic: OpenAI Whisper if its key is set, then Gemini, then local faster-whisper."),
+                choices=(("", _("Automatic")), ("openai", "OpenAI Whisper"), ("gemini", "Gemini"),
+                         ("local", "faster-whisper"))),
+    ConfigField("OPENAI_API_KEY", _("OpenAI API key (speech-to-text only)"), "ai", secret=True,
+                help_text="https://platform.openai.com/api-keys"),
+    ConfigField("STT_MODEL", _("Speech-to-text model"), "ai",
+                help_text=_("OpenAI: whisper-1 or gpt-4o-transcribe. Empty: whisper-1.")),
+    ConfigField("STT_LOCAL_MODEL", _("Local Whisper model"), "ai",
+                help_text=_("faster-whisper model size: small, medium, large-v3. Empty: small.")),
     # Google Drive (Arxivarius): hujjat reviziyalari Loyiha/Obyekt/Intizom
     # papkalariga yuklanadi (apps/documents/drive.py).
     ConfigField("GOOGLE_DRIVE_CREDENTIALS", _("Service account key (JSON)"), "drive", secret=True,
@@ -58,6 +70,17 @@ FIELDS = (
     ConfigField("GOOGLE_DRIVE_DELETE_LOCAL", _("Server copy after upload"), "drive",
                 help_text=_("Deleting saves server disk space; files are then read from Drive."),
                 choices=(("", _("Keep")), ("1", _("Delete")))),
+    # «Финансы GASTEC 2026» (apps/pult/sheets.py): operatsiyalar jadvalga ham yoziladi,
+    # «Люди» varag'i Kaznachey uchun odamlar ro'yxati. Drive servis-akkaunti ishlatiladi.
+    ConfigField("FINANCE_SHEET_ID", _("Finance spreadsheet ID"), "drive",
+                help_text=_("The part of the «Финансы GASTEC 2026» link after /d/. Share it with the service "
+                            "account as Editor. Empty: operations stay only on the platform.")),
+    ConfigField("FINANCE_SHEET_OPS_TAB", _("Operations tab"), "drive", help_text=_("Empty: Операции")),
+    ConfigField("FINANCE_SHEET_PEOPLE_TAB", _("People tab"), "drive", help_text=_("Empty: Люди")),
+    ConfigField("FINANCE_SHEET_HEADER_ROW", _("Header row"), "drive", help_text=_("Empty: 1")),
+    ConfigField("FINANCE_SHEET_COLUMNS", _("Operation columns (JSON)"), "drive",
+                help_text=_("Field → header. Fields: number, date, project, who, cat, method, uzs, usd, note, "
+                            "contract, status. Only these columns are written; formula columns are not touched.")),
     # Ishchi kompyuter (worker/gaztek_worker.py) shu token bilan ulanadi.
     ConfigField("WORKER_TOKEN", _("Worker PC token"), "worker", secret=True,
                 help_text=_("A long random string; put the same value into worker/worker.ini on the worker PC.")),

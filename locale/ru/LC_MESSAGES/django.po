@@ -5662,3 +5662,71 @@ msgstr "Обновление недоступно"
 
 msgid "Last update"
 msgstr "Последнее обновление"
+
+#: apps/core/runtime_config.py
+msgid "Speech-to-text"
+msgstr "Распознавание речи"
+
+#: apps/core/runtime_config.py
+msgid "Automatic: OpenAI Whisper if its key is set, then Gemini, then local faster-whisper."
+msgstr "Автоматически: Whisper, если задан ключ OpenAI, затем Gemini, затем локальный faster-whisper."
+
+#: apps/core/runtime_config.py
+msgid "OpenAI API key (speech-to-text only)"
+msgstr "Ключ OpenAI API (только распознавание речи)"
+
+#: apps/core/runtime_config.py
+msgid "Speech-to-text model"
+msgstr "Модель распознавания речи"
+
+#: apps/core/runtime_config.py
+msgid "OpenAI: whisper-1 or gpt-4o-transcribe. Empty: whisper-1."
+msgstr "OpenAI: whisper-1 или gpt-4o-transcribe. Пусто: whisper-1."
+
+#: apps/core/runtime_config.py
+msgid "Local Whisper model"
+msgstr "Локальная модель Whisper"
+
+#: apps/core/runtime_config.py
+msgid "faster-whisper model size: small, medium, large-v3. Empty: small."
+msgstr "Размер модели faster-whisper: small, medium, large-v3. Пусто: small."
+
+#: apps/core/runtime_config.py
+msgid "Finance spreadsheet ID"
+msgstr "ID финансовой таблицы"
+
+#: apps/core/runtime_config.py
+msgid "The part of the «Финансы GASTEC 2026» link after /d/. Share it with the service account as Editor. Empty: operations stay only on the platform."
+msgstr "Часть ссылки «Финансы GASTEC 2026» после /d/. Откройте сервисному аккаунту доступ «Редактор». Пусто: операции только на платформе."
+
+#: apps/core/runtime_config.py
+msgid "Operations tab"
+msgstr "Лист операций"
+
+#: apps/core/runtime_config.py
+msgid "Empty: Операции"
+msgstr "Пусто: Операции"
+
+#: apps/core/runtime_config.py
+msgid "People tab"
+msgstr "Лист людей"
+
+#: apps/core/runtime_config.py
+msgid "Empty: Люди"
+msgstr "Пусто: Люди"
+
+#: apps/core/runtime_config.py
+msgid "Header row"
+msgstr "Строка заголовков"
+
+#: apps/core/runtime_config.py
+msgid "Empty: 1"
+msgstr "Пусто: 1"
+
+#: apps/core/runtime_config.py
+msgid "Operation columns (JSON)"
+msgstr "Столбцы операций (JSON)"
+
+#: apps/core/runtime_config.py
+msgid "Field → header. Fields: number, date, project, who, cat, method, uzs, usd, note, contract, status. Only these columns are written; formula columns are not touched."
+msgstr "Поле → заголовок. Поля: number, date, project, who, cat, method, uzs, usd, note, contract, status. Пишутся только эти столбцы; столбцы с формулами не трогаются."

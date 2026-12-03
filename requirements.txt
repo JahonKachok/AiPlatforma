@@ -28,4 +28,6 @@ google-genai>=1.0
 # Google Drive arxivi (apps/documents/drive.py): service account + REST
 google-auth>=2.30
 psycopg[binary]>=3.1
-uvicorn
+uvicorn# Ovozli xabarlar (Telegram): kalitsiz lokal nutqni aniqlash. Model birinchi
+# ovozda yuklab olinadi (small ≈ 460 MB). OpenAI/Gemini kaliti bo'lsa ular ishlatiladi.
+faster-whisper>=1.1

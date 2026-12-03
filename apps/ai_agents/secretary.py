@@ -70,6 +70,21 @@ def build_docx(data):
     for para in (data.get("body") or "").split("\n"):
         if para.strip():
             doc.add_paragraph(para.strip()).paragraph_format.first_line_indent = Cm(1.25)
+    items = data.get("items") or []
+    if items:
+        # Jadval summalari Python'da hisoblanadi — AI arifmetikasiga ishonilmaydi.
+        table = doc.add_table(rows=1, cols=6)
+        table.style = "Table Grid"
+        for cell, head in zip(table.rows[0].cells, ("№", "Наименование", "Ед.", "Кол-во", "Цена", "Сумма")):
+            cell.text = head
+        for i, item in enumerate(items, 1):
+            row = table.add_row().cells
+            for cell, value in zip(row, (str(i), item["name"], item["unit"], _num(item["qty"]), _num(item["price"]),
+                                         _num(line_sum(item)))):
+                cell.text = value
+        total = table.add_row().cells
+        total[1].text = f"Итого, {data.get('currency') or 'UZS'}"
+        total[5].text = _num(items_total(items))
     doc.add_paragraph()
     org = _lib_setting("Подпись: организация", "ООО «GASTEC PROJECT»")
     fio = _lib_setting("Подпись: ФИО", "")
@@ -78,6 +93,38 @@ def build_docx(data):
     out = io.BytesIO()
     doc.save(out)
     return out.getvalue()
+
+
+def _num(value):
+    return f"{float(value):,.2f}".rstrip("0").rstrip(".").replace(",", " ")
+
+
+def line_sum(item):
+    return round(float(item.get("qty") or 0) * float(item.get("price") or 0), 2)
+
+
+def items_total(items):
+    return round(sum(line_sum(i) for i in items), 2)
+
+
+_ATTACH_REF = re.compile(r"Приложени\w*\s*№?\s*(\d+)", re.I)
+
+
+def check(data):
+    """ТЗ: «проверка арифметики и приложений» -> [(matn kaliti, maydonlar)]."""
+    warnings = []
+    items = data.get("items") or []
+    stated = float(data.get("total") or 0)
+    if items and stated and abs(stated - items_total(items)) > 0.5:
+        warnings.append(("ag.check_total", {"stated": _num(stated), "real": _num(items_total(items))}))
+    refs = {int(n) for n in _ATTACH_REF.findall(data.get("body") or "")}
+    attached = len(data.get("attachments") or [])
+    if refs and max(refs) > attached:
+        warnings.append(("ag.check_attach", {"refs": max(refs), "given": attached}))
+    missing = sorted(set(range(1, max(refs) + 1)) - refs) if refs else []
+    if missing:
+        warnings.append(("ag.check_attach_gap", {"nums": ", ".join(map(str, missing))}))
+    return warnings
 
 
 def _safe_name(title):
@@ -99,7 +146,8 @@ def draft(user, text, lang="uz"):
     filename = f"{_safe_name(data.get('title') or 'Письмо')}.docx"
     project = internal_project(user)
     document = Document.objects.create(
-        name=(data.get("title") or "Письмо")[:255], doc_type="letter", project=project, uploaded_by=user,
+        name=(data.get("title") or "Письмо")[:255], doc_type="contract" if data.get("kind") == "contract" else "letter",
+        project=project, uploaded_by=user,
         file=ContentFile(build_docx(data), name=filename),
     )
     document.file_size = document.file.size
@@ -108,8 +156,16 @@ def draft(user, text, lang="uz"):
                                    file_size=document.file_size, uploaded_by=user, notes="Sekretar: qoralama")
     AuditLog.log(obj=document, action="secretary_draft", user=user)
     create_job(JobKind.DOCX_TO_PDF, document, user, then="secretary_review")
+    from . import journal
+
+    journal.record(user, "secretary", "draft", f"✉️ {document.name}")
     key = "ag.letter_queued" if is_online() else "ag.letter_queued_offline"
-    return Reply(t(key, lang, title=document.name))
+    text = t(key, lang, title=document.name)
+    if data.get("items"):
+        text += "\n" + t("ag.check_sum", lang, total=_num(items_total(data["items"])), cur=data.get("currency") or "UZS")
+    for warn, fmt in check(data):
+        text += "\n⚠️ " + t(warn, lang, **fmt)
+    return Reply(text)
 
 
 # ---------------------------------------------------------------- 3. tasdiq

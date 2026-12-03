@@ -179,10 +179,46 @@ class BotHandlerTests(TestCase):
              mock.patch("apps.ai_agents.services.answer_telegram") as chat:
             self.send("Ustaga 50 dollar o'tkazdim, Zavod")
         chat.assert_not_called()
+        self.assertIn("«Usta»", self.api.sent[-1])  # «Люди»da yo'q — jimgina yozmaydi, so'raydi
+        pending = PendingAction.objects.get()
+        self.press(f"ag:pp:{pending.pk}:x")
         self.assertIn("Kaznachey", self.api.sent[-1])
-        self.press(f"ag:ok:{PendingAction.objects.get().pk}")
+        self.press(f"ag:ok:{pending.pk}")
         self.assertEqual(FinancialRecord.objects.get().amount, 50)
         self.assertIn("Zavod", self.api.sent[-1])
+        self.assertEqual(self.errors, [])
+
+    def test_control_screens_and_commands(self):
+        self.link(self.user)
+        before = len(self.api.sent)
+        for command in ("/tasks", "/load", "/review", "/finance", "/zavxoz", "/jobs", "/journal", "/kpi"):
+            self.send(command)
+        self.assertGreaterEqual(len(self.api.sent) - before, 8)
+        self.send(T["menu.load"]["ru"])
+        self.assertIn("Qaror kutmoqda", self.api.sent[-1] + self.api.sent[-2])
+        self.press("ct:review")
+        self.assertEqual(self.errors, [])
+
+    def test_voice_goes_through_the_same_agents(self):
+        from apps.ai_agents.models import SupplyRequest
+
+        self.link(self.user)
+        data = {"items": "5 stul", "category": "furniture", "amount": 0, "currency": "UZS", "period": "once"}
+        voice = {"voice": {"file_id": "V", "file_unique_id": "U", "duration": 3, "mime_type": "audio/ogg"}}
+        with mock.patch("apps.ai_agents.services.stt_provider", return_value=None):
+            self.send(**voice)
+        self.assertIn("🎤", self.api.sent[-1])
+        with mock.patch("apps.ai_agents.services.stt_provider", return_value="openai"),              mock.patch("apps.ai_agents.services.transcribe", return_value="Ofisga 5 ta stul kerak"),              mock.patch("apps.ai_agents.supply.ask_json", return_value=data):
+            self.send(**voice)
+        self.assertIn("Ofisga 5 ta stul kerak", self.api.sent[-2])  # nima eshitilgani ko'rsatiladi
+        req = SupplyRequest.objects.get()
+        # Rahbarning o'zi so'radi — darhol qaror tugmalari; summa so'raladi, keyin moliyaga yoziladi
+        self.press(f"zr:ok:{req.number}")
+        self.send("1 200 000")
+        req.refresh_from_db()
+        self.assertEqual((req.status, req.amount), ("approved", 1200000))
+        self.send("/journal")
+        self.assertIn("Заявка", self.api.sent[-1])
         self.assertEqual(self.errors, [])
 
     def test_task_tool_requires_telegram_confirmation(self):

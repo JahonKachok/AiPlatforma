@@ -315,3 +315,71 @@ msgstr "Done"
 
 msgid "Xato"
 msgstr "Error"
+
+#: apps/core/runtime_config.py
+msgid "Speech-to-text"
+msgstr ""
+
+#: apps/core/runtime_config.py
+msgid "Automatic: OpenAI Whisper if its key is set, then Gemini, then local faster-whisper."
+msgstr ""
+
+#: apps/core/runtime_config.py
+msgid "OpenAI API key (speech-to-text only)"
+msgstr ""
+
+#: apps/core/runtime_config.py
+msgid "Speech-to-text model"
+msgstr ""
+
+#: apps/core/runtime_config.py
+msgid "OpenAI: whisper-1 or gpt-4o-transcribe. Empty: whisper-1."
+msgstr ""
+
+#: apps/core/runtime_config.py
+msgid "Local Whisper model"
+msgstr ""
+
+#: apps/core/runtime_config.py
+msgid "faster-whisper model size: small, medium, large-v3. Empty: small."
+msgstr ""
+
+#: apps/core/runtime_config.py
+msgid "Finance spreadsheet ID"
+msgstr ""
+
+#: apps/core/runtime_config.py
+msgid "The part of the «Финансы GASTEC 2026» link after /d/. Share it with the service account as Editor. Empty: operations stay only on the platform."
+msgstr ""
+
+#: apps/core/runtime_config.py
+msgid "Operations tab"
+msgstr ""
+
+#: apps/core/runtime_config.py
+msgid "Empty: Операции"
+msgstr ""
+
+#: apps/core/runtime_config.py
+msgid "People tab"
+msgstr ""
+
+#: apps/core/runtime_config.py
+msgid "Empty: Люди"
+msgstr ""
+
+#: apps/core/runtime_config.py
+msgid "Header row"
+msgstr ""
+
+#: apps/core/runtime_config.py
+msgid "Empty: 1"
+msgstr ""
+
+#: apps/core/runtime_config.py
+msgid "Operation columns (JSON)"
+msgstr ""
+
+#: apps/core/runtime_config.py
+msgid "Field → header. Fields: number, date, project, who, cat, method, uzs, usd, note, contract, status. Only these columns are written; formula columns are not touched."
+msgstr ""

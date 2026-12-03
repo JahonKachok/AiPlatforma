@@ -113,11 +113,14 @@ class Command(BaseCommand):
 
         def main_keyboard(lang, is_manager=False):
             rows = [
-                [t("menu.profile", lang), t("menu.upload", lang)],
-                [t("menu.agents", lang), t("menu.help", lang), t("menu.settings", lang)],
+                [t("menu.tasks", lang), t("menu.kpi", lang)],
+                [t("menu.zavxoz", lang), t("menu.jobs", lang)],
+                [t("menu.agents", lang), t("menu.profile", lang), t("menu.upload", lang)],
+                [t("menu.help", lang), t("menu.settings", lang)],
             ]
             if is_manager:
-                rows.insert(0, [t("menu.report", lang)])
+                rows[0:0] = [[t("menu.load", lang), t("menu.review", lang)],
+                             [t("menu.finance", lang), t("menu.journal", lang), t("menu.report", lang)]]
             return ReplyKeyboardMarkup(rows, resize_keyboard=True, is_persistent=True)
 
         def language_keyboard(prefix="setlang"):
@@ -319,6 +322,10 @@ class Command(BaseCommand):
                 await ai_report(update, context)
             elif key == "menu.agents":
                 await agents_cmd(update, context)
+            elif key == "menu.kpi":
+                await pd_kpi(update, context)
+            elif key in CONTROL_SCREENS:
+                await control_screen(update, context, CONTROL_SCREENS[key])
             elif key == "menu.upload":
                 lang = await get_lang(update, context)
                 await update.message.reply_text(t("upload.hint", lang))
@@ -584,9 +591,10 @@ class Command(BaseCommand):
             return wait if time.monotonic() - wait.get("at", 0) < PD_WAIT_SECONDS else None
 
         async def _send_reply(chat, reply, context):
-            if reply.wait:
+            if getattr(reply, "wait", None):
                 context.user_data["pd_wait"] = {**reply.wait, "at": time.monotonic()}
-            await chat.send_message(reply.text, reply_markup=_markup(reply.buttons))
+            await chat.send_message(reply.text, parse_mode="HTML" if getattr(reply, "html", False) else None,
+                                    reply_markup=_markup(reply.buttons))
 
         async def pd_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             """Pult tugmalari: qabul/rad, foiz, topshirish, oraliq fayl."""
@@ -632,6 +640,12 @@ class Command(BaseCommand):
                 await update.message.reply_text(t("not_linked", lang))
                 return
             await update.message.reply_html(await sync_to_async(dispatcher.kpi_summary)(user, lang))
+            if _is_manager(user):
+                from apps.ai_agents import control
+
+                reply = await sync_to_async(control.kpi_approval)(user, lang)
+                if reply.buttons:
+                    await _send_reply(update.effective_chat, reply, context)
 
         # --- Orchestrator (apps/ai_agents/orchestrator.py) -------------------
 
@@ -653,6 +667,8 @@ class Command(BaseCommand):
             reply = await _orchestrator_reply(update.effective_chat.id, text, lang)
             if reply is None:
                 return False
+            if reply.wait:
+                context.user_data["pd_wait"] = {**reply.wait, "at": time.monotonic()}
             buttons = reply.buttons
             if reply.agent:
                 _remember_last(context, reply.agent, text, reply.text)
@@ -776,7 +792,7 @@ class Command(BaseCommand):
                 await query.edit_message_reply_markup(reply_markup=None)
             except Exception:
                 pass
-            await update.effective_chat.send_message(reply.text, reply_markup=_markup(reply.buttons))
+            await _send_reply(update.effective_chat, reply, context)
 
         async def sg_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             """Direktor: hujjatga imzo va muhr qo'yish yoki rad etish."""
@@ -801,12 +817,32 @@ class Command(BaseCommand):
             tushirilganda tarix tozalanadi)."""
             lang = await get_lang(update, context)
             text = update.message.text or ""
-            wait = _take_wait(context, "decline") or _take_wait(context, "terms")
+            await _handle_text(update, context, text, lang)
+
+        async def _handle_waits(update, context, text):
+            """Bot kutayotgan javob (rad/doработка sababi, shartlar, zayavka summasi). True — ishlandi."""
+            wait = (_take_wait(context, "decline") or _take_wait(context, "terms")
+                    or _take_wait(context, "rework"))
             if wait:
                 from apps.pult import dispatcher
 
                 reply = await sync_to_async(dispatcher.handle_text)(update.effective_chat.id, wait, text)
                 await _send_reply(update.effective_chat, reply, context)
+                return True
+            wait = _take_wait(context, "zr_amount")
+            if wait:
+                from apps.ai_agents import supply
+
+                user = await sync_to_async(_user_by_chat_sync)(update.effective_chat.id)
+                lang = await get_lang(update, context)
+                reply = await sync_to_async(supply.set_amount)(user, wait["n"], text, lang)
+                await _send_reply(update.effective_chat, reply, context)
+                return True
+            return False
+
+        async def _handle_text(update, context, text, lang, voice_seconds=None):
+            """Matn (yoki ovozdan olingan matn): kutilgan javob -> o'rgatish -> agent -> chat."""
+            if await _handle_waits(update, context, text):
                 return
             teach = _take_teach(context)
             if teach:
@@ -815,100 +851,171 @@ class Command(BaseCommand):
             if await _orchestrate(update, context, text, lang):
                 return
             history = context.user_data.get("ai_history", [])
-            await update.effective_chat.send_action("typing")
+            chat = update.effective_chat
+            await chat.send_action("typing")
             try:
-                state, answer, documents, buttons = await _ai_answer(update.effective_chat.id, text, lang, history)
+                state, answer, documents, buttons = await _ai_answer(chat.id, text, lang, history)
             except Exception:
-                await update.message.reply_text(t("ai.error", lang))
+                await chat.send_message(t("ai.error", lang))
                 raise
             if state == AI_NOT_LINKED:
-                await update.message.reply_text(t("ai.not_linked", lang))
+                await chat.send_message(t("ai.not_linked", lang))
             elif state == AI_RATE_LIMITED:
-                await update.message.reply_text(t("ai.rate_limited", lang))
+                await chat.send_message(t("ai.rate_limited", lang))
             elif state == AI_NOT_CONFIGURED or not answer:
-                await update.message.reply_text(t("ai.not_configured", lang))
+                await chat.send_message(t("ai.not_configured", lang))
             else:
-                history.extend([("user", text), ("assistant", answer)])
+                said = f"[ovozli xabar, {voice_seconds}s] {text}" if voice_seconds else text
+                history.extend([("user", said), ("assistant", answer)])
                 context.user_data["ai_history"] = history[-8:]
                 _remember_last(context, "chat", text, answer)
-                await update.message.reply_text(answer, reply_markup=_markup(buttons or _teach_only(lang)))
+                await chat.send_message(answer, reply_markup=_markup(buttons or _teach_only(lang)))
                 if documents:
                     await _send_found_documents(update, documents)
 
         VOICE_MAX_SECONDS = 180  # 3 daqiqa
 
+        @sync_to_async
+        def _transcribe(data, mime_type):
+            from apps.ai_agents.services import stt_provider, transcribe
+
+            if stt_provider() is None:
+                return None, False
+            return transcribe((data, mime_type)), True
+
         async def voice_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
-            """Ovozli xabarni Gemini'ga uzatib, AI javobini qaytaradi."""
+            """Ovozli xabar -> matn (Whisper/Gemini/lokal) -> matn bilan bir xil yo'l:
+            vazifa, to'lov, zayavka, doработка sababi, o'rgatish yoki chat (ТЗ: «голосом»)."""
             lang = await get_lang(update, context)
-            voice = update.message.voice
+            voice = update.message.voice or update.message.audio
             if voice.duration and voice.duration > VOICE_MAX_SECONDS:
                 await update.message.reply_text(t("voice.too_long", lang))
                 return
-            history = context.user_data.get("ai_history", [])
             await update.effective_chat.send_action("typing")
-            from apps.ai_agents.services import transcribe
-            from apps.core.runtime_config import get_config as _cfg
-
-            # VAQTINCHA: Gemini o'chirilgan — ovozli xabarlar qabul qilinmaydi.
-            # Qayta yoqish: quyidagi qatorni `if not await sync_to_async(_cfg)("GEMINI_API_KEY"):` ga qaytaring.
-            if True:
-                # Claude audio eshitmaydi — javobni to'qib chiqarmasin.
-                await update.message.reply_text(t("ag.voice_needs_gemini", lang))
-                return
             try:
                 tg_file = await context.bot.get_file(voice.file_id)
                 data = bytes(await tg_file.download_as_bytearray())
-                # Avval matnga: keyin Orchestrator (pul, ZIP, KPI) yoki oddiy chat —
-                # audio modelga ikkinchi marta yuborilmaydi.
-                transcript = await sync_to_async(transcribe)((data, voice.mime_type or "audio/ogg"))
-                teach = _take_teach(context)
-                if teach and transcript:  # ovoz bilan o'rgatish
-                    await _apply_teach(update, context, teach, transcript, lang)
-                    return
-                if transcript:
-                    if await _orchestrate(update, context, transcript, lang):
-                        return
-                    state, answer, documents, buttons = await _ai_answer(update.effective_chat.id, transcript, lang, history)
-                else:
-                    state, answer, documents, buttons = await _ai_answer(
-                        update.effective_chat.id, "", lang, history, audio=(data, voice.mime_type or "audio/ogg"))
+                transcript, configured = await _transcribe(data, voice.mime_type or "audio/ogg")
             except Exception:
                 await update.message.reply_text(t("ai.error", lang))
                 raise
-            if state == AI_NOT_LINKED:
-                await update.message.reply_text(t("ai.not_linked", lang))
-            elif state == AI_RATE_LIMITED:
-                await update.message.reply_text(t("ai.rate_limited", lang))
-            elif state == AI_NOT_CONFIGURED or not answer:
-                await update.message.reply_text(t("ai.not_configured", lang))
-            else:
-                history.extend([("user", f"[ovozli xabar, {voice.duration}s]"), ("assistant", answer)])
-                context.user_data["ai_history"] = history[-8:]
-                _remember_last(context, "chat", transcript or "", answer)
-                await update.message.reply_text(answer, reply_markup=_markup(buttons or _teach_only(lang)))
-                if documents:
-                    await _send_found_documents(update, documents)
+            if not configured:
+                await update.message.reply_text(t("voice.no_stt", lang))
+                return
+            if not transcript:
+                await update.message.reply_text(t("voice.not_heard", lang))
+                return
+            # Foydalanuvchi nima eshitilganini ko'radi — xato bo'lsa tasdiqlamaydi.
+            await update.message.reply_text(t("voice.heard", lang, text=transcript[:900]))
+            await _handle_text(update, context, transcript, lang, voice_seconds=voice.duration)
+
+        # --- Boshqaruv ekranlari (apps/ai_agents/control.py) ------------------
+
+        CONTROL_SCREENS = {"menu.tasks": "tasks", "menu.load": "load", "menu.review": "review",
+                           "menu.finance": "finance", "menu.journal": "journal", "menu.zavxoz": "zavxoz",
+                           "menu.jobs": "jobs"}
+
+        @sync_to_async
+        def _control(chat_id, data, lang):
+            from apps.ai_agents import control
+
+            return control.handle_callback(_user_by_chat_sync(chat_id), data, lang)
+
+        async def control_screen(update, context, screen):
+            lang = await get_lang(update, context)
+            for reply in await _control(update.effective_chat.id, f"ct:{screen}", lang):
+                await _send_reply(update.effective_chat, reply, context)
+
+        def _screen_cmd(screen):
+            async def handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+                await control_screen(update, context, screen)
+            return handler
+
+        async def ct_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+            query = update.callback_query
+            await query.answer()
+            lang = await get_lang(update, context)
+            for reply in await _control(update.effective_chat.id, query.data, lang):
+                await _send_reply(update.effective_chat, reply, context)
+
+        def _sync_reply(module, func):
+            @sync_to_async
+            def call(chat_id, data, lang):
+                import importlib
+
+                mod = importlib.import_module(module)
+                return getattr(mod, func)(_user_by_chat_sync(chat_id), data, lang)
+            return call
+
+        _journal_cb = _sync_reply("apps.ai_agents.journal", "handle_callback")
+        _kpi_cb = _sync_reply("apps.ai_agents.control", "publish_kpi")
+        _supply_cb = _sync_reply("apps.ai_agents.supply", "decide")
+
+        async def jr_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+            """Jurnal: ↩️ orqaga qaytarish (tasdiq bilan)."""
+            query = update.callback_query
+            await query.answer()
+            lang = await get_lang(update, context)
+            text, buttons = await _journal_cb(update.effective_chat.id, query.data, lang)
+            if query.data.startswith(("jr:y:", "jr:n")):
+                try:
+                    await query.edit_message_reply_markup(reply_markup=None)
+                except Exception:
+                    pass
+            await update.effective_chat.send_message(text, reply_markup=_markup(buttons))
+
+        async def one_shot_callback(update, context, call):
+            """Bir marta bosiladigan tugma: tugmalar olib tashlanadi, javob yuboriladi."""
+            query = update.callback_query
+            await query.answer()
+            lang = await get_lang(update, context)
+            reply = await call(update.effective_chat.id, query.data, lang)
+            try:
+                await query.edit_message_reply_markup(reply_markup=None)
+            except Exception:
+                pass
+            await _send_reply(update.effective_chat, reply, context)
+
+        async def kp_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+            """KPI: rahbar oy reytingini tasdiqlaydi -> hammaga e'lon."""
+            await one_shot_callback(update, context, _kpi_cb)
+
+        async def zr_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+            """Zavxoz zayavkasi: ✅ / ❌ (rahbar)."""
+            await one_shot_callback(update, context, _supply_cb)
 
         async def post_init(app):
             # Telegram'ning chap pastki "Menu" tugmasidagi buyruqlar ro'yxati —
             # har bir interfeys tili uchun alohida o'rnatiladi.
             commands = {
                 None: [  # standart (til aniqlanmaganda)
-                    ("start", "Botni ishga tushirish"), ("whoami", "Profil ma'lumotlari"),
+                    ("start", "Botni ishga tushirish"), ("tasks", "Vazifalarim"),
+                    ("load", "Yuklama (rahbar)"), ("review", "Tekshiruvdagilar"),
+                    ("finance", "Moliya (rahbar)"), ("zavxoz", "Zavxoz: zayavkalar"),
+                    ("jobs", "Chizmalar navbati"), ("journal", "Agentlar jurnali"),
+                    ("whoami", "Profil ma'lumotlari"),
                     ("report", "Kunlik hisobot (foiz)"), ("kpi", "KPI ballarim"),
                     ("agents", "AI agentlar va ularni o'rgatish"),
                     ("link", "Hisobni ulash"), ("unlink", "Hisobni uzish"),
                     ("help", "Yordam"),
                 ],
                 "ru": [
-                    ("start", "Запустить бота"), ("whoami", "Данные профиля"),
+                    ("start", "Запустить бота"), ("tasks", "Мои задачи"),
+                    ("load", "Загрузка (руководитель)"), ("review", "На проверке"),
+                    ("finance", "Финансы (руководитель)"), ("zavxoz", "Завхоз: заявки"),
+                    ("jobs", "Очередь чертежей"), ("journal", "Журнал агентов"),
+                    ("whoami", "Данные профиля"),
                     ("report", "Ежедневный отчёт (%)"), ("kpi", "Мои баллы KPI"),
                     ("agents", "AI-агенты и их обучение"),
                     ("link", "Привязать аккаунт"), ("unlink", "Отвязать аккаунт"),
                     ("help", "Помощь"),
                 ],
                 "en": [
-                    ("start", "Start the bot"), ("whoami", "Profile info"),
+                    ("start", "Start the bot"), ("tasks", "My tasks"),
+                    ("load", "Workload (manager)"), ("review", "To review"),
+                    ("finance", "Finance (manager)"), ("zavxoz", "Office requests"),
+                    ("jobs", "Drawing queue"), ("journal", "Agent log"),
+                    ("whoami", "Profile info"),
                     ("report", "Daily report (%)"), ("kpi", "My KPI points"),
                     ("agents", "AI agents and teaching them"),
                     ("link", "Link account"), ("unlink", "Unlink account"),
@@ -953,9 +1060,15 @@ class Command(BaseCommand):
         application.add_handler(CommandHandler("kpi", pd_kpi))
         application.add_handler(CommandHandler("agents", agents_cmd))
         application.add_handler(CommandHandler("cancel", cancel_cmd))
+        for name in ("tasks", "load", "review", "finance", "zavxoz", "jobs", "journal"):
+            application.add_handler(CommandHandler(name, _screen_cmd(name)))
+        application.add_handler(CallbackQueryHandler(ct_callback, pattern=r"^ct:"))
+        application.add_handler(CallbackQueryHandler(jr_callback, pattern=r"^jr:"))
+        application.add_handler(CallbackQueryHandler(kp_callback, pattern=r"^kp:"))
+        application.add_handler(CallbackQueryHandler(zr_callback, pattern=r"^zr:"))
         application.add_handler(CallbackQueryHandler(ai_callback, pattern=r"^ai:"))
         application.add_handler(MessageHandler(filters.Document.ALL | filters.PHOTO, receive_file))
-        application.add_handler(MessageHandler(filters.VOICE, voice_message))
+        application.add_handler(MessageHandler(filters.VOICE | filters.AUDIO, voice_message))
         application.add_handler(CallbackQueryHandler(choose_project, pattern=r"^tgdoc:"))
         application.add_handler(CallbackQueryHandler(pd_callback, pattern=r"^pd:"))
         application.add_handler(CallbackQueryHandler(ag_callback, pattern=r"^ag:"))

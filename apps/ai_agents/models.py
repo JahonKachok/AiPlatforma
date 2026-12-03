@@ -120,3 +120,106 @@ class OfficeResult(models.Model):
     body = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class AgentAction(models.Model):
+    """Agent jurnali (ТЗ: «кто, что, когда»; любую запись можно откатить).
+
+    Agent bajargan har bir yozuv shu yerga tushadi. ``undo`` — orqaga qaytarish
+    uchun kerakli ma'lumot (journal.py dagi ishlovchilar uni o'qiydi);
+    bo'sh bo'lsa amal faqat qayd etiladi (masalan, yuborilgan xabar)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey("accounts.User", on_delete=models.SET_NULL, null=True, blank=True,
+                             related_name="agent_actions")
+    agent = models.CharField(max_length=32, db_index=True)
+    action = models.CharField(max_length=48)
+    summary = models.CharField(max_length=500)
+    undo = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    undone_at = models.DateTimeField(null=True, blank=True)
+    undone_by = models.ForeignKey("accounts.User", on_delete=models.SET_NULL, null=True, blank=True,
+                                  related_name="+")
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Agent jurnali"
+        verbose_name_plural = "Agent jurnali"
+
+    @property
+    def can_undo(self):
+        return bool(self.undo) and self.undone_at is None
+
+    def __str__(self):
+        return f"{self.created_at:%d.%m %H:%M} · {self.agent} · {self.summary[:60]}"
+
+
+class KpiPublication(models.Model):
+    """Oy reytingi: rahbar tasdiqlagach hammaga e'lon qilinadi (KPI-analitik)."""
+
+    month = models.DateField(unique=True)  # oyning 1-kuni
+    table = models.JSONField(default=list)
+    approved_by = models.ForeignKey("accounts.User", on_delete=models.SET_NULL, null=True, related_name="+")
+    approved_at = models.DateTimeField(auto_now_add=True)
+    sent = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-month"]
+        verbose_name = "KPI e'loni"
+        verbose_name_plural = "KPI e'lonlari"
+
+    def __str__(self):
+        return f"KPI {self.month:%m.%Y}"
+
+
+class SupplyRequest(models.Model):
+    """Zavxoz zayavkasi: xodim so'raydi -> rahbar tasdiqlaydi -> moliyada qator."""
+
+    class Status(models.TextChoices):
+        NEW = "new", "Yangi"
+        APPROVED = "approved", "Tasdiqlangan"
+        REJECTED = "rejected", "Rad etilgan"
+
+    number = models.PositiveIntegerField(unique=True)
+    requested_by = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="supply_requests")
+    text = models.CharField(max_length=500)
+    category = models.CharField(max_length=32, default="other")
+    amount = models.FloatField(default=0)
+    currency = models.CharField(max_length=3, default="UZS")
+    period = models.CharField(max_length=10, default="once")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.NEW, db_index=True)
+    decided_by = models.ForeignKey("accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    decided_at = models.DateTimeField(null=True, blank=True)
+    expense = models.ForeignKey("finance.AdministrativeExpense", on_delete=models.SET_NULL, null=True, blank=True,
+                                related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Zavxoz zayavkasi"
+        verbose_name_plural = "Zavxoz zayavkalari"
+
+    def __str__(self):
+        return f"№{self.number} {self.text[:50]}"
+
+
+class InventoryItem(models.Model):
+    """Zavxoz: ofis inventari (mebel, texnika). Tasdiqlangan zayavkadan avtomatik
+    yoki Telegram/admin orqali qo'shiladi; hisobdan chiqarish — «written_off»."""
+
+    name = models.CharField(max_length=255)
+    quantity = models.PositiveIntegerField(default=1)
+    category = models.CharField(max_length=32, default="inventory")
+    location = models.CharField(max_length=120, blank=True, default="")
+    responsible = models.ForeignKey("accounts.User", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    request = models.ForeignKey(SupplyRequest, on_delete=models.SET_NULL, null=True, blank=True, related_name="items")
+    written_off = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "Inventar"
+        verbose_name_plural = "Inventar"
+
+    def __str__(self):
+        return f"{self.name} × {self.quantity}"

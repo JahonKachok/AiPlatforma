@@ -121,3 +121,41 @@ def digest_pending_decisions():
 def send_task_alarms():
     """Ertalab: orqada qolgan vazifalar bo'yicha ijrochilarga trevoga (dispatcher)."""
     return send_alarms()
+
+
+# ---------------------------------------------------------------- «Финансы GASTEC 2026» (sheets.py)
+
+def _sheet_failed(numbers, exc):
+    from .sheets import error_text
+
+    title = "Финансы: таблица не обновлена"
+    text = f"Операции №{', '.join(map(str, numbers))}: {error_text(exc)}. Повторите позже или проверьте таблицу."
+    for user in User.objects.filter(is_active=True, role__in=(User.Role.ADMIN, User.Role.MANAGER)):
+        notify_user(user, "finance", title, text, link="/pult/?tab=finance")
+
+
+@shared_task(bind=True, max_retries=3, default_retry_delay=120)
+def sync_finance_sheet(self, numbers):
+    """Yangi operatsiyalar Google-jadvalga (ТЗ: deньги одной фразой -> строка в «Финансы GASTEC 2026»)."""
+    from . import sheets
+
+    try:
+        return sheets.append_operations(numbers)
+    except Exception as exc:
+        if self.request.retries >= self.max_retries or self.request.is_eager:
+            _sheet_failed(numbers, exc)
+            return 0
+        raise self.retry(exc=exc)
+
+
+@shared_task(bind=True, max_retries=3, default_retry_delay=120)
+def cancel_in_finance_sheet(self, numbers):
+    from . import sheets
+
+    try:
+        return sheets.mark_cancelled(numbers)
+    except Exception as exc:
+        if self.request.retries >= self.max_retries or self.request.is_eager:
+            _sheet_failed(numbers, exc)
+            return 0
+        raise self.retry(exc=exc)

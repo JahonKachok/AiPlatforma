@@ -31,7 +31,7 @@ from apps.telegram_bot.texts import t
 from .models import PultSettings, TaskWorkflow
 from .models import WorkflowStatus as WS
 from .services import (
-    ACTIVE, PultError, WorkCalendar, _approver_for, acts_as_assignee, effective_status, log_status,
+    ACTIVE, PultError, WorkCalendar, _approver_for, acts_as_assignee, effective_status, is_boss, log_status,
     kpi_config, plan_date, run_action, send_report, task_metrics, today,
 )
 
@@ -75,7 +75,10 @@ def review_buttons(wf, user):
     if wf.status == WS.DAYS_PROPOSED:
         return [[(t("pd.confirm_terms", lang), f"pd:c:{wf.number}")]]
     if wf.status == WS.REVIEW:
-        return [[(t("pd.accept_work", lang), f"pd:v:{wf.number}")]]
+        row = [(t("pd.accept_work", lang), f"pd:v:{wf.number}")]
+        if user is not None and is_boss(user):  # ТЗ: доработку отмечает только руководитель
+            row.append((t("pd.rework", lang), f"pd:r:{wf.number}"))
+        return [row]
     return None
 
 
@@ -129,6 +132,11 @@ def handle_callback(chat_id, data):
             if action == "q":
                 return Reply(t("pd.enter_terms", lang, n=number), wait={"a": "terms", "n": number})
             return Reply(t("pd.ask_decline", lang, n=number), wait={"a": "decline", "n": number})
+        if action == "r":
+            wf = _wf(number)
+            if wf is None or effective_status(wf.task, wf) != WS.REVIEW or not is_boss(user):
+                return Reply(t("pd.expired", lang))
+            return Reply(t("pd.ask_rework", lang, n=number), wait={"a": "rework", "n": number})
         if action == "p" and value.isdigit():
             return _report(user, lang, number, int(value))
         if action == "s":
@@ -177,10 +185,11 @@ def handle_text(chat_id, wait, text):
         days, amount = int(match[1]), int(match[2].replace(" ", ""))
         return Reply(t("pd.preview_terms", lang, n=number, days=days, amount=f"{amount:,}".replace(",", " ")),
                      [[(t("ag.confirm", lang), f"pd:t:{number}:{days}:{amount}")]])
-    if wait.get("a") != "decline":
+    if wait.get("a") not in ("decline", "rework") or not text.strip():
         return Reply(t("pd.expired", lang))
+    action, expected = ("decline", WS.NEW) if wait["a"] == "decline" else ("review_back", WS.REVIEW)
     try:
-        _task, wf = run_action(user, wait["n"], "decline", {"why": text.strip(), "expect_status": WS.NEW})
+        _task, wf = run_action(user, wait["n"], action, {"why": text.strip()[:1000], "expect_status": expected})
     except PultError as exc:
         return Reply(f"⚠️ {exc.message}")
     return Reply(t("pd.done", lang, n=wf.number, status=wf.status))
@@ -340,6 +349,27 @@ def kpi_table(day=None):
     return sorted(((uid, p / n, n) for uid, (p, n) in totals.items()), key=lambda r: (-r[1], str(r[0])))
 
 
+def leaderboard(day=None):
+    """Oy reytingi (min_tasks dan ko'p vazifasi borlar): [{place, user, name, points, tasks, cat, bonus}]."""
+    day = day or today()
+    settings = PultSettings.load()
+    ranked = [row for row in kpi_table(day) if row[2] >= settings.min_tasks]
+    people = User.objects.in_bulk([uid for uid, _, _ in ranked])
+    levels = sorted(kpi_config(settings)["levels"], key=lambda level: -level["min"])
+    rows = []
+    for uid, avg, n in ranked:
+        level = next((level for level in levels if avg >= level["min"]), levels[-1])
+        rows.append({"place": 1 + sum(peer > avg for _, peer, _ in ranked), "user": str(uid),
+                     "name": people[uid].full_name[:60], "points": round(avg, 2), "tasks": n,
+                     "cat": level["cat"], "bonus": level["bonus"]})
+    return rows
+
+
+def leaderboard_text(rows):
+    return "\n".join(f"{r['place']}. {escape(r['name'], quote=False)} · {r['points']:.2f} · {r['cat']} (+{r['bonus']:.0%})"
+                     for r in rows)
+
+
 def kpi_summary(user, lang="uz", day=None):
     day = day or today()
     table = kpi_table(day)
@@ -350,15 +380,9 @@ def kpi_summary(user, lang="uz", day=None):
     head = t("pd.kpi", lang, month=day.strftime("%m.%Y"), points=f"{points:g}", tasks=tasks,
              rank=rank or "—", total=len(ranked) or "—")
     lines = [head, kpi_rules(lang)]
-    people = User.objects.in_bulk([uid for uid, _, _ in ranked])
-    levels = sorted(kpi_config(settings)["levels"], key=lambda level: -level["min"])
-    leaderboard = []
-    for uid, avg, _ in ranked:
-        level = next((level for level in levels if avg >= level["min"]), levels[-1])
-        place = 1 + sum(peer > avg for _, peer, _ in ranked)
-        leaderboard.append(f"{place}. {escape(people[uid].full_name[:60])} · {avg:.2f} · {level['cat']} (+{level['bonus']:.0%})")
-    if leaderboard:
-        lines.append("\n".join(leaderboard))
+    board = leaderboard_text(leaderboard(day))
+    if board:
+        lines.append(board)
     return "\n\n".join(lines)
 
 

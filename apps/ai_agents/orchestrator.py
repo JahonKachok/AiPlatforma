@@ -33,7 +33,8 @@ _AMOUNT = re.compile(r"\d|\b(?:ming|million|milliard|yuz|тысяч\w*|милл�
 _MONEY = re.compile(
     r"(\$|доллар|dollar|so['ʻ’]?m\b|сум|сўм|usd|uzs|o['ʻ’]?tkaz|to['ʻ’]?la|berdim|oldim|tushdi|kirim|chiqim|"
     r"xarajat|перев[её]л|перечисл|оплат|заплат|получил|поступ|расход|приход|ijara|аренд|zarplata|maosh|зарплат|"
-    r"kanselyar|канцел|mebel|мебел|remont|ta['ʻ’]?mir|ремонт|inventar|инвентар|kommunal|коммунал|soliq|налог)",
+    r"kanselyar|канцел|mebel|мебел|remont|ta['ʻ’]?mir|ремонт|inventar|инвентар|kommunal|коммунал|soliq|налог|"
+    r"купил|закупил|sotib oldim|xarid)",
     re.I,
 )
 _OFFICE = re.compile(
@@ -62,7 +63,9 @@ _WORKER = [
     ("translator", re.compile(r"(tarjima qil|переведи|translate)", re.I)),
     ("printer", re.compile(r"(pdf ga|pdf qil|в pdf|to pdf|shtamp|штамп)", re.I)),
     ("norm_control", re.compile(r"(normokontrol|нормоконтрол|norm control)", re.I)),
-    ("secretary", re.compile(r"(xat tayyorla|shartnoma tayyorla|подготовь (письмо|договор)|draft a (letter|contract))", re.I)),
+    ("secretary", re.compile(r"((xat|shartnoma|tijorat taklifi|kp|кп)\w* tayyorla|(подготовь|составь|напиши) "
+                             r"(письмо|договор|кп|коммерческое предложение)|draft an? (letter|contract|commercial offer|quote))",
+                             re.I)),
 ]
 
 OFFICE_STORE = {  # Zavxoz toifasi -> AdministrativeExpense.category
@@ -71,12 +74,24 @@ OFFICE_STORE = {  # Zavxoz toifasi -> AdministrativeExpense.category
 }
 
 
+_SUPPLY_ITEMS = re.compile(
+    r"(stul|стул|kreslo|кресл|\bstol\b|\bстол\b|qog['ʻ’]?oz|бумаг|картридж|kartrij|ruchka|ручк|kanselyar|канцел|"
+    r"mebel|мебел|inventar|инвентар|принтер|monitor|монитор|noutbuk|ноутбук|kompyuter|компьютер|kuler|кулер|"
+    r"\bsuv\b|вод[ауы]\b|shkaf|шкаф|lampa|ламп|kondits|кондиц|papka|папк|skotch|скотч|marker|маркер)", re.I)
+_SUPPLY_ASK = re.compile(r"(kerak|нужн|купи|купить|sotib ol|olib ber|заявк|zayavka|закаж|закуп|buyurtma)", re.I)
+# «Отчёт по Иванову», «Ivanov bo'yicha hisobot» — Kaznachey hisoboti (rahbar uchun).
+_PERSON_REPORT = re.compile(r"((отч[её]т|сверк\w*)\s+(по|с)\s+\w|\w+\s+bo['ʻ’]?yicha\s+(hisobot|sverka)|report on\s+\w|"
+                            r"сколько (мы )?(заплатил|выплатил|перевел|перевёл)|qancha (to['ʻ’]?la|ber|o['ʻ’]?tkaz))", re.I)
+
+
 @dataclass
 class Reply:
     text: str
     buttons: list = field(default_factory=list)
     html: bool = False
     agent: str = ""  # javob bergan agent — bot «✏️ O'rgatish» tugmasini qo'yadi
+    # Bot keyingi matnni kutishi kerak bo'lsa: {"a": "zr_amount", "n": №} (dispatcher.Reply bilan bir xil).
+    wait: dict | None = None
 
 
 # ---------------------------------------------------------------- yordamchilar
@@ -135,7 +150,9 @@ def route(text):
     if _KPI.search(text):
         return "kpi"
     if _AMOUNT.search(text) and _MONEY.search(text):
-        return "quartermaster" if _OFFICE.search(text) else "treasurer"
+        return "quartermaster" if _OFFICE.search(text) or _SUPPLY_ITEMS.search(text) else "treasurer"
+    if _SUPPLY_ASK.search(text) and _SUPPLY_ITEMS.search(text):
+        return "supply"
     for agent, rx in _WORKER:
         if rx.search(text):
             return agent
@@ -151,7 +168,18 @@ def handle(user, text, lang="uz"):
     text = (text or "").strip()
     agent = route(text)
     if agent is None:
+        if len(text) <= 160 and _PERSON_REPORT.search(text):
+            reply = person_report(user, lang, text)
+            if reply is not None:
+                reply.agent = "treasurer"
+            return reply
         return None
+    if agent == "supply":
+        from .supply import request_from_text
+
+        reply = request_from_text(user, text, lang)
+        reply.agent = "quartermaster"
+        return reply
     if agent == "memory":
         return _remember(user, lang, _MEMORY.match(text).group("text"))
     if agent == "guide":
@@ -173,8 +201,11 @@ def handle(user, text, lang="uz"):
 
 
 def _remember(user, lang, text):
+    from . import journal
+
     agent = next((a for a, rx in _MEMORY_AGENT if re.search(rx, text, re.I)), "*")
-    AgentMemory.objects.create(user=user, agent=agent, text=text.strip()[:500])
+    memory = AgentMemory.objects.create(user=user, agent=agent, text=text.strip()[:500])
+    journal.record(user, "memory", "remember", f"🧠 {memory.text[:200]}", {"kind": "memory", "memory": memory.pk})
     return Reply(t("ag.remembered", lang))
 
 
@@ -184,6 +215,10 @@ def _finance(user, lang, text, agent):
     from apps.pult.services import is_boss
 
     if not is_boss(user):
+        if agent == "quartermaster":  # xodim — zayavka, rahbar tasdiqlaydi
+            from .supply import request_from_text
+
+            return request_from_text(user, text, lang)
         return Reply(t("ag.finance_denied", lang))
     data = ask_json(prompts.FINANCE + _memory_rules(user, agent), _context(user, text),
                     prompts.FINANCE_SCHEMA, agent=agent, max_tokens=600)
@@ -191,7 +226,6 @@ def _finance(user, lang, text, agent):
         return Reply(t("ag.not_understood", lang))
     if data["scope"] == "none" or not data["amount"] or data["amount"] <= 0:
         return None  # pul amali emas — oddiy chat javob bersin
-    sign = "+" if data["direction"] == "in" else "−"
     money = _fmt(float(data["amount"]), data["currency"])
     day = _date(data["date"])
     if data["scope"] == "office":
@@ -199,14 +233,200 @@ def _finance(user, lang, text, agent):
         summary = t("ag.office_summary", lang, money=money, cat=data["office_category"],
                     who=data["counterparty"] or "—", date=day.strftime("%d.%m.%Y"), note=data["note"] or "—")
         return Reply(summary, _confirm_buttons(lang, pending))
-    project = _find_project(user, data["project"])
-    if project is None:
-        return Reply(t("ag.project_unknown", lang, name=data["project"] or "—"))
-    data["project"] = project.name
     pending = PendingAction.objects.create(user=user, kind="project_operation", payload=data)
-    summary = t("ag.project_summary", lang, sign=sign, money=money, project=project.name,
-                who=data["counterparty"] or "—", cat=data["project_category"], date=day.strftime("%d.%m.%Y"))
+    return _next_step(user, lang, pending)
+
+
+# --- Kaznachey aniqlashtirishlari: loyiha -> odam («Люди») -> tasdiq.
+# ТЗ: «ищет расхождения и спрашивает, а не выбирает молча».
+
+MAX_CHOICES = 6
+
+
+def _norm(value):
+    return re.sub(r"[^\w ]+", " ", (value or "").lower().replace("ё", "е")).split()
+
+
+def _close(a, b):
+    """Ikki so'z bir odamni bildiradimi (kelishik qo'shimchalari: «Иванову» ~ «Иванов»)."""
+    common = 0
+    for x, y in zip(a, b):
+        if x != y:
+            break
+        common += 1
+    return common >= max(3, min(len(a), len(b)) - 2)
+
+
+def match_people(name, people):
+    """Ism bo'yicha nomzodlar: aniq mos kelsa — bitta, aks holda o'xshashlar."""
+    query = _norm(name)
+    if not query:
+        return []
+    exact = [p for p in people if _norm(p) == query]
+    if exact:
+        return exact[:1]
+    words = [w for w in query if len(w) >= 3] or query
+    return [p for p in people if all(any(_close(w, pw) for pw in _norm(p)) for w in words)]
+
+
+def people_list(project=None):
+    """«Люди»: faol xodimlar, loyiha shartnomalari va avval ishlatilgan kontragentlar."""
+    from apps.accounts.models import User
+    from apps.pult.models import Contract, OperationInfo
+
+    names = set(User.objects.filter(is_active=True).exclude(full_name="").values_list("full_name", flat=True))
+    contracts = Contract.objects.all() if project is None else Contract.objects.filter(project=project)
+    names.update(contracts.values_list("name", flat=True))
+    names.update(OperationInfo.objects.exclude(counterparty="").values_list("counterparty", flat=True).distinct()[:2000])
+    from apps.pult import sheets
+
+    names.update(sheets.people())  # «Финансы GASTEC 2026» -> «Люди» (ТЗ: единственный источник людей)
+    return sorted(n.strip() for n in names if n and n.strip())
+
+
+def _project_choices(user, name):
+    from apps.projects.permissions import visible_projects_for
+
+    qs = visible_projects_for(user).exclude(status="completed")
+    found = list(qs.filter(name__icontains=name.strip()).values_list("name", flat=True)[:MAX_CHOICES]) if name.strip() else []
+    return found or list(qs.order_by("-created_at").values_list("name", flat=True)[:MAX_CHOICES])
+
+
+def _open_contract(project, person):
+    from apps.pult.models import Contract
+
+    found = [c for c in Contract.objects.filter(project=project, status="Открыт").select_related("user")
+             if person and (_norm(c.name) == _norm(person) or (c.user and _norm(c.user.full_name) == _norm(person)))]
+    return found[0] if len(found) == 1 else None
+
+
+def _next_step(user, lang, pending):
+    """Kaznachey loyihani, keyin odamni aniqlaydi; hammasi aniq bo'lsa — tasdiq."""
+    data = pending.payload
+    if not data.get("_project_ok"):
+        project = _find_project(user, data["project"])
+        if project is None:
+            choices = _project_choices(user, data["project"] or "")
+            if not choices:
+                return Reply(t("ag.project_unknown", lang, name=data["project"] or "—"))
+            data["_choices"] = choices
+            pending.save(update_fields=["payload"])
+            buttons = [[(name[:40], f"ag:pj:{pending.pk}:{i}")] for i, name in enumerate(choices)]
+            buttons.append([(t("ag.cancel", lang), f"ag:no:{pending.pk}")])
+            return Reply(t("ag.which_project", lang, name=data["project"] or "—"), buttons)
+        data["project"], data["_project_ok"] = project.name, True
+    from apps.projects.models import Project
+
+    project = Project.objects.filter(name=data["project"]).first()
+    if not data.get("_person_ok"):
+        who = (data.get("counterparty") or "").strip()
+        matches = match_people(who, people_list(project)) if who else []
+        if who and len(matches) == 1:
+            data["counterparty"], data["_person_ok"] = matches[0], True
+        elif who:
+            data["_choices"] = matches[:MAX_CHOICES]
+            pending.save(update_fields=["payload"])
+            buttons = [[(name[:40], f"ag:pp:{pending.pk}:{i}")] for i, name in enumerate(data["_choices"])]
+            buttons.append([(t("ag.person_as_is", lang, name=who[:30]), f"ag:pp:{pending.pk}:x")])
+            buttons.append([(t("ag.cancel", lang), f"ag:no:{pending.pk}")])
+            key = "ag.which_person" if matches else "ag.person_unknown"
+            return Reply(t(key, lang, name=who), buttons)
+        else:
+            data["_person_ok"] = True
+    contract = _open_contract(project, data.get("counterparty")) if project else None
+    data["contract"] = contract.code if contract else ""
+    data.pop("_choices", None)
+    pending.save(update_fields=["payload"])
+    sign = "+" if data["direction"] == "in" else "−"
+    summary = t("ag.project_summary", lang, sign=sign, money=_fmt(float(data["amount"]), data["currency"]),
+                project=data["project"], who=data["counterparty"] or "—", cat=data["project_category"],
+                date=_date(data["date"]).strftime("%d.%m.%Y"))
+    if contract:
+        summary += "\n" + t("ag.contract_linked", lang, code=contract.code, name=contract.name)
     return Reply(summary, _confirm_buttons(lang, pending))
+
+
+def _choose(user, lang, pending_id, step, value):
+    """ag:pj:<id>:<n> — loyiha tanlandi; ag:pp:<id>:<n|x> — odam tanlandi."""
+    with transaction.atomic():
+        pending = PendingAction.objects.select_for_update().filter(
+            pk=pending_id, user=user, kind="project_operation", done_at__isnull=True,
+            created_at__gte=timezone.now() - PENDING_TTL).first()
+        if pending is None:
+            return Reply(t("pd.expired", lang))
+        data, choices = pending.payload, pending.payload.get("_choices") or []
+        if step == "pp" and value == "x":
+            data["_person_ok"] = True
+        elif value.isdigit() and int(value) < len(choices):
+            key = "project" if step == "pj" else "counterparty"
+            data[key], data[f"_{'project' if step == 'pj' else 'person'}_ok"] = choices[int(value)], True
+        else:
+            return Reply(t("pd.expired", lang))
+        pending.save(update_fields=["payload"])
+        return _next_step(user, lang, pending)
+
+
+def _contract_offset(contract, amount, currency):
+    from apps.pult.finance import usd_rate
+
+    if contract.currency == currency:
+        return amount
+    rate = usd_rate() or 0
+    if not rate:
+        return None
+    return amount / rate if contract.currency == "USD" else amount * rate
+
+
+def person_report(user, lang, text):
+    """Kaznachey: «Отчёт по Иванову» — odam bo'yicha to'lovlar va shartnomalar."""
+    from apps.finance.models import RecordStatus
+    from apps.pult.finance import contract_paid
+    from apps.pult.models import Contract, OperationInfo
+    from apps.pult.services import is_boss
+
+    people = people_list()
+    found = []
+    for word in _norm(text):
+        if len(word) < 4:
+            continue
+        for name in match_people(word, people):
+            if name not in found:
+                found.append(name)
+    if not found or not is_boss(user):
+        return None  # pul hisoboti faqat rahbarga; boshqalar uchun oddiy chat javob beradi
+    if len(found) > 1:
+        return Reply(t("ag.report_which", lang, names="\n".join(f"• {n}" for n in found[:10])))
+    name = found[0]
+    ops = list(OperationInfo.objects.filter(counterparty__iexact=name).exclude(record__status=RecordStatus.CANCELLED)
+               .select_related("record", "record__project").order_by("-record__date", "-number"))
+    totals, projects = {}, {}
+    for op in ops:
+        r = op.record
+        key = ("in" if r.signed_amount > 0 else "out", r.currency)
+        totals[key] = totals.get(key, 0) + abs(r.amount)
+        pkey = (r.project.name, r.currency)
+        projects[pkey] = projects.get(pkey, 0) + r.signed_amount
+    money = lambda d, cur: _fmt(d, cur)  # noqa: E731
+    lines = [t("ag.report_head", lang, name=name, n=len(ops))]
+    for direction in ("out", "in"):
+        parts = [money(v, cur) for (d, cur), v in totals.items() if d == direction]
+        if parts:
+            lines.append(t(f"ag.report_{direction}", lang, money=", ".join(parts)))
+    if projects:
+        lines.append(t("ag.report_projects", lang))
+        lines.extend(f"• {p}: {'+' if v > 0 else '−'}{money(abs(v), cur)}" for (p, cur), v in projects.items())
+    if ops:
+        lines.append(t("ag.report_last", lang))
+        lines.extend(f"№{op.number} · {op.record.date:%d.%m.%Y} · {op.record.project.name} · "
+                     f"{'+' if op.record.signed_amount > 0 else '−'}{money(op.record.amount, op.record.currency)}"
+                     for op in ops[:8])
+    contracts = [c for c in Contract.objects.select_related("project", "user")
+                 if _norm(c.name) == _norm(name) or (c.user and _norm(c.user.full_name) == _norm(name))]
+    for c in contracts:
+        paid = contract_paid(c)
+        lines.append(t("ag.report_contract", lang, code=c.code, project=c.project.name, total=money(c.amount, c.currency),
+                       paid=money(paid, c.currency), rest=money(c.amount - paid, c.currency), status=c.status))
+    return Reply("\n".join(lines))
 
 
 def _project_balance(project):
@@ -222,47 +442,79 @@ def _project_balance(project):
     return ", ".join(out) or "0"
 
 
+def save_office_expense(user, data, request=None):
+    """Zavxoz: ofis xarajatini yozadi va jurnalga qo'shadi."""
+    from apps.finance.models import AdministrativeExpense, FinanceCategory
+
+    from . import journal
+
+    stored = OFFICE_STORE.get(data.get("office_category"), "other")
+    if stored not in ("rent", "supplies", "utilities", "tax", "other"):
+        FinanceCategory.objects.get_or_create(name=stored, type="admin", defaults={"created_by": user})
+    note = " · ".join(x for x in (data.get("counterparty"), data.get("note"), "Telegram") if x)
+    expense = AdministrativeExpense.objects.create(
+        category=stored, amount=float(data["amount"]), currency=data["currency"], period=data.get("period") or "once",
+        date=_date(data.get("date")), note=note[:500], created_by=user,
+    )
+    money = _fmt(float(data["amount"]), data["currency"])
+    journal.record(user, "quartermaster", "office_expense", f"🏢 {stored}: −{money} · {note[:120]}",
+                   {"kind": "expense", "expense": str(expense.pk), "request": request.pk if request else None})
+    return expense, money, stored
+
+
 def _execute(pending):
     """Tasdiqlangan amalni bajaradi, natija matnini qaytaradi."""
-    from apps.finance.models import AdministrativeExpense, FinanceCategory
+    from apps.finance.models import FinancialRecord
     from apps.pult.finance import create_operations
+    from apps.pult.models import Contract, OperationInfo
+
+    from . import journal
 
     data, user = pending.payload, pending.user
     day = _date(data["date"])
     if pending.kind == "project_operation":
-        value = float(data["amount"]) * (1 if data["direction"] == "in" else -1)
+        amount = float(data["amount"])
+        value = amount * (1 if data["direction"] == "in" else -1)
         row = {
             "date": day.isoformat(), "project": data["project"], "who": data["counterparty"],
             "cat": data["project_category"], "method": "Наличные" if data["method"] == "cash" else "Перечисление",
             "note": data["note"], ("usd" if data["currency"] == "USD" else "uzs"): value,
         }
+        contract = Contract.objects.filter(code=data.get("contract")).first() if data.get("contract") else None
+        if contract is not None:
+            row["contract"], row["offset"] = contract.code, _contract_offset(contract, amount, data["currency"])
         numbers = create_operations(user, [row])
         from apps.projects.models import Project
 
         project = Project.objects.get(name=data["project"])
+        records = list(FinancialRecord.objects.filter(
+            pk__in=OperationInfo.objects.filter(number__in=numbers).values("record")).values_list("pk", flat=True))
+        sign = "+" if value > 0 else "−"
+        journal.record(user, "treasurer", "project_operation",
+                       f"💰 №{numbers[0]} {project.name}: {sign}{_fmt(amount, data['currency'])} · {data['counterparty'] or '—'}",
+                       {"kind": "operation", "records": [str(pk) for pk in records]})
         return "project_saved", {"n": numbers[0], "project": project.name, "balance": _project_balance(project)}
-    cat = data["office_category"]
-    stored = OFFICE_STORE.get(cat, "other")
-    if stored not in ("rent", "supplies", "utilities", "tax", "other"):
-        FinanceCategory.objects.get_or_create(name=stored, type="admin", defaults={"created_by": user})
-    period = data["period"]
-    note = " · ".join(x for x in (data["counterparty"], data["note"], "Telegram") if x)
-    AdministrativeExpense.objects.create(
-        category=stored, amount=float(data["amount"]), currency=data["currency"], period=period,
-        date=day, note=note[:500], created_by=user,
-    )
-    return "office_saved", {"money": _fmt(float(data["amount"]), data["currency"]), "cat": stored}
+    _expense, money, stored = save_office_expense(user, data)
+    return "office_saved", {"money": money, "cat": stored}
 
 
 _PENDING_AGENT = {"project_operation": "treasurer", "office_expense": "quartermaster"}
 
 
 def confirm(user, data, lang="uz"):
-    """Tugma «ag:ok:<id>» / «ag:no:<id>»."""
+    """Tugma «ag:ok:<id>» / «ag:no:<id>»; aniqlashtirish «ag:pj|pp:<id>:<n>»."""
     from apps.pult.services import PultError
     from apps.pult.services import is_boss
 
     parts = data.split(":")
+    if (len(parts) == 4 and parts[0] == "ag" and parts[1] in ("pj", "pp") and user is not None):
+        try:
+            key = UUID(parts[2])
+        except ValueError:
+            return Reply(t("pd.expired", lang))
+        if not is_boss(user):
+            return Reply(t("ag.finance_denied", lang))
+        return _choose(user, lang, key, parts[1], parts[3])
     if len(parts) != 3 or parts[0] != "ag" or parts[1] not in ("ok", "no") or user is None:
         return Reply(t("pd.expired", lang))
     try:
@@ -288,6 +540,10 @@ def confirm(user, data, lang="uz"):
                 return Reply(apply_task_proposal(pending, lang))
             if pending.kind not in ("project_operation", "office_expense") or not is_boss(user):
                 return Reply(t("ag.finance_denied", lang))
+            if pending.kind == "project_operation" and not (pending.payload.get("_project_ok", True)
+                                                            and pending.payload.get("_person_ok", True)):
+                transaction.set_rollback(True)
+                return Reply(t("pd.expired", lang))
             key, fmt = _execute(pending)
     except PultError as exc:
         return Reply(f"⚠️ {exc.message}")
@@ -326,6 +582,9 @@ def _archive(user, lang, text):
     if not recipient.telegram_chat_id:
         return Reply(t("ag.recipient_no_tg", lang, name=recipient.full_name))
     send_documents_to_telegram.delay(str(user.pk), str(recipient.pk), ids)
+    from . import journal
+
+    journal.record(user, "archivist", "send_files", f"🗄 {project.name}: {len(ids)} → {recipient.full_name}")
     return Reply(t("ag.files_sending", lang, count=len(ids), name=recipient.full_name))
 
 
@@ -369,18 +628,24 @@ def _worker(user, lang, text, agent):
         "printer": (JobKind.DWG_PRINT,),
         "norm_control": (JobKind.NORM_CONTROL,),
     }[agent]
-    created = 0
+    jobs = []
     for doc in docs[:200]:
         kind = next((k for k in kinds if accepts(k, file_basename(doc))), None)
         if kind is None or not doc.versions.exists():
             continue
         if agent == "drawing_pipeline":
-            create_job(kind, doc, user, params={"target_lang": "ru", "preserve_english": True}, then="drawing_pipeline")
+            jobs.append(create_job(kind, doc, user, params={"target_lang": "ru", "preserve_english": True},
+                                   then="drawing_pipeline"))
         else:
-            create_job(kind, doc, user, params={"target_lang": data["target_lang"]} if agent == "translator" else {})
-        created += 1
-        if created >= MAX_JOBS:
+            jobs.append(create_job(kind, doc, user,
+                                   params={"target_lang": data["target_lang"]} if agent == "translator" else {}))
+        if len(jobs) >= MAX_JOBS:
             break
+    created = len(jobs)
     if not created:
         return Reply(t("ag.no_files", lang))
+    from . import journal
+
+    journal.record(user, agent, "worker_jobs", f"🏭 {project.name}: {created} × {jobs[0].get_kind_display()}",
+                   {"kind": "jobs", "jobs": [str(j.pk) for j in jobs]})
     return Reply(t("ag.jobs_queued" if is_online() else "ag.jobs_queued_offline", lang, count=created))

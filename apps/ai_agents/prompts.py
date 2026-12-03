@@ -166,18 +166,54 @@ NORM_CONTROL_SCHEMA = {
 }
 
 SECRETARY = (
-    "Draft an official letter or contract body for a design company on its letterhead template. "
-    "Input: kind, addressee, subject, key points, language. Formal business style, no placeholders "
-    "left unfilled except dates/numbers you were not given (use '___'). The signature line must read "
-    "'Директор' exactly once. Reply JSON only."
+    "Draft an official document for a design company on its letterhead template: kind=letter (official letter), "
+    "contract (contract body with sections: subject, price and payment, terms, obligations, liability, "
+    "details) or offer (commercial offer / КП). Input: addressee, subject, key points, language "
+    "(technical documents are in Russian unless asked otherwise). Formal business style, no placeholders "
+    "left unfilled except dates/numbers you were not given (use '___'). items: priced positions for a "
+    "contract or offer (name, unit, qty, price per unit) exactly as given, [] for a letter or when no prices "
+    "were given; total: the total sum you state in the body (0 if none). attachments: titles of every "
+    "'Приложение' you reference in the body, in order. The signature line must read 'Директор' exactly "
+    "once. Reply JSON only."
 )
 SECRETARY_SCHEMA = {
     "type": "object",
     "properties": {
+        "kind": {"type": "string", "enum": ["letter", "contract", "offer"]},
         "title": {"type": "string"}, "addressee": {"type": "string"},
         "body": {"type": "string"}, "signature_label": {"type": "string"},
+        "currency": {"type": "string", "enum": ["UZS", "USD", "RUB", "EUR"]},
+        "items": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"name": {"type": "string"}, "unit": {"type": "string"},
+                           "qty": {"type": "number"}, "price": {"type": "number"}},
+            "required": ["name", "unit", "qty", "price"], "additionalProperties": False,
+        }},
+        "total": {"type": "number"},
+        "attachments": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["title", "addressee", "body", "signature_label"],
+    "required": ["kind", "title", "addressee", "body", "signature_label", "currency", "items", "total", "attachments"],
+    "additionalProperties": False,
+}
+
+# --- Zavxoz zayavkasi: «Нужно 5 стульев в офис», «Kanselyar tovarlar kerak» ------
+
+SUPPLY = (
+    "Extract an office supply/purchase request from an employee's message (uz/ru/en). items: what is needed "
+    "with quantities, short, in the message language. category: furniture, stationery, inventory, repair, "
+    "utilities, rent, salary or other. amount: estimated total if the message states a price, else 0. "
+    "currency USD or UZS. period: once unless it is a recurring payment (month, quarter, year). Reply JSON only."
+)
+SUPPLY_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "items": {"type": "string"},
+        "category": {"type": "string", "enum": OFFICE_CATEGORIES},
+        "amount": {"type": "number"},
+        "currency": {"type": "string", "enum": ["USD", "UZS"]},
+        "period": {"type": "string", "enum": ["month", "quarter", "year", "once"]},
+    },
+    "required": ["items", "category", "amount", "currency", "period"],
     "additionalProperties": False,
 }
 
@@ -193,6 +229,7 @@ AGENTS = {
     "norm_control": (NORM_CONTROL, NORM_CONTROL_SCHEMA, "worker"),
     "archivist": (ARCHIVIST, ARCHIVIST_SCHEMA, "server"),
     "secretary": (SECRETARY, SECRETARY_SCHEMA, "worker"),
+    "supply": (SUPPLY, SUPPLY_SCHEMA, "server"),
 }
 
 # --- O'z-o'zini o'rgatish (learning.py) ----------------------------------------

@@ -90,7 +90,7 @@ def ask_ai(system: str, prompt: str, max_tokens: int = 4000, agent: str = "",
                 provider, model = "anthropic", get_config("AI_MODEL")
                 text = ask_claude(system, prompt, max_tokens, effort)
         else:
-            text = ask_claude(system, prompt, max_tokens, effort)
+            text = ask_claude(system, prompt, max_tokens, effort, tools=tools)
         if not text:
             status = AILog.Status.EMPTY
     except Exception as exc:
@@ -161,20 +161,64 @@ def _claude_create(**kwargs):
     return client.messages.create(**kwargs)
 
 
-def ask_claude(system: str, prompt: str, max_tokens: int = 4000, effort: str = "low") -> str:
-    """Claude'ga bitta so'rov yuborib, javob matnini qaytaradi."""
-    response = _claude_create(
-        model=get_config("AI_MODEL"),
-        max_tokens=max_tokens,
-        thinking={"type": "adaptive"},
-        output_config={"effort": effort},
-        system=system,
-        messages=[{"role": "user", "content": prompt}],
-    )
-    if response.stop_reason == "refusal":
-        logger.warning("Claude so'rovni rad etdi (stop_reason=refusal)")
-        return ""
-    return "".join(block.text for block in response.content if block.type == "text").strip()
+def _tool_schema(func):
+    """Python funksiya -> Claude vosita ta'rifi (agent_tools: barcha parametrlar str)."""
+    import inspect
+    import re
+
+    doc = inspect.getdoc(func) or func.__name__
+    summary, _, rest = doc.partition("\n\n")
+    params = {}
+    for line in rest.splitlines():
+        match = re.match(r"\s*(\w+):\s*(.+)", line)
+        if match:
+            params[match[1]] = match[2].strip()
+    properties, required = {}, []
+    for name, param in inspect.signature(func).parameters.items():
+        properties[name] = {"type": "string", "description": params.get(name, name)}
+        if param.default is inspect.Parameter.empty:
+            required.append(name)
+    return {"name": func.__name__, "description": (summary + ("\n" + rest if rest else ""))[:1024],
+            "input_schema": {"type": "object", "properties": properties, "required": required}}
+
+
+MAX_TOOL_ROUNDS = 6
+
+
+def ask_claude(system: str, prompt: str, max_tokens: int = 4000, effort: str = "low", tools: list | None = None) -> str:
+    """Claude'ga so'rov. ``tools`` berilsa — function calling sikli: model funksiyani
+    chaqiradi, Python bajaradi, natija qaytariladi, model yakuniy javobni yozadi.
+    O'zgartiruvchi vositalar baribir faqat taklif yaratadi (PendingAction) —
+    yozuv foydalanuvchi tasdig'idan keyin."""
+    funcs = {f.__name__: f for f in (tools or [])}
+    kwargs = dict(model=get_config("AI_MODEL"), max_tokens=max_tokens, thinking={"type": "adaptive"},
+                  output_config={"effort": effort}, system=system)
+    if funcs:
+        kwargs["tools"] = [_tool_schema(f) for f in funcs.values()]
+    messages = [{"role": "user", "content": prompt}]
+    for _round in range(MAX_TOOL_ROUNDS):
+        response = _claude_create(messages=messages, **kwargs)
+        if response.stop_reason == "refusal":
+            logger.warning("Claude so'rovni rad etdi (stop_reason=refusal)")
+            return ""
+        if response.stop_reason != "tool_use":
+            return "".join(block.text for block in response.content if block.type == "text").strip()
+        messages.append({"role": "assistant", "content": response.content})
+        results = []
+        for block in response.content:
+            if block.type != "tool_use":
+                continue
+            func = funcs.get(block.name)
+            try:
+                output = func(**{k: str(v) for k, v in (block.input or {}).items()}) if func else "unknown tool"
+                is_error = func is None
+            except Exception as exc:  # vosita xatosi — model foydalanuvchiga tushuntiradi
+                logger.warning("Vosita %s xatosi: %s", block.name, exc)
+                output, is_error = f"Xato: {exc}", True
+            results.append({"type": "tool_result", "tool_use_id": block.id, "content": str(output)[:6000],
+                            "is_error": is_error})
+        messages.append({"role": "user", "content": results})
+    return ""
 
 
 def ask_gemini(system: str, prompt: str, max_tokens: int = 4000, model: str = "",
@@ -275,19 +319,101 @@ def ask_json(system: str, prompt: str, schema: dict, agent: str = "", max_tokens
             logger.exception("AILog yozishda xato")
 
 
-def transcribe(audio: tuple[bytes, str]) -> str | None:
-    """Ovozli xabar -> matn (faqat Gemini eshita oladi). Matn keyin oddiy xabar
-    kabi Orchestrator'dan o'tadi. Gemini sozlanmagan bo'lsa None."""
-    # VAQTINCHA: Gemini o'chirilgan (get_provider() ga qarang).
-    return None
-    if not get_config("GEMINI_API_KEY"):
-        return None
+STT_PROMPT = "GASTEC, ГОСТ, DWG, MDR, KPI, Пульт, Казначей, Завхоз, so'm, сум, доллар, млн, loyiha, проект"
+
+
+def stt_provider() -> str | None:
+    """Ovozni matnga o'giruvchi: "openai" (Whisper), "gemini", "local" (faster-whisper) yoki None.
+
+    Chat va agentlar Claude'da qoladi — bu faqat transkripsiya. STT_PROVIDER bo'sh
+    bo'lsa: OPENAI_API_KEY -> Whisper, GEMINI_API_KEY -> Gemini, keyin lokal model."""
+    forced = get_config("STT_PROVIDER")
+    available = {
+        "openai": bool(get_config("OPENAI_API_KEY")),
+        "gemini": bool(get_config("GEMINI_API_KEY")),
+        "local": _local_whisper_installed(),
+    }
+    if forced in available:
+        return forced if available[forced] else None
+    return next((name for name, ok in available.items() if ok), None)
+
+
+def _local_whisper_installed() -> bool:
+    import importlib.util
+
+    return importlib.util.find_spec("faster_whisper") is not None
+
+
+_local_model = None
+
+
+def _transcribe_local(data: bytes) -> str:
+    """faster-whisper: internetsiz, ishchi kompyuter yoki serverda (CPU)."""
+    import tempfile
+
+    global _local_model
+    if _local_model is None:
+        from faster_whisper import WhisperModel
+
+        _local_model = WhisperModel(get_config("STT_LOCAL_MODEL") or "small", device="auto", compute_type="int8")
+    with tempfile.NamedTemporaryFile(suffix=".ogg", delete=False) as fh:
+        fh.write(data)
+        path = fh.name
     try:
-        text = ask_gemini("Transcribe the audio verbatim in its original language. Output only the transcript.",
-                          "Transcribe.", max_tokens=1000, audio=audio)
-    except Exception as exc:
-        logger.warning("Transkripsiya xatosi: %s", exc)
+        segments, _info = _local_model.transcribe(path, initial_prompt=STT_PROMPT, vad_filter=True)
+        return " ".join(seg.text.strip() for seg in segments).strip()
+    finally:
+        import os
+
+        os.unlink(path)
+
+
+def _transcribe_openai(data: bytes, mime_type: str) -> str:
+    import requests
+
+    response = requests.post(
+        "https://api.openai.com/v1/audio/transcriptions",
+        headers={"Authorization": f"Bearer {get_config('OPENAI_API_KEY')}"},
+        files={"file": ("voice.ogg", data, mime_type or "audio/ogg")},
+        data={"model": get_config("STT_MODEL") or "whisper-1", "prompt": STT_PROMPT, "response_format": "text"},
+        timeout=60,
+    )
+    response.raise_for_status()
+    return response.text.strip()
+
+
+def transcribe(audio: tuple[bytes, str]) -> str | None:
+    """Ovozli xabar -> matn. Matn keyin oddiy xabar kabi Orchestrator'dan o'tadi
+    (ТЗ: «голос -> задача / оплата»). STT sozlanmagan yoki xato bo'lsa None."""
+    import time
+
+    from .models import AILog
+
+    provider = stt_provider()
+    if provider is None:
         return None
+    data, mime_type = audio
+    start = time.monotonic()
+    text, error = "", ""
+    try:
+        if provider == "openai":
+            text = _transcribe_openai(data, mime_type)
+        elif provider == "gemini":
+            text = ask_gemini("Transcribe the audio verbatim in its original language (Uzbek or Russian). "
+                              "Output only the transcript.", "Transcribe.", max_tokens=1000, audio=audio)
+        else:
+            text = _transcribe_local(data)
+    except Exception as exc:
+        error = str(exc)
+        logger.warning("Transkripsiya xatosi (%s): %s", provider, exc)
+    finally:
+        try:
+            AILog.objects.create(agent="stt", provider=provider, model=get_config("STT_MODEL") or provider,
+                                 prompt=f"[OVOZ {len(data)} bayt]", response=text[:AILOG_TEXT_LIMIT],
+                                 status=AILog.Status.ERROR if error else (AILog.Status.SUCCESS if text else AILog.Status.EMPTY),
+                                 error=error, duration_ms=int((time.monotonic() - start) * 1000))
+        except Exception:
+            logger.exception("AILog yozishda xato")
     return text or None
 
 

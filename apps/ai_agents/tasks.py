@@ -42,3 +42,12 @@ def remind_office_payments():
     from .zavxoz import send_payment_reminders
 
     return send_payment_reminders()
+
+
+@shared_task
+def ask_kpi_approval():
+    """KPI-analitik: o'tgan oy reytingini rahbarga «Tasdiqlash va e'lon qilish»
+    tugmasi bilan yuboradi (ТЗ: «KPI утверждает только руководитель»)."""
+    from .control import ask_kpi_approval as run
+
+    return run()

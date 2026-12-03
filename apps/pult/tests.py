@@ -187,7 +187,9 @@ class ActionTests(PultTestBase):
         self.wf.status = "На проверке"
         self.wf.done = 1
         save_workflow(self.task, self.wf)
-        self.assertEqual(self.act(self.gip, "review_back", {"why": "fix axes"}).status_code, 200)
+        # ТЗ: доработку отмечает только руководитель
+        self.assertEqual(self.act(self.gip, "review_back", {"why": "fix axes"}).status_code, 403)
+        self.assertEqual(self.act(self.boss, "review_back", {"why": "fix axes"}).status_code, 200)
         self.refresh()
         self.assertEqual(self.wf.status, "На доработке")
         self.assertEqual(self.wf.reworks, 1)
@@ -197,7 +199,7 @@ class ActionTests(PultTestBase):
     def test_review_back_requires_reason(self):
         self.wf.status = "На проверке"
         save_workflow(self.task, self.wf)
-        self.assertEqual(self.act(self.gip, "review_back", {"why": " "}).status_code, 400)
+        self.assertEqual(self.act(self.boss, "review_back", {"why": " "}).status_code, 400)
 
     def test_approval_pause_extends_term(self):
         self.wf.status, self.wf.days = "Согласование", 10

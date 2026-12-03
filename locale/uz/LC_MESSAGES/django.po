@@ -5662,3 +5662,71 @@ msgstr "Yangilab bo‘lmadi"
 
 msgid "Last update"
 msgstr "Oxirgi yangilanish"
+
+#: apps/core/runtime_config.py
+msgid "Speech-to-text"
+msgstr "Nutqni matnga o'girish"
+
+#: apps/core/runtime_config.py
+msgid "Automatic: OpenAI Whisper if its key is set, then Gemini, then local faster-whisper."
+msgstr "Avtomatik: OpenAI kaliti bo'lsa Whisper, keyin Gemini, keyin lokal faster-whisper."
+
+#: apps/core/runtime_config.py
+msgid "OpenAI API key (speech-to-text only)"
+msgstr "OpenAI API kaliti (faqat ovozni matnga o'girish)"
+
+#: apps/core/runtime_config.py
+msgid "Speech-to-text model"
+msgstr "Nutqni aniqlash modeli"
+
+#: apps/core/runtime_config.py
+msgid "OpenAI: whisper-1 or gpt-4o-transcribe. Empty: whisper-1."
+msgstr "OpenAI: whisper-1 yoki gpt-4o-transcribe. Bo'sh: whisper-1."
+
+#: apps/core/runtime_config.py
+msgid "Local Whisper model"
+msgstr "Lokal Whisper modeli"
+
+#: apps/core/runtime_config.py
+msgid "faster-whisper model size: small, medium, large-v3. Empty: small."
+msgstr "faster-whisper modeli o'lchami: small, medium, large-v3. Bo'sh: small."
+
+#: apps/core/runtime_config.py
+msgid "Finance spreadsheet ID"
+msgstr "Moliya jadvali ID"
+
+#: apps/core/runtime_config.py
+msgid "The part of the «Финансы GASTEC 2026» link after /d/. Share it with the service account as Editor. Empty: operations stay only on the platform."
+msgstr "«Финансы GASTEC 2026» havolasidagi /d/ dan keyingi qism. Servis-akkauntga Muharrir huquqi bilan ulashing. Bo'sh: operatsiyalar faqat platformada."
+
+#: apps/core/runtime_config.py
+msgid "Operations tab"
+msgstr "Operatsiyalar varag'i"
+
+#: apps/core/runtime_config.py
+msgid "Empty: Операции"
+msgstr "Bo'sh: Операции"
+
+#: apps/core/runtime_config.py
+msgid "People tab"
+msgstr "Odamlar varag'i"
+
+#: apps/core/runtime_config.py
+msgid "Empty: Люди"
+msgstr "Bo'sh: Люди"
+
+#: apps/core/runtime_config.py
+msgid "Header row"
+msgstr "Sarlavha qatori"
+
+#: apps/core/runtime_config.py
+msgid "Empty: 1"
+msgstr "Bo'sh: 1"
+
+#: apps/core/runtime_config.py
+msgid "Operation columns (JSON)"
+msgstr "Operatsiya ustunlari (JSON)"
+
+#: apps/core/runtime_config.py
+msgid "Field → header. Fields: number, date, project, who, cat, method, uzs, usd, note, contract, status. Only these columns are written; formula columns are not touched."
+msgstr "Maydon → sarlavha. Maydonlar: number, date, project, who, cat, method, uzs, usd, note, contract, status. Faqat shu ustunlarga yoziladi; formulali ustunlarga tegilmaydi."

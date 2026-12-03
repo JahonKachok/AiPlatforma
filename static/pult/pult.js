@@ -3063,7 +3063,7 @@
       if (st === 'На согласовании') out.push({ k: 'approve_days', label: `Утвердить срок · ${t.days ?? '—'} дн.`, primary: true }, { k: 'change_days', label: 'Другой срок' }, { k: 'reject_days', label: 'Не утверждать' });
       if (st === 'Согласование') { out.push({ k: 'appr_ok', label: 'Согласовано', primary: true }, { k: 'appr_remarks', label: 'Есть замечания' }); if (t.approver !== 'Заказчик') out.push({ k: 'appr_client', label: 'Беру на согласование с заказчиком' }); }
       if (st === 'Есть вопрос') out.push({ k: 'answer', label: 'Ответить', primary: true });
-      if (st === 'На проверке') out.push({ k: 'review_ok', label: 'Принять работу', primary: true }, { k: 'review_back', label: 'Вернуть на доработку', danger: true });
+      if (st === 'На проверке') { out.push({ k: 'review_ok', label: 'Принять работу', primary: true }); if (isBoss()) out.push({ k: 'review_back', label: 'Вернуть на доработку', danger: true }); }
     }
     return out;
   }

@@ -9,6 +9,8 @@ TASKS = [
     ("pult_daily_report_reminder", "apps.pult.tasks.remind_daily_reports", "30", "17", "har kuni 17:30"),
     ("pult_pending_decisions_digest", "apps.pult.tasks.digest_pending_decisions", "30", "8", "har kuni 08:30"),
     ("pult_task_alarms", "apps.pult.tasks.send_task_alarms", "0", "10", "har kuni 10:00"),
+    # KPI-analitik: o'tgan oy reytingi rahbarga tasdiqlash uchun (har oyning 1-kuni).
+    ("pult_kpi_month_approval", "apps.ai_agents.tasks.ask_kpi_approval", "30", "9", "har oyning 1-kuni 09:30", "1"),
 ]
 
 
@@ -16,9 +18,9 @@ class Command(BaseCommand):
     help = "Pult eslatmalarini (kunlik hisobot, qaror kutayotganlar, trevoga) Celery Beat'da idempotent ro'yxatdan o'tkazadi."
 
     def handle(self, *args, **options):
-        for name, task_path, minute, hour, label in TASKS:
+        for name, task_path, minute, hour, label, *day in TASKS:
             schedule, _created = CrontabSchedule.objects.get_or_create(
-                minute=minute, hour=hour, day_of_week="*", day_of_month="*", month_of_year="*",
+                minute=minute, hour=hour, day_of_week="*", day_of_month=day[0] if day else "*", month_of_year="*",
                 timezone=settings.TIME_ZONE,
             )
             task, created = PeriodicTask.objects.update_or_create(

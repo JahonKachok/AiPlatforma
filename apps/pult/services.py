@@ -559,6 +559,9 @@ def run_action(user, number, action, params):
         raise PultError("Это решение принимает ГИП или руководитель.", 403)
     if who == BOSS and not is_boss(user):
         raise PultError("Перетаскивать карточки может только руководитель.", 403)
+    # ТЗ: «доработки отмечает только руководитель» (−2 балла KPI).
+    if action == "review_back" and not is_boss(user):
+        raise PultError("Доработку отмечает только руководитель.", 403)
 
     log, comment, notify = handler(task, wf, params)
     if log is None:

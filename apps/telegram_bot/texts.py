@@ -804,7 +804,14 @@ T = {
     "agent.teach_cancelled": {"uz": "O'rgatish bekor qilindi.", "ru": "Обучение отменено.", "en": "Teaching cancelled."},
 }
 
-MENU_KEYS = ["menu.profile", "menu.upload", "menu.settings", "menu.help", "menu.report", "menu.agents"]
+from .texts_control import AGENT_HOW_EXTRA, CONTROL_MENU_KEYS, T_CONTROL  # noqa: E402
+
+T.update(T_CONTROL)
+for _key, _extra in AGENT_HOW_EXTRA.items():
+    T[_key] = {lang: T[_key].get(lang, "") + _extra[lang] for lang in _extra}
+
+MENU_KEYS = ["menu.profile", "menu.upload", "menu.settings", "menu.help", "menu.report", "menu.agents",
+             *CONTROL_MENU_KEYS]
 
 LANGUAGE_LABELS = {"uz": "🇺🇿 Oʻzbekcha", "ru": "🇷🇺 Русский", "en": "🇬🇧 English"}
 

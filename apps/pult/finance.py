@@ -243,6 +243,13 @@ def create_operations(user, rows):
             created.append(info.number)
     for contract in Contract.objects.filter(pk__in=touched):
         sync_employee_contract(contract)
+    from . import sheets
+
+    if sheets.is_configured():
+        from .tasks import sync_finance_sheet
+
+        numbers = list(created)
+        transaction.on_commit(lambda: sync_finance_sheet.delay(numbers))
     return created
 
 

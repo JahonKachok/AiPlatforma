@@ -64,12 +64,14 @@
     <div class="card">
       <div class="card-h"><h2>Все задачи <span class="note" id="t-count"></span></h2>
         <div class="chips">
+          <div class="seg" id="t-view" role="group" aria-label="Вид"><button type="button" data-v="matrix">Матрица</button><button type="button" data-v="list">Список</button></div>
           <select class="ctl" id="t-status" aria-label="Статус"><option value="open">Открытые</option><option value="">Все</option><option value="Принята">Принятые</option></select>
           <input class="ctl" type="search" id="t-search" placeholder="Поиск" aria-label="Поиск по задачам">
         </div>
       </div>
-      <div class="scroll"><table id="t-table"><thead><tr></tr></thead><tbody></tbody></table></div>
-      <p class="note">Нажмите на строку, чтобы открыть задачу.</p>
+      <div class="scroll" id="t-list"><table id="t-table"><thead><tr></tr></thead><tbody></tbody></table></div>
+      <div class="cp-wrap mx-wrap" id="t-matrix" hidden></div>
+      <p class="note" id="t-note">Нажмите на строку, чтобы открыть задачу.</p>
     </div>
   </section>
 

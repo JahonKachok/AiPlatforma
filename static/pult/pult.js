@@ -81,7 +81,7 @@
   }
 
   // ---------- state
-  const S = { raw: {}, payload: null, load: 'loading', loadErr: '', loadedAt: 0, d: {}, tab: 'home', mcp: null, fatal: null, filters: { project: '', person: '' }, gGroup: 'assignee', gDone: false, tSort: ['plan', 1], rqF: 'open', teamF: 'all', teamOpen: new Set(), kb: { f: { prio: new Set(), proj: new Set(), time: new Set(), who: new Set() }, over: new Map(), multi: false, oldDone: false, drag: null }, pl: { project: '', zoom: 'week', crit: true, base: true, links: true, owners: true, tails: true }, cp: { busy: new Set() }, kbMode: 'proj', pk: { project: '', f: { obj: new Set(), disc: new Set(), who: new Set(), sig: new Set() } }, rep: new Map(), repNote: '', as: null, me: null, meRaw: undefined, started: new Set(), dl: null, tStatus: 'open', cStatus: 'Открыт', kpiMonth: null };
+  const S = { raw: {}, payload: null, load: 'loading', loadErr: '', loadedAt: 0, d: {}, tab: 'home', mcp: null, fatal: null, filters: { project: '', person: '' }, gGroup: 'assignee', gDone: false, tSort: ['plan', 1], tView: (() => { try { return localStorage.getItem('gx-tview') || 'matrix'; } catch (e) { return 'matrix'; } })(), rqF: 'open', teamF: 'all', teamOpen: new Set(), kb: { f: { prio: new Set(), proj: new Set(), time: new Set(), who: new Set() }, over: new Map(), multi: false, oldDone: false, drag: null }, pl: { project: '', zoom: 'week', crit: true, base: true, links: true, owners: true, tails: true }, cp: { busy: new Set() }, kbMode: 'proj', pk: { project: '', f: { obj: new Set(), disc: new Set(), who: new Set(), sig: new Set() } }, rep: new Map(), repNote: '', as: null, me: null, meRaw: undefined, started: new Set(), dl: null, tStatus: 'open', cStatus: 'Открыт', kpiMonth: null };
   S.kpiMonth = (() => { const n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0'); })();
   try { const t = localStorage.getItem('gx-tab'); if (t && !EMBED) S.tab = t; const g = localStorage.getItem('gx-group'); if (g) S.gGroup = g; const z = localStorage.getItem('gx-zoom'); if (z) S.pl.zoom = z; if (localStorage.getItem('gx-owners') === '0') S.pl.owners = false; const km = localStorage.getItem('gx-kbmode'); if (km) S.kbMode = km; } catch (e) { /* storage unavailable */ }
   const h = location.hash.slice(1); if (h) S.tab = h;
@@ -565,7 +565,7 @@
     if (!head.children.length) head.append(...TCOLS.map(([k, label, cls]) => { const th = el('th', cls || null); const b = el('button', null, label); b.type = 'button'; b.addEventListener('click', () => { S.tSort = [k, S.tSort[0] === k ? -S.tSort[1] : 1]; renderTasks(); }); th.append(b); return th; }));
     $$('th', head).forEach((th, i) => th.setAttribute('aria-sort', TCOLS[i][0] === S.tSort[0] ? (S.tSort[1] > 0 ? 'ascending' : 'descending') : 'none'));
     const tb = $('#t-table tbody'); tb.replaceChildren();
-    if (!S.d.tasks) { emptyRow(tb, TCOLS.length, status('tasks') === 'error' ? 'Не загрузилось' : 'Загрузка…'); return; }
+    if (!S.d.tasks) { $('#t-list').hidden = false; $('#t-matrix').hidden = true; emptyRow(tb, TCOLS.length, status('tasks') === 'error' ? 'Не загрузилось' : 'Загрузка…'); return; }
     const q = $('#t-search').value.trim().toLowerCase(); const st = $('#t-status').value;
     let rows = fTasks().filter((t) => (st === 'open' ? !CLOSED.includes(t.status) : st ? t.status === st : true));
     if (q) rows = rows.filter((t) => [t.task, t.assignee, t.project, t.type, t.status, t.comment, String(t.id)].some((v) => v && String(v).toLowerCase().includes(q)));
@@ -587,6 +587,56 @@
       tb.append(tr);
     });
     if (!rows.length) emptyRow(tb, TCOLS.length, S.d.tasks.length ? 'По фильтрам ничего не найдено.' : 'Задач пока нет. Поставьте первую выше.');
+    renderMatrix(rows);
+  }
+  // ---------- matritsa: ijrochilar × loyihalar, katakda — muddati va foizi bilan vazifalar ro'yxati
+  function renderMatrix(rows) {
+    const mx = S.tView === 'matrix';
+    $$('#t-view button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === S.tView)));
+    $('#t-list').hidden = mx; $('#t-matrix').hidden = !mx;
+    $('#t-note').textContent = mx ? 'Строки — исполнители, столбцы — проекты. В ячейке задачи по порядку сдачи: срок и процент выполнения. Красный срок — просрочено. Нажмите на задачу, чтобы открыть её.' : 'Нажмите на строку, чтобы открыть задачу.';
+    if (!mx) return;
+    const box = $('#t-matrix');
+    if (!rows.length) { box.replaceChildren(el('div', 'pl-empty', S.d.tasks && S.d.tasks.length ? 'По фильтрам ничего не найдено.' : 'Задач пока нет.')); return; }
+    const byDue = (a, b) => { const pa = a.plan || '9999', pb = b.plan || '9999'; return pa < pb ? -1 : pa > pb ? 1 : (a.priority || 2) - (b.priority || 2) || a.id - b.id; };
+    const people = d3.groups(rows, (t) => t.assignee || '—').map(([n, l]) => ({ n, l })).sort((a, b) => (a.n === '—') - (b.n === '—') || a.n.localeCompare(b.n, 'ru'));
+    const projs = d3.groups(rows, (t) => t.project || '—').map(([p, l]) => ({ p, l })).sort((a, b) => b.l.length - a.l.length || a.p.localeCompare(b.p, 'ru'));
+    const tbl = el('table', 'cp-table mx-table'); const thead = el('thead'); const hr = el('tr');
+    hr.append(el('th', 'cp-obj', 'Исполнитель'));
+    projs.forEach(({ p, l }) => { const th = el('th', 'mx-proj'); th.append(document.createTextNode(p), el('span', 'note', `${l.length} ${plural(l.length, 'задача', 'задачи', 'задач')} · ${fPct(d3.mean(l, (t) => (t.status === 'Принята' ? 1 : t.done || 0)))}`)); hr.append(th); });
+    thead.append(hr); tbl.append(thead);
+    const tb = el('tbody');
+    people.forEach(({ n, l }) => {
+      const tr = el('tr'); const th = el('th', 'cp-obj mx-who'); th.scope = 'row';
+      const late = l.filter(overdue).length;
+      const who = el('div', 'mx-person'); const info = el('div'); who.append(el('span', 'mx-ava', n === '—' ? '?' : n.slice(0, 1)), info); th.append(who);
+      info.append(document.createTextNode(n), el('span', 'note', `${l.length} ${plural(l.length, 'задача', 'задачи', 'задач')}${late ? ` · просрочено ${late}` : ''}`));
+      tr.append(th);
+      projs.forEach(({ p }) => {
+        const list = l.filter((t) => (t.project || '—') === p).sort(byDue);
+        const td = el('td', 'mx-cell' + (list.length ? '' : ' empty'));
+        if (list.length) {
+          const ol = el('ol', 'mx-list');
+          list.forEach((t, i) => {
+            const li = el('li'); const b = el('button', 'mx-item' + (CLOSED.includes(t.status) ? ' closed' : '')); b.type = 'button';
+            b.style.setProperty('--c', taskColor(t));
+            const dl = t.plan ? fD(t.plan) : isNum(t.days) && t.days > 0 ? `${t.days} дн. после принятия` : 'без срока';
+            b.title = `№${t.id} · ${t.status}${t.plan ? ' · сдать до ' + fD(t.plan) : ''}${problem(t) ? ' · ' + problem(t).text : ''}`;
+            const pct = t.status === 'Принята' ? 1 : Math.max(0, Math.min(1, t.done || 0));
+            const meta = el('span', 'mx-meta'); const d = el('span', 'mx-d' + (overdue(t) ? ' bad' : ''), dl);
+            const bar = el('span', 'track'); const f = el('span', 'fill'); f.style.display = 'block'; f.style.width = Math.round(pct * 100) + '%'; f.style.background = taskColor(t); bar.append(f);
+            meta.append(d, bar, el('span', 'mx-p', fPct(pct)));
+            b.append(el('span', 'mx-n', (i + 1) + '.'), el('span', 'mx-t', t.task || '—'), meta);
+            b.addEventListener('click', () => openTaskCard(t.id));
+            li.append(b); ol.append(li);
+          });
+          td.append(ol);
+        }
+        tr.append(td);
+      });
+      tb.append(tr);
+    });
+    tbl.append(tb); box.replaceChildren(tbl);
   }
   // sec — tanlangan «Раздел состава»: avval shu bo'limning o'z xodimlari chiqadi
   // only — faqat shu ismlar (loyiha tarkibi)
@@ -3536,6 +3586,7 @@
   $('#btn-op').addEventListener('click', () => openOp({}));
   $('#btn-op2').addEventListener('click', () => openOp({}));
   $('#t-search').addEventListener('input', renderTasks); $('#t-status').addEventListener('change', renderTasks);
+  $$('#t-view button').forEach((b) => b.addEventListener('click', () => { S.tView = b.dataset.v; try { localStorage.setItem('gx-tview', S.tView); } catch (x) { /* ignore */ } renderTasks(); }));
   $('#g-group').addEventListener('change', (e) => { S.gGroup = e.target.value; try { localStorage.setItem('gx-group', S.gGroup); } catch (x) { /* ignore */ } renderGantt(); });
   $('#g-done').addEventListener('change', (e) => { S.gDone = e.target.checked; renderGantt(); });
   $('#kpi-month').addEventListener('change', (e) => { if (/^\d{4}-\d{2}$/.test(e.target.value)) { S.kpiMonth = e.target.value; renderKpi(); } });

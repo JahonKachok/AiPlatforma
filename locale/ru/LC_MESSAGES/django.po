@@ -5730,3 +5730,42 @@ msgstr "Столбцы операций (JSON)"
 #: apps/core/runtime_config.py
 msgid "Field → header. Fields: number, date, project, who, cat, method, uzs, usd, note, contract, status. Only these columns are written; formula columns are not touched."
 msgstr "Поле → заголовок. Поля: number, date, project, who, cat, method, uzs, usd, note, contract, status. Пишутся только эти столбцы; столбцы с формулами не трогаются."
+
+msgid "All stages"
+msgstr "Все этапы"
+
+msgid "Detailed design"
+msgstr "Рабочий проект"
+
+msgid "Adaptation"
+msgstr "Адаптация"
+
+msgid "Technical specification"
+msgstr "Техническое задание"
+
+msgid "APZ (architectural planning assignment)"
+msgstr "АПЗ"
+
+msgid "Cadastre"
+msgstr "Кадастр"
+
+msgid "Geology"
+msgstr "Геология"
+
+msgid "Topographic survey"
+msgstr "Топосъемка"
+
+msgid "Ecology"
+msgstr "Экология"
+
+msgid "Media"
+msgstr "Медиа"
+
+msgid "Source data"
+msgstr "Исходные данные"
+
+msgid "All documents"
+msgstr "Все документы"
+
+msgid "Could not load the history."
+msgstr "Не удалось загрузить историю."

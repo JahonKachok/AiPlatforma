@@ -23,6 +23,7 @@ FOLDER_MIME = "application/vnd.google-apps.folder"
 SCOPES = ["https://www.googleapis.com/auth/drive"]
 TIMEOUT = 120
 OLD_FOLDER = "Old"
+PLATFORM_MARK = {"aiplatforma": "1"}
 
 
 class DriveError(Exception):
@@ -101,7 +102,8 @@ def ensure_folder(parent_id: str, name: str) -> str:
 def upload(folder_id: str, name: str, fileobj, mime_type: str = "", description: str = "") -> str:
     """Faylni resumable so'rov bilan yuklaydi (katta DWG'lar ham), fayl ID'sini qaytaradi."""
     session = _session()
-    meta = {"name": name, "parents": [folder_id]}
+    # Belgi: fayl platformadan yuklangan — pull_source_files uni qayta olmaydi.
+    meta = {"name": name, "parents": [folder_id], "appProperties": PLATFORM_MARK}
     if description:
         meta["description"] = description
     start = _check(session.post(
@@ -111,6 +113,32 @@ def upload(folder_id: str, name: str, fileobj, mime_type: str = "", description:
     location = start.headers["Location"]
     response = _check(session.put(location, data=fileobj, timeout=TIMEOUT * 5))
     return response.json()["id"]
+
+
+def list_new_files(folder_id: str) -> list[dict]:
+    """Papkadagi (ichki papkalarsiz) platforma hali bilmaydigan fayllar."""
+    params = {
+        "q": f"'{_q(folder_id)}' in parents and trashed = false",
+        "fields": "nextPageToken,files(id,name,mimeType,size,appProperties)", "pageSize": 200,
+        "includeItemsFromAllDrives": "true", "corpora": "allDrives", **_ALL,
+    }
+    out = []
+    while True:
+        data = _check(_session().get(f"{API}/files", params=params, timeout=TIMEOUT)).json()
+        for item in data.get("files", []):
+            # Papkalar va Google Docs/Sheets'ning yuklab olinadigan mazmuni yo'q.
+            if item["mimeType"].startswith("application/vnd.google-apps."):
+                continue
+            if (item.get("appProperties") or {}).get("aiplatforma") != "1":
+                out.append(item)
+        if not data.get("nextPageToken"):
+            return out
+        params["pageToken"] = data["nextPageToken"]
+
+
+def mark_known(file_id: str) -> None:
+    body = {"appProperties": PLATFORM_MARK}
+    _check(_session().patch(f"{API}/files/{file_id}", params={"fields": "id", **_ALL}, json=body, timeout=TIMEOUT))
 
 
 def move(file_id: str, new_parent: str, old_parent: str) -> None:

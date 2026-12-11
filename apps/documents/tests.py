@@ -404,6 +404,57 @@ class ArchivistDriveTests(TestCase):
         self.assertEqual((chat_id, filename), ("333", "Zavod.zip"))
 
 
+class SourceFolderTests(ArchivistDriveTests):
+    """Dastlabki ma'lumotlar papkalari va Drive -> platforma yo'nalishi."""
+
+    def setUp(self):
+        super().setUp()
+        from . import drive
+
+        self.inbox = {}
+        self.marked = []
+        for name, fake in (("list_new_files", lambda folder: self.inbox.get(folder, [])),
+                           ("mark_known", self.marked.append)):
+            patcher = patch.object(drive, name, fake)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_new_project_gets_its_folders(self):
+        self.client.force_login(self.user)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("projects:create"), {
+                "name": "Yangi", "stage": "preliminary", "status": "active", "currency": "UZS",
+            })
+        paths = {self.fake.path_of(f) for f in self.fake.folders.values()}
+        self.assertIn("Yangi/Исходные данные/АПЗ", paths)
+        self.assertEqual(len([p for p in paths if p.startswith("Yangi/Исходные данные/")]), 8)
+
+    def test_source_file_goes_to_its_folder(self):
+        self.client.force_login(self.user)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("projects:wizard_document_upload", args=[self.project.pk]), {
+                "doc_type": "geology", "file": SimpleUploadedFile("g.pdf", b"x"),
+            })
+        self.assertEqual(self.fake.path_of(Document.objects.get().drive_folder_id), "Zavod/Исходные данные/Геология")
+
+    def test_file_put_on_drive_appears_on_platform_once(self):
+        from .archivist import ensure_source_folders
+        from .tasks import pull_from_drive
+
+        folder = ensure_source_folders(self.project)["apz"]
+        self.fake.files["X1"] = {"name": "apz.pdf", "parent": folder, "data": b"abc"}
+        self.inbox[folder] = [{"id": "X1", "name": "apz.pdf", "mimeType": "application/pdf", "size": "3"},
+                              {"id": "X2", "name": "virus.exe", "mimeType": "application/x-exe", "size": "3"}]
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(pull_from_drive(), 1)
+            self.assertEqual(pull_from_drive(), 0)
+        document = Document.objects.get()
+        self.assertEqual((document.doc_type, document.name, document.file.read()), ("apz", "apz.pdf", b"abc"))
+        self.assertIn("X1", self.marked)
+        # Qayta yuklanmadi: Drive'da faqat qo'lda qo'yilgan fayl.
+        self.assertEqual(list(self.fake.files), ["X1"])
+
+
 class DriveCredentialsSettingTests(TestCase):
     def test_service_account_json_is_validated(self):
         from apps.core.admin_ops import _validate_integration

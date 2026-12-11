@@ -16,10 +16,9 @@ stir_validator = RegexValidator(r"^\d+$", _("STIR must contain digits only."))
 
 class Project(models.Model):
     class Stage(models.TextChoices):
-        CONCEPT = "concept", _("Concept")
         PRELIMINARY = "preliminary", _("Preliminary design")
-        WORKING_DOCS = "working_docs", _("Working documentation")
-        EXPERTISE = "expertise", _("Expertise")
+        WORKING_DOCS = "working_docs", _("Detailed design")
+        ADAPTATION = "adaptation", _("Adaptation")
         CONSTRUCTION = "construction", _("Construction")
 
     class Status(models.TextChoices):
@@ -88,7 +87,7 @@ class Project(models.Model):
     construction_area = models.FloatField(blank=True, null=True, verbose_name=_("Construction area"))
     land_area = models.FloatField(blank=True, null=True, verbose_name=_("Land area"))
     construction_volume = models.FloatField(blank=True, null=True, verbose_name=_("Construction volume"))
-    stage = models.CharField(max_length=20, choices=Stage.choices, default=Stage.CONCEPT, verbose_name=_("Stage"))
+    stage = models.CharField(max_length=20, choices=Stage.choices, default=Stage.PRELIMINARY, verbose_name=_("Stage"))
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE, verbose_name=_("Status"))
     start_date = models.DateField(blank=True, null=True, verbose_name=_("Start date"))
     deadline = models.DateField(blank=True, null=True, verbose_name=_("Deadline"))

@@ -1,87 +1,13 @@
 {% extends "base.html" %}
 {% load i18n static core_extras dashboard_extras project_extras task_extras pult_nav %}
-{% block title %}{% trans "Dashboard" %}{% endblock %}
-{% block page_title %}{% trans "Dashboard" %}{% endblock %}
+{% block title %}{% trans "Reports" %}{% endblock %}
+{% block page_title %}{% trans "Reports" %}{% endblock %}
 {% block page_help %}{% trans "An overview of every project, task, and notification — the current state of the system at a glance." as help_text %}{% with text=help_text %}{% include "partials/static_info.html" %}{% endwith %}{% endblock %}
 {% block extra_head %}
-  <link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=2">
+  <link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=3">
 {% endblock %}
 {% block content %}
-{# Cloned by JS when a project thumbnail fails to load. #}
-<template id="dsh-thumb-placeholder">
-  <div class="dsh-thumb-placeholder" aria-hidden="true">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/>
-    </svg>
-  </div>
-</template>
-
 <div class="dsh-scope">
-
-  {# ================================ Hero ================================ #}
-  <div class="dsh-hero dsh-reveal" data-dsh-order="0">
-    <div>
-      <p class="dsh-hero-title">
-        {% blocktrans with name=user.get_short_name %}Welcome back, {{ name }}{% endblocktrans %} 👋
-      </p>
-      <p class="dsh-hero-sub">{% trans "Here is what is happening in your projects today." %}</p>
-    </div>
-    <div class="dsh-hero-actions">
-      <a href="{% url 'reports:dashboard' %}" class="btn btn-secondary btn-sm">
-        <svg class="dsh-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/>
-        </svg>
-        {% trans "Reports" %}
-      </a>
-      <a href="{% url 'reports:export' 'projects' %}" class="btn btn-primary btn-sm">
-        <svg class="dsh-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>
-        </svg>
-        {% trans "Export report" %}
-      </a>
-    </div>
-  </div>
-
-  {# ============================== KPI cards ============================== #}
-  <div class="dsh-kpis">
-    {% for kpi in kpi_cards %}
-      <a href="{{ kpi.url }}" class="dsh-kpi dsh-reveal" data-tone="{{ kpi.tone }}" data-dsh-order="{{ forloop.counter }}">
-        <div class="dsh-kpi-top">
-          <div>
-            <p class="dsh-kpi-label">{{ kpi.label }}</p>
-            <p class="dsh-kpi-value" data-dsh-count="{{ kpi.value }}">{{ kpi.value }}</p>
-          </div>
-          <span class="dsh-kpi-icon" aria-hidden="true">
-            {% if kpi.key == 'projects' %}
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/>
-              </svg>
-            {% elif kpi.key == 'tasks' %}
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
-              </svg>
-            {% elif kpi.key == 'approvals' %}
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 15 2 2 4-4"/>
-              </svg>
-            {% else %}
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/>
-              </svg>
-            {% endif %}
-          </span>
-        </div>
-        <p class="dsh-kpi-hint">{{ kpi.hint }}</p>
-        {% with points=kpi.spark|sparkline_points %}
-          {% if points %}
-            <svg class="dsh-kpi-spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true">
-              <polyline points="{{ points }}"/>
-            </svg>
-          {% endif %}
-        {% endwith %}
-      </a>
-    {% endfor %}
-  </div>
 
   {# ========================= Pult «Главная» vidjetlari ========================= #}
   {# Faqat «Tezkor xulosa»ni ko'ra oladiganlarga; balandlikni pult.js moslaydi (?dash). #}
@@ -97,70 +23,7 @@
   {% endfor %}
 
   {# ============================== Main grid ============================== #}
-  <div class="dsh-grid">
-
-    {# ---------------------------- Left column ---------------------------- #}
-    <div style="display: flex; flex-direction: column; gap: 1.125rem; min-width: 0;">
-
-      <section class="dsh-card dsh-reveal" data-dsh-order="5">
-        <div class="dsh-card-head">
-          <h2 class="dsh-card-title">{% trans "Active projects" %}</h2>
-          <a href="{% url 'projects:list' %}" class="dsh-link">{% trans "View all" %} →</a>
-        </div>
-        <div class="dsh-card-body">
-          <div class="dsh-projects">
-            {% for project in recent_projects %}
-              <a href="{% url 'projects:detail' project.pk %}" class="dsh-project">
-                <span class="dsh-thumb">
-                  {% if project.image %}
-                    <img src="{{ project.image.url }}" alt="" loading="lazy" decoding="async">
-                  {% else %}
-                    <span class="dsh-thumb-placeholder" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/>
-                      </svg>
-                    </span>
-                  {% endif %}
-                </span>
-
-                <span class="dsh-project-main">
-                  <span class="dsh-project-title">{{ project.name }}</span>
-                  <span class="dsh-project-sub">{{ project.get_stage_display }}{% if project.client_name %} · {{ project.client_name }}{% endif %}</span>
-                  {% if can_view_budget %}
-                  <span class="dsh-project-meta">
-                    <span class="dsh-bar"><span data-dsh-bar="{{ project.paid_percentage }}"></span></span>
-                    <span class="dsh-budget">{{ project.paid_amount|millions }} / {{ project.budget|millions }} {% trans "mln" %}</span>
-                  </span>
-                  {% endif %}
-                </span>
-
-                <span class="dsh-project-side">
-                  <span class="dsh-chip" data-status="{{ project.status }}">
-                    {% if project.is_overdue %}{% trans "Overdue" %}{% else %}{{ project.get_status_display }}{% endif %}
-                  </span>
-                  {% if project.progress_value is not None %}
-                    <span class="dsh-ring" data-dsh-ring="{{ project.progress_value }}"
-                          role="img" aria-label="{% blocktrans with n=project.progress_value %}Progress {{ n }}%{% endblocktrans %}">
-                      <span>{{ project.progress_value }}%</span>
-                    </span>
-                  {% else %}
-                    <span class="dsh-ring is-empty" role="img" aria-label="{% trans 'No progress data' %}"><span>—</span></span>
-                  {% endif %}
-                </span>
-              </a>
-            {% empty %}
-              <div class="dsh-empty">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/>
-                </svg>
-                <p>{% trans "No active projects." %}</p>
-                <p class="dsh-empty-hint">{% trans "Projects you are a member of will show up here." %}</p>
-              </div>
-            {% endfor %}
-          </div>
-        </div>
-      </section>
-
+  <div class="dsh-grid dsh-pair">
       {% if ai_report %}
         <section class="dsh-ai dsh-reveal" data-dsh-order="7">
           <svg class="dsh-ai-orbits" viewBox="0 0 200 200" aria-hidden="true">
@@ -191,71 +54,6 @@
           </div>
         </section>
       {% endif %}
-
-      <section class="dsh-card dsh-reveal" data-dsh-order="8">
-        <div class="dsh-card-head">
-          <h2 class="dsh-card-title">{% trans "Recent tasks" %}</h2>
-          <a href="{% url 'tasks:board' %}" class="dsh-link">{% trans "View all" %} →</a>
-        </div>
-        <div class="dsh-card-body">
-          <div class="dsh-tasks">
-            {% for task in recent_tasks %}
-              <a href="{% url 'tasks:detail' task.pk %}" class="dsh-task">
-                <span class="dsh-task-title">{{ task.title }}</span>
-                <span class="dsh-task-side">
-                  {% if task.is_overdue %}<span class="dsh-chip" data-status="cancelled">{% trans "overdue" %}</span>{% endif %}
-                  <span class="{{ task.status|task_status_badge }}">{{ task.get_status_display }}</span>
-                </span>
-              </a>
-            {% empty %}
-              <div class="dsh-empty">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/>
-                </svg>
-                <p>{% trans "No tasks yet." %}</p>
-              </div>
-            {% endfor %}
-          </div>
-        </div>
-      </section>
-    </div>
-
-    {# ---------------------------- Right column ---------------------------- #}
-    <div style="display: flex; flex-direction: column; gap: 1.125rem; min-width: 0;">
-
-      <section class="dsh-card dsh-reveal" data-dsh-order="6">
-        <div class="dsh-card-head">
-          <h2 class="dsh-card-title">{% trans "Team" %}</h2>
-          <a href="{% url 'accounts:user_list' %}" class="dsh-link">{% trans "View all" %} →</a>
-        </div>
-        <div class="dsh-card-body">
-          <div class="dsh-team">
-            {% for member in team %}
-              <div class="dsh-member">
-                {% if member.avatar %}
-                  <img class="dsh-avatar" src="{{ member.avatar.url }}" alt="" loading="lazy">
-                {% else %}
-                  <span class="dsh-avatar" style="background-color: {{ member.full_name|avatar_color }};">{{ member.full_name|initials }}</span>
-                {% endif %}
-                <span style="min-width: 0;">
-                  <span class="dsh-member-name" style="display: block;">{{ member.get_short_name }}</span>
-                  <span class="dsh-member-role" style="display: block;">
-                    {% for discipline in member.disciplines.all %}{{ discipline.name }}{% if not forloop.last %}, {% endif %}{% empty %}{{ member.get_role_display }}{% endfor %}
-                  </span>
-                </span>
-              </div>
-            {% empty %}
-              <div class="dsh-empty">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                </svg>
-                <p>{% trans "No team members yet." %}</p>
-                <p class="dsh-empty-hint">{% trans "Colleagues on your projects will appear here." %}</p>
-              </div>
-            {% endfor %}
-          </div>
-        </div>
-      </section>
 
       <section class="dsh-card dsh-reveal" data-dsh-order="9">
         <div class="dsh-card-head">
@@ -297,7 +95,6 @@
           </div>
         </div>
       </section>
-    </div>
   </div>
 </div>
 {% endblock %}

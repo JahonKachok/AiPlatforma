@@ -50,7 +50,7 @@ class ProjectVisibilityTests(TestCase):
     def test_admin_can_create_project(self):
         self.client.force_login(self.admin)
         response = self.client.post(reverse("projects:create"), {
-            "name": "New project", "stage": "concept", "status": "active",
+            "name": "New project", "stage": "preliminary", "status": "active",
             "budget": 1000, "paid_amount": 0, "currency": "UZS",
             "construction_type": "new", "sector": "Housing", "object_type": "Category II",
             "funding_source": "own_funds", "region": "tashkent_city", "district": "Yunusobod",
@@ -73,7 +73,7 @@ class ProjectVisibilityTests(TestCase):
     def test_saving_edit_form_continues_into_the_wizard(self):
         self.client.force_login(self.admin)
         response = self.client.post(reverse("projects:update", args=[self.project.pk]), {
-            "name": "Visible to member", "stage": "concept", "status": "active",
+            "name": "Visible to member", "stage": "preliminary", "status": "active",
             "budget": 1000, "paid_amount": 0, "currency": "UZS",
             "construction_type": "new", "sector": "Housing", "object_type": "Category II",
             "funding_source": "own_funds", "region": "tashkent_city", "district": "Yunusobod",
@@ -102,7 +102,7 @@ def _png_bytes():
 
 
 BASE_PROJECT_POST = {
-    "name": "Imaged project", "stage": "concept", "status": "active",
+    "name": "Imaged project", "stage": "preliminary", "status": "active",
     "budget": 1000, "paid_amount": 0, "currency": "UZS",
     "construction_type": "new", "region": "tashkent_city",
     "district": "Yunusobod", "address": "Test address 1",
@@ -200,7 +200,7 @@ class ProjectListPageTests(TestCase):
         )
         self.active = Project.objects.create(
             name="Active tower", created_by=self.admin, status=Project.Status.ACTIVE,
-            stage=Project.Stage.CONCEPT, client_name="Alpha LLC",
+            stage=Project.Stage.PRELIMINARY, client_name="Alpha LLC",
         )
         self.done = Project.objects.create(
             name="Finished school", created_by=self.admin, status=Project.Status.COMPLETED,
@@ -476,6 +476,45 @@ class WizardDocumentUploadTests(TestCase):
         self.assertEqual(Document.objects.filter(project=self.project).count(), 0)
 
 
+class SimplifiedProjectFormTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            email="simple@example.com", password="pw12345!", full_name="Admin", role=User.Role.ADMIN,
+        )
+        self.client.force_login(self.admin)
+
+    def test_only_name_is_needed_from_the_user(self):
+        response = self.client.post(reverse("projects:create"), {
+            "name": "Bare", "stage": "adaptation", "status": "active", "budget": "", "currency": "UZS",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Project.objects.get(name="Bare").budget, 0)
+
+    def test_removed_fields_are_gone_and_keep_saved_values(self):
+        project = Project.objects.create(
+            name="Old", created_by=self.admin, district="Yunusobod", paid_amount=5, construction_type="new",
+        )
+        self.client.post(reverse("projects:update", args=[project.pk]), {
+            "name": "Old 2", "stage": "preliminary", "status": "active", "budget": "10", "currency": "UZS",
+        })
+        project.refresh_from_db()
+        self.assertEqual((project.name, project.district, project.paid_amount, project.construction_type),
+                         ("Old 2", "Yunusobod", 5, "new"))
+
+    def test_pending_is_not_in_the_status_filter(self):
+        response = self.client.get(reverse("projects:list"))
+        self.assertEqual(list(response.context["statuses"]), Project.Status.choices)
+
+    def test_history_panel_is_a_fragment(self):
+        from apps.documents.models import AuditLog
+
+        project = Project.objects.create(name="H", created_by=self.admin)
+        AuditLog.log(obj=project, action="updated", user=self.admin, details={"budget": ["1", "2"]})
+        response = self.client.get(reverse("projects:history", args=[project.pk]) + "?panel=1")
+        self.assertContains(response, "1 → 2")
+        self.assertNotContains(response, "<html")
+
+
 class ProjectTeamMembershipTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_user(
@@ -654,7 +693,7 @@ class BudgetVisibilityTests(TestCase):
         self.client.force_login(self.gip)
         url = reverse("projects:update", args=[self.project.pk])
         form = self.client.get(url).context["form"]
-        for name in ("budget", "paid_amount", "currency"):
+        for name in ("budget", "currency"):
             self.assertNotIn(name, form.fields)
         data = {k: v for k, v in form.initial.items() if v is not None and k in form.fields and k != "image"}
         data.update({"name": "Secret tower 2", "construction_type": "new", "region": "tashkent_city",

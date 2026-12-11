@@ -34,6 +34,13 @@
         <option value="{{ d.pk }}" {% if filters.discipline == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.code }} · {{ d.name }}</option>
       {% endfor %}
     </select>
+    <select name="doc_type" onchange="this.form.submit()" class="field-input w-auto" aria-label="{% trans 'Source data' %}">
+      <option value="">{% trans "All documents" %}</option>
+      <option value="source" {% if filters.doc_type == "source" %}selected{% endif %}>{% trans "Source data" %}</option>
+      {% for value, label in source_types %}
+        <option value="{{ value }}" {% if value == filters.doc_type %}selected{% endif %}>— {{ label }}</option>
+      {% endfor %}
+    </select>
     <select name="kind" onchange="this.form.submit()" class="field-input w-auto" aria-label="{% trans 'File type' %}">
       <option value="">{% trans "All file types" %}</option>
       {% for value, label in file_kinds %}

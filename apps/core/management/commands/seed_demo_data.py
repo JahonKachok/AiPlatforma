@@ -51,7 +51,7 @@ SEED_PROJECTS = [
     dict(
         name='БЦ "Silk Tower"', description="22 qavatli biznes-markaz, ofis va savdo maydonchalari",
         client_name="Silk Group LLC", client_contact="+998 71 200 20 20",
-        address="Toshkent sh., Mirzo Ulug'bek tumani", stage=Project.Stage.EXPERTISE, status=Project.Status.ACTIVE,
+        address="Toshkent sh., Mirzo Ulug'bek tumani", stage=Project.Stage.ADAPTATION, status=Project.Status.ACTIVE,
         start_date=days(-200), deadline=days(90), budget=8_200_000_000, paid_amount=5_100_000_000,
     ),
     dict(
@@ -63,7 +63,7 @@ SEED_PROJECTS = [
     dict(
         name="45-maktab binosi", description="Zamonaviy maktab binosini qurish loyihasi",
         client_name="Xalq ta'limi vazirligi", client_contact="+998 71 200 40 40",
-        address="Farg'ona viloyati, Qo'qon shahri", stage=Project.Stage.CONCEPT, status=Project.Status.ON_HOLD,
+        address="Farg'ona viloyati, Qo'qon shahri", stage=Project.Stage.PRELIMINARY, status=Project.Status.ON_HOLD,
         start_date=days(-10), deadline=days(300), budget=2_300_000_000, paid_amount=0,
     ),
 ]

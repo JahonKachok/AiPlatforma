@@ -1477,5 +1477,11 @@ window.PULT_I18N_DATA = [
   ["договор {0}", "şartnoma {0}", "contract {0}"],
   ["{0}: договор {1}, получено {2}, выплачено исполнителям {3}", "{0}: şartnoma {1}, olindi {2}, ijroçilarga tölandi {3}", "{0}: contract {1}, received {2}, paid to contractors {3}"],
   ["получено от заказчика", "buyurtmaçidan olindi", "received from customer"],
-  ["выплачено исполнителям", "ijroçilarga tölandi", "paid to contractors"]
+  ["выплачено исполнителям", "ijroçilarga tölandi", "paid to contractors"],
+  ["Матрица", "Matritsa", "Matrix"],
+  ["Список", "Röyxat", "List"],
+  ["Вид", "Köriniş", "View"],
+  ["сдать до {0}", "topşiriş muddati {0}", "due by {0}"],
+  ["Задач пока нет.", "Hozirça vazifa yöq.", "No tasks yet."],
+  ["Строки — исполнители, столбцы — проекты. В ячейке задачи по порядку сдачи: срок и процент выполнения. Красный срок — просрочено. Нажмите на задачу, чтобы открыть её.", "Qatorlar — ijroçilar, ustunlar — loyihalar. Katakda vazifalar topşiriş tartibida: muddati va bajariliş foizi. Qizil muddat — keçikkan. Oçiş uçun vazifani bosing.", "Rows are assignees, columns are projects. Each cell lists tasks by due date with deadline and progress. A red date is overdue. Click a task to open it."]
 ];

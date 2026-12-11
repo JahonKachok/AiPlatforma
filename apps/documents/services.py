@@ -2,6 +2,8 @@ import re
 import tempfile
 import zipfile
 
+from django.utils.translation import gettext_lazy as _
+
 
 def resolve_project_gip(project):
     """The GIP attached to the project itself — the person who signs work off.
@@ -26,6 +28,31 @@ def resolve_gip_reviewer(sub_object, project):
     return resolve_project_gip(project)
 
 
+# --- Dastlabki ma'lumotlar (исходные данные) -------------------------------
+
+SOURCE_DOC_TYPES = [
+    ("tz", _("Technical specification")),
+    ("apz", _("APZ (architectural planning assignment)")),
+    ("cadastre", _("Cadastre")),
+    ("geology", _("Geology")),
+    ("topo", _("Topographic survey")),
+    ("ecology", _("Ecology")),
+    ("photo_video", _("Media")),
+    ("src_contract", _("Contract")),
+]
+# Drive papkalari nomi tilga bog'liq emas — aks holda har til uchun alohida papka ochilardi.
+SOURCE_ROOT = "Исходные данные"
+SOURCE_FOLDER_NAMES = {
+    "tz": "Техническое задание", "apz": "АПЗ", "cadastre": "Кадастр", "geology": "Геология",
+    "topo": "Топосъемка", "ecology": "Экология", "photo_video": "Медиа", "src_contract": "Договор",
+}
+SOURCE_EXTENSIONS = [
+    "pdf", "doc", "docx", "xls", "xlsx", "zip", "rar", "dwg", "dxf",
+    "jpg", "jpeg", "png", "webp", "mp4", "mov",
+]
+SOURCE_MAX_SIZE = 50 * 1024 * 1024
+
+
 # --- Joylashuv, ZIP va Telegram'ga ulashish -------------------------------
 
 # Telegram Bot API yuklash chegarasi (bot fayl yuborishda 50 MB dan oshirolmaydi).
@@ -39,6 +66,8 @@ def folder_parts(document):
     tuzilmada bo'ladi."""
     parts = [document.project.name]
     section = document.section
+    if section is None and document.doc_type in SOURCE_FOLDER_NAMES:
+        return [*parts, SOURCE_ROOT, SOURCE_FOLDER_NAMES[document.doc_type]]
     if section is not None:
         sub = section.sub_object
         if sub is not None:

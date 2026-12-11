@@ -5,7 +5,7 @@ from datetime import date, timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import FieldDoesNotExist, PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
@@ -16,8 +16,9 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.accounts.models import Discipline, User
 from apps.core.json_utils import script_json
-from apps.documents.archivist import open_file
+from apps.documents.archivist import open_file, queue_project_folders
 from apps.documents.models import AuditLog, Document, DocumentVersion
+from apps.documents.services import SOURCE_DOC_TYPES
 from apps.finance.forms import FinancialRecordForm
 from apps.finance.permissions import can_manage_finance
 from apps.notifications.models import NotificationType
@@ -40,24 +41,9 @@ logger = logging.getLogger(__name__)
 # Loyihalar ro'yxatidagi «holat» filtri uchun soxta qiymat: tasdiq kutayotganlar.
 PENDING_STATUS = "pending"
 
-_PROJECT_DOC_LABEL = _("90_Проектная документация")
-
 
 def get_wizard_doc_types():
-    types = [
-        ("planshet", _("05_Планшет")),
-        ("tz", _("10_ТЭ")),
-        ("geology", _("20_Геология")),
-        ("ecology", _("30_Экология")),
-        ("cadastre", _("40_Кадастр")),
-        ("apz", _("50_АПЗ")),
-        ("tu", _("60_ТУ")),
-        ("kd_equipment", _("70_КД оборудования")),
-        ("photo_video", _("80_Фото и видео")),
-    ]
-    for discipline in Discipline.objects.order_by("code"):
-        types.append((f"proj_doc_{discipline.code}", f"{_PROJECT_DOC_LABEL} / {discipline.code} — {discipline.name}"))
-    return types
+    return list(SOURCE_DOC_TYPES)
 
 
 def _wizard_discipline_query(sub_object):
@@ -141,7 +127,7 @@ def project_list(request):
         projects = projects.filter(confirmed_at__isnull=True)
     elif status:
         projects = projects.filter(status=status)
-    # "Kategoriya" — loyihaning bosqichi (Konsepsiya, Ishchi hujjatlar, ...).
+    # "Bosqich" filtri (Eskiz loyiha, Ishchi loyiha, ...).
     # Modelda mavjud yagona kategoriya o'qi shu, yangi maydon o'ylab
     # topilmadi (kartochka pastida ham aynan shu ko'rsatiladi).
     stage = request.GET.get("stage")
@@ -192,7 +178,7 @@ def project_list(request):
         "stage": stage or "",
         "search": search or "",
         "view_mode": view_mode,
-        "statuses": [*Project.Status.choices, (PENDING_STATUS, _("Awaiting confirmation"))],
+        "statuses": Project.Status.choices,
         "stages": Project.Stage.choices,
         "can_create": can_create_project(request.user),
         "kpi_cards": kpi_cards,
@@ -219,6 +205,7 @@ def project_create(request):
                     project=project, user=gip, defaults={"role_in_project": "gip"}
                 )
             AuditLog.log(obj=project, action="created", user=request.user)
+            queue_project_folders(project)
             messages.success(request, _("Project created."))
             return redirect("projects:wizard_documents", pk=project.pk)
     else:
@@ -398,6 +385,24 @@ def project_delete(request, pk):
     return render(request, "projects/project_confirm_delete.html", {"project": project})
 
 
+def _history_changes(details):
+    """Jurnal tafsilotini o'qiladigan qatorlarga aylantiradi: «Byudjet: 1 → 2»."""
+    if not isinstance(details, dict):
+        return [str(details)] if details else []
+    rows = []
+    for key, value in details.items():
+        try:
+            label = Project._meta.get_field(key).verbose_name
+        except FieldDoesNotExist:
+            label = key
+        if isinstance(value, list) and len(value) == 2:
+            before, after = ("—" if v in (None, "", "None") else v for v in value)
+            rows.append(f"{label}: {before} → {after}")
+        else:
+            rows.append(f"{label}: {value}")
+    return rows
+
+
 @login_required
 def project_history(request, pk):
     project = get_object_or_404(Project, pk=pk)
@@ -406,8 +411,13 @@ def project_history(request, pk):
     from django.contrib.contenttypes.models import ContentType
     entries = AuditLog.objects.filter(
         content_type=ContentType.objects.get_for_model(Project), object_id=str(project.pk)
-    )[:200]
-    return render(request, "projects/project_history.html", {"project": project, "entries": entries})
+    ).select_related("user")[:200]
+    entries = list(entries)
+    for entry in entries:
+        entry.changes = _history_changes(entry.details)
+    # ?panel=1 — loyiha sahifasidagi yon panel uchun faqat ro'yxatning o'zi.
+    template = "projects/_history_list.html" if request.GET.get("panel") else "projects/project_history.html"
+    return render(request, template, {"project": project, "entries": entries})
 
 
 @login_required

@@ -5,7 +5,7 @@
 {% block page_title %}{% endblock %}
 {% block page_subtitle %}{% endblock %}
 {% block extra_head %}
-  <link rel="stylesheet" href="{% static 'css/project-detail.css' %}?v=4">
+  <link rel="stylesheet" href="{% static 'css/project-detail.css' %}?v=5">
   {# base.html always emits the h1/subtitle strip; this page supplies its own. #}
   <style>main > div.mb-4:first-child { display: none; }</style>
   {% if project.latitude is not None and project.longitude is not None %}
@@ -13,6 +13,16 @@
   {% endif %}
 {% endblock %}
 {% block content %}
+{# Tarix: «Tarix» bosilganda o'ngdan chiqadi, yana bosilsa yopiladi (project-history.js). #}
+<aside id="pd-history" class="pd-history" aria-label="{% trans 'History' %}" hidden
+       data-url="{% url 'projects:history' project.pk %}?panel=1" data-error="{% trans 'Could not load the history.' %}">
+  <div class="pd-history-head">
+    <h2>{% trans "History" %}</h2>
+    <button type="button" data-history-close aria-label="{% trans 'Close' %}">✕</button>
+  </div>
+  <div class="pd-history-body" data-history-body></div>
+</aside>
+
 <div class="pd-page">
 
   {# ============ Breadcrumb ============ #}
@@ -23,7 +33,7 @@
   </nav>
 
   {# ============ Project header ============ #}
-  <div class="pd-card">
+  <div class="pd-card pd-card-head-compact">
     <div class="pd-head">
       <div class="pd-head-media">
         {% if project.image %}
@@ -57,7 +67,7 @@
         {% if can_edit %}
           <a href="{% url 'projects:update' project.pk %}" class="btn btn-secondary btn-sm">{% trans "Edit" %}</a>
         {% endif %}
-        <a href="{% url 'projects:history' project.pk %}" class="btn btn-ghost btn-sm">{% trans "History" %}</a>
+        <a href="{% url 'projects:history' project.pk %}" class="btn btn-ghost btn-sm" data-history-toggle aria-expanded="false" aria-controls="pd-history">{% trans "History" %}</a>
         {% if can_edit %}
           <a href="{% url 'projects:delete' project.pk %}" class="btn btn-danger btn-sm">{% trans "Delete" %}</a>
         {% endif %}
@@ -604,7 +614,7 @@
               <label class="pd-src-add" title="{% trans 'Drag files here or click to choose (you can select several)' %}">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
                 <span>{% trans "Upload" %}</span>
-                <input type="file" multiple class="hidden upload-file-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar">
+                <input type="file" multiple class="hidden upload-file-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.dwg,.dxf,.jpg,.jpeg,.png,.webp,.mp4,.mov">
               </label>
             </div>
             <div class="upload-file-list pd-src-files">
@@ -643,6 +653,7 @@
 {% endblock %}
 {% block extra_scripts %}
   <script src="{% static 'js/project-detail.js' %}" defer></script>
+  <script src="{% static 'js/project-history.js' %}" defer></script>
   {% if project.latitude is not None and project.longitude is not None %}
   {% include "partials/leaflet_assets.html" %}
   <script src="{% static 'js/project-map-view.js' %}"></script>

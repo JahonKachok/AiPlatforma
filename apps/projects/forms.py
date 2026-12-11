@@ -4,11 +4,11 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.accounts.models import User
 from apps.core.forms import StyledFormMixin
+from apps.core.validators import MaxFileSizeValidator
+from apps.documents.services import SOURCE_EXTENSIONS
 from apps.finance.permissions import can_manage_finance
 
 from .models import Project, ProjectMember, Section, SectionStatus, SubObject, SubObjectDiscipline
-
-WIZARD_DOCUMENT_EXTENSIONS = ["pdf", "doc", "docx", "xls", "xlsx", "zip", "rar"]
 
 
 class ProjectForm(StyledFormMixin, forms.ModelForm):
@@ -21,11 +21,9 @@ class ProjectForm(StyledFormMixin, forms.ModelForm):
     class Meta:
         model = Project
         fields = [
-            "name", "image", "description", "client_name", "client_contact",
-            "construction_type",
-            "construction_area", "construction_volume",
-            "region", "district", "address", "latitude", "longitude",
-            "stage", "status", "start_date", "deadline", "budget", "paid_amount", "currency",
+            "name", "image", "description", "client_name",
+            "region", "address", "latitude", "longitude",
+            "stage", "status", "start_date", "deadline", "budget", "currency",
         ]
         widgets = {
             "start_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
@@ -34,42 +32,32 @@ class ProjectForm(StyledFormMixin, forms.ModelForm):
             "latitude": forms.HiddenInput(),
             "longitude": forms.HiddenInput(),
             "budget": forms.TextInput(attrs={"inputmode": "decimal", "data-money-input": "true"}),
-            "paid_amount": forms.TextInput(attrs={"inputmode": "decimal", "data-money-input": "true"}),
         }
         help_texts = {
             "name": _("The project's name — shown under this name in lists and reports."),
             "image": _("Cover photo or render for the project card. JPG, PNG or WEBP, up to 8 MB."),
             "description": _("A short description of the project (optional)."),
             "client_name": _("The name of the customer organization or person."),
-            "client_contact": _("The client's contact info — phone or email."),
-            "construction_type": _("The type of construction work."),
-            "construction_area": _("The construction area, m² (optional)."),
-            "construction_volume": _("The construction volume (optional)."),
             "region": _("The region (viloyat) the project is located in."),
-            "district": _("The district (tuman) the project is located in."),
             "address": _("The mahalla, street, and house/building number."),
             "stage": _("The project's current stage (e.g. design, construction)."),
             "status": _("The project's status (active, on hold, completed, etc.)."),
             "start_date": _("The date the project started."),
             "deadline": _("The deadline set for completing the project."),
             "budget": _("The project's total budget (amount)."),
-            "paid_amount": _("The amount paid so far — shows what share of the budget has been paid."),
             "currency": _("The currency the budget and paid amount are in."),
         }
 
-    REQUIRED_FIELDS = [
-        "name", "construction_type",
-        "region", "district", "address",
-    ]
+    REQUIRED_FIELDS = ["name"]
 
     # Rasmni o'chirish tugmasi: ClearableFileInput ning standart "clear"
     # katagi o'rniga o'z drag & drop bloklarimiz shu maydonni to'ldiradi.
     remove_image = forms.BooleanField(required=False, widget=forms.HiddenInput)
 
-    # Byudjet, to'langan summa va valyuta — faqat moliya rollariga (rahbar,
+    # Byudjet va valyuta — faqat moliya rollariga (rahbar,
     # menejer, moliyachi). Boshqalarning formasida bu maydonlar yo'q, shuning
     # uchun ular saqlaganda ham mavjud qiymatlar o'zgarmaydi.
-    BUDGET_FIELDS = ("budget", "paid_amount", "currency")
+    BUDGET_FIELDS = ("budget", "currency")
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -78,10 +66,6 @@ class ProjectForm(StyledFormMixin, forms.ModelForm):
                 self.fields.pop(name, None)
         gip_field = self.fields.pop("gip")
         self.fields["gip"] = gip_field
-        # Birlik belgisi maydon ichida (namunadagidek): «m²» / «m³».
-        for name, unit in (("construction_area", "m²"), ("construction_volume", "m³")):
-            if name in self.fields:
-                self.fields[name].widget.attrs.setdefault("placeholder", unit)
         # Maydon o'z bloki bilan alohida chiziladi (projects/_image_field.html),
         # umumiy sikldan chiqarish uchun uni oxiriga suramiz.
         image_field = self.fields.pop("image")
@@ -92,6 +76,12 @@ class ProjectForm(StyledFormMixin, forms.ModelForm):
         })
         for field_name in self.REQUIRED_FIELDS:
             self.fields[field_name].required = True
+        # Byudjet ixtiyoriy: bo'sh qoldirilsa 0 saqlanadi (clean_budget).
+        if "budget" in self.fields:
+            self.fields["budget"].required = False
+
+    def clean_budget(self):
+        return self.cleaned_data.get("budget") or 0
 
     def clean(self):
         cleaned = super().clean()
@@ -121,8 +111,7 @@ class ProjectForm(StyledFormMixin, forms.ModelForm):
 
 class ProjectWizardDocumentForm(StyledFormMixin, forms.Form):
     file = forms.FileField(
-        validators=[FileExtensionValidator(WIZARD_DOCUMENT_EXTENSIONS)],
-        help_text=_("Allowed formats: pdf, doc, docx, xls, xlsx, zip, rar. Maximum size — 50MB."),
+        validators=[FileExtensionValidator(SOURCE_EXTENSIONS), MaxFileSizeValidator(50)],
     )
 
 

@@ -108,9 +108,8 @@ LOGOUT_REDIRECT_URL = "accounts:login"
 # Internationalization
 LANGUAGE_CODE = "uz"
 LANGUAGES = [
-    ("uz", "Oʻzbekcha"),
+    ("uz", "Özbekça"),
     ("ru", "Русский"),
-    ("en", "English"),
 ]
 LOCALE_PATHS = [BASE_DIR / "locale"]
 TIME_ZONE = env("TIME_ZONE", default="Asia/Tashkent")

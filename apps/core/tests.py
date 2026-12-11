@@ -127,39 +127,6 @@ class DashboardDataTests(TestCase):
         )
         ProjectMember.objects.create(project=self.mine, user=self.designer)
 
-    def _kpis(self, response):
-        return {card["key"]: card for card in response.context["kpi_cards"]}
-
-    def test_kpis_count_only_visible_projects(self):
-        self.client.force_login(self.designer)
-        kpis = self._kpis(self.client.get(reverse("core:dashboard")))
-        self.assertEqual(kpis["projects"]["value"], 1)
-
-        self.client.force_login(self.admin)
-        kpis = self._kpis(self.client.get(reverse("core:dashboard")))
-        self.assertEqual(kpis["projects"]["value"], 2)
-
-    def test_task_kpis_are_derived_from_real_tasks(self):
-        Task.objects.create(
-            title="Running", project=self.mine, creator=self.admin,
-            assignee=self.designer, status=Task.Status.IN_PROGRESS,
-        )
-        Task.objects.create(
-            title="Late", project=self.mine, creator=self.admin,
-            status=Task.Status.NEW, deadline=timezone.localdate() - timedelta(days=3),
-        )
-        self.client.force_login(self.designer)
-        kpis = self._kpis(self.client.get(reverse("core:dashboard")))
-        self.assertEqual(kpis["tasks"]["value"], 1)
-        self.assertEqual(kpis["overdue"]["value"], 1)
-
-    def test_every_kpi_exposes_a_real_sparkline_series(self):
-        self.client.force_login(self.admin)
-        for card in self.client.get(reverse("core:dashboard")).context["kpi_cards"]:
-            self.assertIsInstance(card["spark"], list)
-            self.assertEqual(len(card["spark"]), 8)
-            self.assertTrue(all(isinstance(v, int) for v in card["spark"]))
-
     def test_activity_is_scoped_to_projects_the_user_can_see(self):
         AuditLog.log(obj=self.mine, action="updated", user=self.admin)
         AuditLog.log(obj=self.theirs, action="updated", user=self.admin)
@@ -176,22 +143,6 @@ class DashboardDataTests(TestCase):
         self.client.force_login(self.admin)
         entries = list(self.client.get(reverse("core:dashboard")).context["recent_activity"])
         self.assertEqual(len(entries), 2)
-
-    def test_team_lists_colleagues_from_visible_projects_only(self):
-        colleague = User.objects.create_user(
-            email="colleague@example.com", password="pw12345!", full_name="Colleague",
-        )
-        stranger = User.objects.create_user(
-            email="stranger@example.com", password="pw12345!", full_name="Stranger",
-        )
-        ProjectMember.objects.create(project=self.mine, user=colleague)
-        ProjectMember.objects.create(project=self.theirs, user=stranger)
-
-        self.client.force_login(self.designer)
-        team = list(self.client.get(reverse("core:dashboard")).context["team"])
-        self.assertIn(colleague, team)
-        self.assertNotIn(stranger, team)
-        self.assertNotIn(self.designer, team)
 
     def test_ai_report_is_hidden_from_non_managers(self):
         from apps.ai_agents.models import AILog
@@ -221,15 +172,13 @@ class DashboardDataTests(TestCase):
         response = self.client.get(reverse("core:dashboard"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "dsh-empty")
-        for card in response.context["kpi_cards"]:
-            self.assertEqual(card["value"], 0)
 
-    def test_project_rows_carry_image_and_progress_fields(self):
+    def test_reports_tab_replaces_dashboard_in_the_menu(self):
         self.client.force_login(self.admin)
-        for project in self.client.get(reverse("core:dashboard")).context["recent_projects"]:
-            self.assertTrue(hasattr(project, "progress_value"))
-            self.assertTrue(hasattr(project, "is_overdue"))
-            self.assertTrue(hasattr(project, "image"))
+        response = self.client.get(reverse("core:dashboard"))
+        self.assertNotContains(response, f'href="{reverse("reports:dashboard")}"')
+        self.assertNotContains(response, "dsh-kpi")
+        self.assertNotContains(response, "dsh-team")
 
 
 class DashboardFilterTests(TestCase):

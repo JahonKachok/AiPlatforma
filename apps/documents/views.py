@@ -20,7 +20,7 @@ from .forms import (
 )
 from .models import ApprovalStage, ApprovalStatus, AuditLog, Document, DocumentStatus, DocumentVersion
 from .archivist import add_revision, find_same_file, open_file
-from .services import build_zip, file_basename, zip_filename
+from .services import SOURCE_DOC_TYPES, SOURCE_FOLDER_NAMES, build_zip, file_basename, zip_filename
 from .services import resolve_gip_reviewer as _resolve_gip_reviewer
 from .tasks import send_documents_to_telegram
 
@@ -76,7 +76,10 @@ def _filtered_documents(request):
     if filters["status"]:
         documents = documents.filter(status=filters["status"])
     if filters["doc_type"]:
-        documents = documents.filter(doc_type=filters["doc_type"])
+        # «source» — dastlabki ma'lumotlarning hammasi.
+        documents = documents.filter(
+            doc_type__in=list(SOURCE_FOLDER_NAMES) if filters["doc_type"] == "source" else [filters["doc_type"]]
+        )
     if filters["search"]:
         documents = documents.filter(name__icontains=filters["search"])
     return documents, filters
@@ -144,6 +147,7 @@ def document_list(request):
         "sub_objects": sub_objects,
         "disciplines": Discipline.objects.filter(sections__documents__in=visible).distinct(),
         "file_kinds": [(k, label) for k, (label, _rx) in FILE_KINDS.items()],
+        "source_types": SOURCE_DOC_TYPES,
         "filters": filters,
         "querystring": query.urlencode(),
         "recipients": _telegram_recipients(),

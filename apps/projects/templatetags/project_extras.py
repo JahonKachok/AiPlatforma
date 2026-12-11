@@ -10,10 +10,9 @@ _STATUS_VARIANT = {
 }
 
 _STAGE_VARIANT = {
-    "concept": "default",
     "preliminary": "info",
     "working_docs": "purple",
-    "expertise": "warning",
+    "adaptation": "warning",
     "construction": "success",
 }
 

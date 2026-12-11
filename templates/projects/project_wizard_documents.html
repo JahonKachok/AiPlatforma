@@ -28,7 +28,7 @@
           <label class="pd-src-add" title="{% trans 'Drag files here or click to choose (you can select several)' %}">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
             <span>{% trans "Upload" %}</span>
-            <input type="file" multiple class="hidden upload-file-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar">
+            <input type="file" multiple class="hidden upload-file-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.dwg,.dxf,.jpg,.jpeg,.png,.webp,.mp4,.mov">
           </label>
         </div>
         <div class="upload-file-list pd-src-files">
@@ -47,7 +47,6 @@
   <div class="flex flex-wrap gap-3 pt-2">
     <a href="{% url 'projects:update' project.pk %}" class="btn btn-secondary btn-md">{% trans "Back" %}</a>
     <a href="{% url 'projects:wizard_confirm' project.pk %}" class="btn btn-primary btn-md">{% trans "Continue" %}</a>
-    <a href="{% url 'projects:documents_download_zip' project.pk %}" class="btn btn-secondary btn-md ml-auto">{% trans "Download all as ZIP" %}</a>
   </div>
 </div>
 {% endblock %}

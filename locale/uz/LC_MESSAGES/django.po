@@ -12,27 +12,27 @@ msgstr ""
 
 #: .\apps\accounts\forms.py:13
 msgid "Your current password used to sign in to your account."
-msgstr "Hisobingizga kirish uchun ishlatadigan joriy parolingiz."
+msgstr "Hisobingizga kiriş uçun işlatadigan joriy parolingiz."
 
 #: .\apps\accounts\forms.py:15
 msgid ""
 "The new password must be at least 8 characters long and cannot be entirely "
 "numeric."
 msgstr ""
-"Yangi parol kamida 8 belgidan iborat bo'lishi va faqat raqamlardan tashkil "
+"Yangi parol kamida 8 belgidan iborat bölişi va faqat raqamlardan taşkil "
 "topmasligi kerak."
 
 #: .\apps\accounts\forms.py:17
 msgid "Enter the new password again to avoid mistakes."
-msgstr "Xatolikka yo'l qo'ymaslik uchun yangi parolni qayta kiriting."
+msgstr "Xatolikka yöl qöymaslik uçun yangi parolni qayta kiriting."
 
 #: .\apps\accounts\forms.py:22 .\apps\projects\models.py:68
 msgid "Email"
-msgstr "Elektron pochta"
+msgstr "Elektron poçta"
 
 #: .\apps\accounts\forms.py:22
 msgid "The email address you registered with."
-msgstr "Ro'yxatdan o'tishda ko'rsatgan email manzilingiz."
+msgstr "Röyxatdan ötişda körsatgan email manzilingiz."
 
 #: .\apps\accounts\forms.py:25 .\templates\accounts\profile.html:53
 msgid "Password"
@@ -40,7 +40,7 @@ msgstr "Parol"
 
 #: .\apps\accounts\forms.py:25
 msgid "The password set for your account."
-msgstr "Hisobingiz uchun belgilangan parol."
+msgstr "Hisobingiz uçun belgilangan parol."
 
 #: .\apps\accounts\forms.py:31
 msgid "6-digit code"
@@ -51,31 +51,31 @@ msgid ""
 "The 6-digit code shown in your authenticator app (Google Authenticator, "
 "etc.)."
 msgstr ""
-"Autentifikator ilovangizda (Google Authenticator va h.k.) ko'rsatilayotgan 6 "
+"Autentifikator ilovangizda (Google Authenticator va h.k.) körsatilayotgan 6 "
 "xonali kod."
 
 #: .\apps\accounts\forms.py:50
 msgid "The email address used to sign in — this is used as your login."
 msgstr ""
-"Tizimga kirish uchun ishlatiladigan email manzil — login sifatida shu "
-"ishlatiladi."
+"Tizimga kiriş uçun işlatiladigan email manzil — login sifatida şu "
+"işlatiladi."
 
 #: .\apps\accounts\forms.py:51 .\apps\accounts\forms.py:74
 msgid "Your full name, shown to other employees under this name."
-msgstr "Ism va familiyangiz, boshqa xodimlarga shu nom bilan ko'rinadi."
+msgstr "Ism va familiyangiz, boşqa xodimlarga şu nom bilan körinadi."
 
 #: .\apps\accounts\forms.py:52 .\apps\accounts\forms.py:76
 msgid "The name of the department you work in (free text)."
-msgstr "Ishlaydigan bo'limingiz nomi (erkin matn)."
+msgstr "Işlaydigan bölimingiz nomi (erkin matn)."
 
 #: .\apps\accounts\forms.py:53 .\apps\accounts\forms.py:75
 #: .\apps\accounts\forms.py:145 .\apps\accounts\forms.py:175
 msgid "A contact phone number, e.g. +998901234567."
-msgstr "Aloqa uchun telefon raqam, masalan: +998901234567."
+msgstr "Aloqa uçun telefon raqam, masalan: +998901234567."
 
 #: .\apps\accounts\forms.py:77
 msgid "Profile picture — a square image looks best."
-msgstr "Profil rasmi — kvadrat shakldagi rasm eng yaxshi ko'rinadi."
+msgstr "Profil rasmi — kvadrat şakldagi rasm eng yaxşi körinadi."
 
 #: .\apps\accounts\forms.py:82
 msgid "Task assigned"
@@ -83,11 +83,11 @@ msgstr "Vazifa tayinlandi"
 
 #: .\apps\accounts\forms.py:83
 msgid "Deadline approaching"
-msgstr "Muddat yaqinlashmoqda"
+msgstr "Muddat yaqinlaşmoqda"
 
 #: .\apps\accounts\forms.py:84
 msgid "Approval required"
-msgstr "Tasdiqlash talab qilinadi"
+msgstr "Tasdiqlaş talab qilinadi"
 
 #: .\apps\accounts\forms.py:85 .\apps\requests_app\views.py:70
 #: .\apps\tasks\views.py:192
@@ -96,7 +96,7 @@ msgstr "Yangi izoh"
 
 #: .\apps\accounts\forms.py:86
 msgid "Finance update"
-msgstr "Moliyaviy yangilanish"
+msgstr "Moliyaviy yangilaniş"
 
 #: .\apps\accounts\forms.py:87
 msgid "Document uploaded"
@@ -108,33 +108,33 @@ msgstr "Tizim xabarnomalari"
 
 #: .\apps\accounts\forms.py:139
 msgid "The new employee's email address, used as their login."
-msgstr "Yangi xodimning login sifatida ishlatiladigan email manzili."
+msgstr "Yangi xodimning login sifatida işlatiladigan email manzili."
 
 #: .\apps\accounts\forms.py:140 .\apps\accounts\forms.py:170
 msgid "The employee's full name."
-msgstr "Xodimning to'liq ismi."
+msgstr "Xodimning töliq ismi."
 
 #: .\apps\accounts\forms.py:141 .\apps\accounts\forms.py:171
 msgid "The employee's role in the system — permissions are set based on this."
-msgstr "Xodimning tizimdagi roli — huquqlar shu bo'yicha belgilanadi."
+msgstr "Xodimning tizimdagi roli — huquqlar şu böyiça belgilanadi."
 
 #: .\apps\accounts\forms.py:142 .\apps\accounts\forms.py:172
 msgid "The name of the department the employee works in (free text)."
-msgstr "Xodim ishlaydigan bo'lim nomi (erkin matn)."
+msgstr "Xodim işlaydigan bölim nomi (erkin matn)."
 
 #: .\apps\accounts\forms.py:143 .\apps\accounts\forms.py:173
 msgid ""
 "The disciplines (specializations) the employee can work in — select all that "
 "apply."
 msgstr ""
-"Xodim ishlashi mumkin bo'lgan sohalar (mutaxassisliklar) — tegishlilarini "
+"Xodim işlaşi mumkin bölgan sohalar (mutaxassisliklar) — tegişlilarini "
 "belgilang."
 
 #: .\apps\accounts\forms.py:144 .\apps\accounts\forms.py:174
 msgid ""
 "If the employee's discipline isn't listed above, specify it here (optional)."
 msgstr ""
-"Agar xodimning sohasi yuqorida ko'rsatilmagan bo'lsa, shu yerda ko'rsating "
+"Agar xodimning sohasi yuqorida körsatilmagan bölsa, şu yerda körsating "
 "(ixtiyoriy)."
 
 #: .\apps\accounts\forms.py:176
@@ -142,7 +142,7 @@ msgid ""
 "If unchecked, the employee cannot sign in (the account is blocked, but its "
 "data is kept)."
 msgstr ""
-"O'chirilsa, xodim tizimga kira olmaydi (hisob bloklanadi, lekin ma'lumotlari "
+"Öçirilsa, xodim tizimga kira olmaydi (hisob bloklanadi, lekin ma'lumotlari "
 "saqlanib qoladi)."
 
 #: .\apps\accounts\forms.py:185
@@ -151,7 +151,7 @@ msgstr "Qisqa noyob kod, masalan: AR, KR."
 
 #: .\apps\accounts\forms.py:186
 msgid "The discipline's full name."
-msgstr "Sohaning to'liq nomi."
+msgstr "Sohaning töliq nomi."
 
 #: .\apps\accounts\models.py:58
 msgid "Admin"
@@ -178,7 +178,7 @@ msgstr "GIP"
 
 #: .\apps\accounts\models.py:62
 msgid "GIP assistant"
-msgstr "GIP yordamchisi"
+msgstr "GIP yordamçisi"
 
 #: .\apps\accounts\models.py:63
 msgid "Designer"
@@ -187,7 +187,7 @@ msgstr "Dizayner"
 #: .\apps\accounts\models.py:64 .\apps\tasks\models.py:64
 #: .\templates\tasks\task_detail.html:112
 msgid "Reviewer"
-msgstr "Tekshiruvchi"
+msgstr "Tekşiruvçi"
 
 #: .\apps\accounts\models.py:65 .\templates\projects\project_detail.html:39
 #: .\templates\projects\project_wizard_confirm.html:24
@@ -203,27 +203,27 @@ msgstr "Sohalar"
 
 #: .\apps\accounts\models.py:73
 msgid "Other discipline"
-msgstr "Boshqa soha"
+msgstr "Boşqa soha"
 
 #: .\apps\accounts\views.py:107 .\apps\accounts\views.py:160
 msgid "Too many failed sign-in attempts. Please try again in a few minutes."
-msgstr "Kirishga urinishlar juda ko'p bo'ldi. Bir necha daqiqadan keyin qayta urinib ko'ring."
+msgstr "Kirişga urinişlar juda köp böldi. Bir neça daqiqadan keyin qayta urinib köring."
 
 #: .\apps\accounts\views.py:114
 msgid "Invalid email or password."
-msgstr "Email yoki parol noto'g'ri."
+msgstr "Email yoki parol notöğri."
 
 #: .\apps\accounts\views.py:175 .\apps\accounts\views.py:267
 #: .\apps\accounts\views.py:293
 msgid "Invalid verification code."
-msgstr "Tasdiqlash kodi noto'g'ri."
+msgstr "Tasdiqlaş kodi notöğri."
 
 #: .\apps\accounts\views.py:195
 msgid "Account created. You can now log in."
-msgstr "Hisob yaratildi. Endi tizimga kirishingiz mumkin."
+msgstr "Hisob yaratildi. Endi tizimga kirişingiz mumkin."
 
 msgid "Account created. You can sign in once an administrator activates it."
-msgstr "Hisob yaratildi. Administrator uni faollashtirgach, tizimga kira olasiz."
+msgstr "Hisob yaratildi. Administrator uni faollaştirgaç, tizimga kira olasiz."
 
 #: .\apps\accounts\views.py:207
 msgid "Profile updated."
@@ -231,28 +231,28 @@ msgstr "Profil yangilandi."
 
 #: .\apps\accounts\views.py:217
 msgid "Notification preferences saved."
-msgstr "Bildirishnoma sozlamalari saqlandi."
+msgstr "Bildirişnoma sozlamalari saqlandi."
 
 #: .\apps\accounts\views.py:236
 msgid "Password changed."
-msgstr "Parol o'zgartirildi."
+msgstr "Parol özgartirildi."
 
 #: .\apps\accounts\views.py:265
 msgid "Two-factor authentication enabled."
-msgstr "Ikki bosqichli autentifikatsiya yoqildi."
+msgstr "Ikki bosqiçli autentifikatsiya yoqildi."
 
 #: .\apps\accounts\views.py:291
 msgid "Two-factor authentication disabled."
-msgstr "Ikki bosqichli autentifikatsiya o'chirildi."
+msgstr "Ikki bosqiçli autentifikatsiya öçirildi."
 
 #: .\apps\accounts\views.py:343
 #, python-format
 msgid "User created. Temporary password: %(password)s"
-msgstr "Foydalanuvchi yaratildi. Vaqtinchalik parol: %(password)s"
+msgstr "Foydalanuvçi yaratildi. Vaqtinçalik parol: %(password)s"
 
 #: .\apps\accounts\views.py:358
 msgid "User updated."
-msgstr "Foydalanuvchi yangilandi."
+msgstr "Foydalanuvçi yangilandi."
 
 #: .\apps\accounts\views.py:371
 msgid "Discipline created."
@@ -260,14 +260,14 @@ msgstr "Soha yaratildi."
 
 #: .\apps\accounts\views.py:381
 msgid "Discipline deleted."
-msgstr "Soha o'chirildi."
+msgstr "Soha öçirildi."
 
 #: .\apps\accounts\views.py:385
 msgid ""
 "This discipline is used by one or more sub-objects and cannot be deleted."
 msgstr ""
-"Ushbu soha bir yoki bir nechta pastki obyektda ishlatilgan, shuning uchun "
-"o'chirib bo'lmaydi."
+"Uşbu soha bir yoki bir neçta pastki obyektda işlatilgan, şuning uçun "
+"öçirib bölmaydi."
 
 #: .\apps\ai_agents\views.py:35
 msgid "AI kaliti sozlanmagan (GEMINI_API_KEY yoki ANTHROPIC_API_KEY)."
@@ -275,11 +275,11 @@ msgstr "AI kaliti sozlanmagan (GEMINI_API_KEY yoki ANTHROPIC_API_KEY)."
 
 #: .\apps\ai_agents\views.py:43
 msgid "Kechikkan yoki muddati yaqin vazifalar yo'q — hisobot kerak emas."
-msgstr "Kechikkan yoki muddati yaqin vazifalar yo'q — hisobot kerak emas."
+msgstr "Keçikkan yoki muddati yaqin vazifalar yöq — hisobot kerak emas."
 
 #: .\apps\ai_agents\views.py:45
 msgid "Agent ishga tushirildi. Hisobot admin va rahbarlarga yuborildi."
-msgstr "Agent ishga tushirildi. Hisobot admin va rahbarlarga yuborildi."
+msgstr "Agent işga tuşirildi. Hisobot admin va rahbarlarga yuborildi."
 
 #: .\apps\core\admin_ops.py:25
 msgid "Backup created."
@@ -287,7 +287,7 @@ msgstr "Zaxira nusxa yaratildi."
 
 #: .\apps\core\admin_ops.py:73
 msgid "Backup deleted."
-msgstr "Zaxira nusxa o'chirildi."
+msgstr "Zaxira nusxa öçirildi."
 
 #: .\apps\core\templatetags\dashboard_extras.py:33
 msgid "created"
@@ -299,7 +299,7 @@ msgstr "yangiladi"
 
 #: .\apps\core\templatetags\dashboard_extras.py:35
 msgid "deleted"
-msgstr "o'chirdi"
+msgstr "öçirdi"
 
 #: .\apps\core\templatetags\dashboard_extras.py:36
 msgid "uploaded a file"
@@ -319,11 +319,11 @@ msgstr "versiyani yuklab oldi"
 
 #: .\apps\core\templatetags\dashboard_extras.py:40
 msgid "added a new version"
-msgstr "yangi versiya qo'shdi"
+msgstr "yangi versiya qöşdi"
 
 #: .\apps\core\templatetags\dashboard_extras.py:41
 msgid "changed the status"
-msgstr "holatni o'zgartirdi"
+msgstr "holatni özgartirdi"
 
 #: .\apps\core\templatetags\dashboard_extras.py:42
 msgid "approved"
@@ -339,27 +339,27 @@ msgstr "hujjatni rad etdi"
 
 #: .\apps\core\templatetags\dashboard_extras.py:45
 msgid "sent it back for revision"
-msgstr "qayta ishlashga qaytardi"
+msgstr "qayta işlaşga qaytardi"
 
 #: .\apps\core\templatetags\dashboard_extras.py:46
 msgid "generated a document"
-msgstr "hujjat shakllantirdi"
+msgstr "hujjat şakllantirdi"
 
 #: .\apps\core\templatetags\dashboard_extras.py:47
 msgid "completed the setup"
-msgstr "sozlashni yakunladi"
+msgstr "sozlaşni yakunladi"
 
 #: .\apps\core\validators.py:17
 #, python-format
 msgid "Fayl hajmi %(max)d MB dan oshmasligi kerak (yuklangan: %(size).1f MB)."
-msgstr "Fayl hajmi %(max)d MB dan oshmasligi kerak (yuklangan: %(size).1f MB)."
+msgstr "Fayl hajmi %(max)d MB dan oşmasligi kerak (yuklangan: %(size).1f MB)."
 
 #: .\apps\core\validators.py:56
 #, python-format
 msgid ""
 "«.%(ext)s» turidagi fayllarni yuklab bo'lmaydi. Ruxsat etilgan turlar: "
 "%(allowed)s."
-msgstr "«.%(ext)s» turidagi fayllarni yuklab bo'lmaydi. Ruxsat etilgan turlar: %(allowed)s."
+msgstr "«.%(ext)s» turidagi fayllarni yuklab bölmaydi. Ruxsat etilgan turlar: %(allowed)s."
 
 #: .\apps\core\views.py:150 .\templates\core\dashboard.html:94
 msgid "Active projects"
@@ -381,7 +381,7 @@ msgstr "Sizga %(n)s ta biriktirilgan"
 
 #: .\apps\core\views.py:170
 msgid "Pending approvals"
-msgstr "Tasdiqlash kutilayotganlar"
+msgstr "Tasdiqlaş kutilayotganlar"
 
 #: .\apps\core\views.py:172
 #, python-format
@@ -390,26 +390,26 @@ msgstr "%(n)s tasi sizni kutmoqda"
 
 #: .\apps\core\views.py:182
 msgid "Overdue tasks"
-msgstr "Muddati o'tgan vazifalar"
+msgstr "Muddati ötgan vazifalar"
 
 #: .\apps\core\views.py:184
 #, python-format
 msgid "%(n)s due this week"
-msgstr "Shu haftada %(n)s tasining muddati"
+msgstr "Şu haftada %(n)s tasining muddati"
 
 #: .\apps\document_templates\forms.py:20
 msgid ""
 "The template's name — shown under this name in the list when creating a "
 "document."
-msgstr "Shablon nomi — hujjat yaratishda ro'yxatda shu nom bilan ko'rinadi."
+msgstr "Şablon nomi — hujjat yaratişda röyxatda şu nom bilan körinadi."
 
 #: .\apps\document_templates\forms.py:21
 msgid "Which document type the template is for (contract, act, etc.)."
-msgstr "Shablon qaysi hujjat turi uchun ekanligi (shartnoma, akt va h.k.)."
+msgstr "Şablon qaysi hujjat turi uçun ekanligi (şartnoma, akt va h.k.)."
 
 #: .\apps\document_templates\forms.py:22
 msgid "A short description of the template (optional)."
-msgstr "Shablon haqida qisqa izoh (ixtiyoriy)."
+msgstr "Şablon haqida qisqa izoh (ixtiyoriy)."
 
 #: .\apps\document_templates\forms.py:23
 msgid ""
@@ -419,22 +419,22 @@ msgid ""
 msgstr ""
 "Hujjat matni. {{client_name}}, {{project_name}}, {{budget}}, {{deadline}} "
 "kabi {{placeholder}} tokenlari hujjat generatsiya qilinganda haqiqiy "
-"qiymatlarga almashtiriladi."
+"qiymatlarga almaştiriladi."
 
 #: .\apps\document_templates\forms.py:31
 msgid ""
 "Which project the document is generated for — {{placeholder}} tokens are "
 "filled with this project's data."
 msgstr ""
-"Hujjat qaysi loyiha uchun generatsiya qilinishi — {{placeholder}} tokenlari "
-"shu loyiha ma'lumotlari bilan to'ldiriladi."
+"Hujjat qaysi loyiha uçun generatsiya qilinişi — {{placeholder}} tokenlari "
+"şu loyiha ma'lumotlari bilan töldiriladi."
 
 #: .\apps\document_templates\forms.py:35
 msgid ""
 "If the document needs employee info (e.g. a contract), select it here "
 "(optional)."
 msgstr ""
-"Hujjatda xodim ma'lumoti kerak bo'lsa (masalan shartnoma), shu yerdan "
+"Hujjatda xodim ma'lumoti kerak bölsa (masalan şartnoma), şu yerdan "
 "tanlanadi (ixtiyoriy)."
 
 #: .\apps\document_templates\forms.py:39
@@ -442,12 +442,12 @@ msgid ""
 "If checked, the generated document is also saved to the project's "
 "'Documents' section."
 msgstr ""
-"Belgilansa, generatsiya qilingan hujjat loyihaning 'Hujjatlar' bo'limiga ham "
+"Belgilansa, generatsiya qilingan hujjat loyihaning 'Hujjatlar' bölimiga ham "
 "saqlanadi."
 
 #: .\apps\document_templates\models.py:9
 msgid "Contract"
-msgstr "Shartnoma"
+msgstr "Şartnoma"
 
 #: .\apps\document_templates\models.py:10
 msgid "Act"
@@ -465,7 +465,7 @@ msgstr "Hisob-faktura"
 #: .\apps\finance\models.py:173 .\apps\finance\views.py:389
 #: .\apps\projects\models.py:42
 msgid "Other"
-msgstr "Boshqa"
+msgstr "Boşqa"
 
 #: .\apps\document_templates\views.py:25 .\apps\notifications\views.py:19
 #: .\apps\tasks\views.py:92 .\templates\accounts\user_list.html:14
@@ -479,7 +479,7 @@ msgstr "Jami"
 
 #: .\apps\document_templates\views.py:26
 msgid "Contracts"
-msgstr "Shartnomalar"
+msgstr "Şartnomalar"
 
 #: .\apps\document_templates\views.py:28
 msgid "Acts"
@@ -491,15 +491,15 @@ msgstr "Hisoblar"
 
 #: .\apps\document_templates\views.py:49
 msgid "Template created."
-msgstr "Shablon yaratildi."
+msgstr "Şablon yaratildi."
 
 #: .\apps\document_templates\views.py:63
 msgid "Template updated."
-msgstr "Shablon yangilandi."
+msgstr "Şablon yangilandi."
 
 #: .\apps\document_templates\views.py:75
 msgid "Template deleted."
-msgstr "Shablon o'chirildi."
+msgstr "Şablon öçirildi."
 
 #: .\apps\document_templates\views.py:112
 msgid "Document generated."
@@ -507,20 +507,20 @@ msgstr "Hujjat yaratildi."
 
 #: .\apps\documents\forms.py:18
 msgid "The document's name — shown under this name in lists."
-msgstr "Hujjatning nomi — ro'yxatda shu nom bilan ko'rinadi."
+msgstr "Hujjatning nomi — röyxatda şu nom bilan körinadi."
 
 #: .\apps\documents\forms.py:19
 msgid "The document type (drawing, estimate, contract, etc.)."
-msgstr "Hujjat turi (chizma, smeta, shartnoma va h.k.)."
+msgstr "Hujjat turi (çizma, smeta, şartnoma va h.k.)."
 
 #: .\apps\documents\forms.py:20
 msgid "Which project the document belongs to."
-msgstr "Hujjat qaysi loyihaga tegishli ekanligi."
+msgstr "Hujjat qaysi loyihaga tegişli ekanligi."
 
 #: .\apps\documents\forms.py:21 .\apps\tasks\forms.py:22
 msgid "Which section within the project it belongs to (optional)."
 msgstr ""
-"Loyiha ichidagi qaysi bo'limga (section) tegishli ekanligi (ixtiyoriy)."
+"Loyiha içidagi qaysi bölimga (section) tegişli ekanligi (ixtiyoriy)."
 
 #: .\apps\documents\forms.py:22
 msgid "The document version, e.g. v1, v2.1 (optional)."
@@ -528,7 +528,7 @@ msgstr "Hujjat versiyasi, masalan: v1, v2.1 (ixtiyoriy)."
 
 #: .\apps\documents\forms.py:23
 msgid "The deadline for the document, if any (optional)."
-msgstr "Hujjat bo'yicha muddat bo'lsa, shu yerda ko'rsatiladi (ixtiyoriy)."
+msgstr "Hujjat böyiça muddat bölsa, şu yerda körsatiladi (ixtiyoriy)."
 
 #: .\apps\documents\forms.py:24
 msgid "The file to upload (maximum size — 50MB)."
@@ -536,66 +536,66 @@ msgstr "Yuklanadigan fayl (maksimal hajm — 50MB)."
 
 #: .\apps\documents\forms.py:36
 msgid "Upload the file for the document's new version."
-msgstr "Hujjatning yangi versiyasi uchun faylni yuklang."
+msgstr "Hujjatning yangi versiyasi uçun faylni yuklang."
 
 #: .\apps\documents\forms.py:40
 msgid "Briefly note what changed in this version (optional)."
-msgstr "Bu versiyada nima o'zgarganini qisqa yozib qo'ying (ixtiyoriy)."
+msgstr "Bu versiyada nima özgarganini qisqa yozib qöying (ixtiyoriy)."
 
 #: .\apps\documents\forms.py:46
 msgid "The approval stage's name (e.g. 'Chief engineer review')."
-msgstr "Tasdiqlash bosqichining nomi (masalan: 'Bosh muhandis tekshiruvi')."
+msgstr "Tasdiqlaş bosqiçining nomi (masalan: 'Boş muhandis tekşiruvi')."
 
 #: .\apps\documents\forms.py:50
 msgid "The employee who reviews the document at this stage."
-msgstr "Shu bosqichda hujjatni ko'rib chiqadigan xodim."
+msgstr "Şu bosqiçda hujjatni körib çiqadigan xodim."
 
 #: .\apps\documents\forms.py:59
 msgid "Approve"
-msgstr "Tasdiqlash"
+msgstr "Tasdiqlaş"
 
 #: .\apps\documents\forms.py:59
 msgid "Send for revision"
-msgstr "Qayta ishlashga yuborish"
+msgstr "Qayta işlaşga yuboriş"
 
 #: .\apps\documents\forms.py:59
 msgid "Reject"
-msgstr "Rad etish"
+msgstr "Rad etiş"
 
 #: .\apps\documents\forms.py:60
 msgid ""
 "Your decision on the document: approve, send back for revision, or reject."
 msgstr ""
-"Hujjat bo'yicha qaroringiz: tasdiqlash, qayta ishlashga yuborish yoki rad "
-"etish."
+"Hujjat böyiça qaroringiz: tasdiqlaş, qayta işlaşga yuboriş yoki rad "
+"etiş."
 
 #: .\apps\documents\forms.py:63
 msgid "Explain your decision — required so the author knows what to do next."
 msgstr ""
-"Qaroringizni izohlang — bu majburiy, muallif keyin nima qilishni bilishi "
-"uchun."
+"Qaroringizni izohlang — bu majburiy, muallif keyin nima qilişni bilişi "
+"uçun."
 
 #: .\apps\documents\forms.py:67
 msgid "Optionally attach a file with your response (e.g. markup, corrections)."
 msgstr ""
 "Xohlasangiz, javobingizga fayl biriktiring (masalan, belgilar yoki "
-"tuzatishlar)."
+"tuzatişlar)."
 
 #: .\apps\documents\forms.py:73
 msgid "Approval title"
-msgstr "Kelishuv nomi"
+msgstr "Kelişuv nomi"
 
 #: .\apps\documents\forms.py:74
 msgid "A short title describing what you're submitting for approval."
-msgstr "Kelishuvga yuborayotgan narsangizni tavsiflovchi qisqa nom."
+msgstr "Kelişuvga yuborayotgan narsangizni tavsiflovçi qisqa nom."
 
 #: .\apps\documents\forms.py:77
 msgid "Which project this belongs to."
-msgstr "Bu qaysi loyihaga tegishli."
+msgstr "Bu qaysi loyihaga tegişli."
 
 #: .\apps\documents\forms.py:81
 msgid "Select an object (and pod object, if applicable)."
-msgstr "Obyektni (va agar kerak bo'lsa, pastki obyektni) tanlang."
+msgstr "Obyektni (va agar kerak bölsa, pastki obyektni) tanlang."
 
 #: .\apps\documents\forms.py:84 .\templates\requests_app\request_detail.html:21
 #: .\templates\tasks\task_detail.html:76
@@ -608,7 +608,7 @@ msgstr "Nima yuborayotganingizni tavsiflang."
 
 #: .\apps\documents\forms.py:87
 msgid "The file to submit for approval."
-msgstr "Kelishuvga yuborish uchun fayl."
+msgstr "Kelişuvga yuboriş uçun fayl."
 
 #: .\apps\documents\models.py:13 .\apps\finance\models.py:37
 msgid "Draft"
@@ -616,7 +616,7 @@ msgstr "Qoralama"
 
 #: .\apps\documents\models.py:14
 msgid "In review"
-msgstr "Ko'rib chiqilmoqda"
+msgstr "Körib çiqilmoqda"
 
 #: .\apps\documents\models.py:15 .\apps\documents\models.py:22
 #: .\apps\documents\views.py:345 .\apps\tasks\models.py:40
@@ -640,11 +640,11 @@ msgstr "Kutilmoqda"
 
 #: .\apps\documents\models.py:24 .\apps\tasks\models.py:39
 msgid "Needs revision"
-msgstr "Qayta ishlash"
+msgstr "Qayta işlaş"
 
 #: .\apps\documents\views.py:64
 msgid "Selected documents deleted."
-msgstr "Tanlangan hujjatlar o'chirildi."
+msgstr "Tanlangan hujjatlar öçirildi."
 
 #: .\apps\documents\views.py:105
 msgid "Document uploaded."
@@ -652,7 +652,7 @@ msgstr "Hujjat yuklandi."
 
 #: .\apps\documents\views.py:189
 msgid "Document deleted."
-msgstr "Hujjat o'chirildi."
+msgstr "Hujjat öçirildi."
 
 #: .\apps\documents\views.py:216
 msgid "New version uploaded."
@@ -660,62 +660,62 @@ msgstr "Yangi versiya yuklandi."
 
 #: .\apps\documents\views.py:241
 msgid "The object must belong to the selected project."
-msgstr "Obyekt tanlangan loyihaga tegishli bo'lishi kerak."
+msgstr "Obyekt tanlangan loyihaga tegişli bölişi kerak."
 
 #: .\apps\documents\views.py:249
 msgid ""
 "You don't have a discipline assigned on this object, so it can't be "
 "submitted."
 msgstr ""
-"Sizga bu obyektda yo'nalish biriktirilmagan, shuning uchun yuborib bo'lmaydi."
+"Sizga bu obyektda yönaliş biriktirilmagan, şuning uçun yuborib bölmaydi."
 
 #: .\apps\documents\views.py:255
 msgid "This object has no GIP assigned to review submissions."
-msgstr "Bu obyekt uchun tekshirish uchun GIP tayinlanmagan."
+msgstr "Bu obyekt uçun tekşiriş uçun GIP tayinlanmagan."
 
 #: .\apps\documents\views.py:285 .\apps\documents\views.py:317
 #: .\apps\tasks\services.py:57
 msgid "New document to review"
-msgstr "Tekshirish uchun yangi hujjat"
+msgstr "Tekşiriş uçun yangi hujjat"
 
 #: .\apps\documents\views.py:286 .\apps\documents\views.py:318
 #: .\apps\tasks\services.py:58
 #, python-format
 msgid "%(doc)s needs your review."
-msgstr "%(doc)s sizning tekshiruvingizni talab qiladi."
+msgstr "%(doc)s sizning tekşiruvingizni talab qiladi."
 
 #: .\apps\documents\views.py:290
 msgid "Sent for approval."
-msgstr "Kelishuvga yuborildi."
+msgstr "Kelişuvga yuborildi."
 
 #: .\apps\documents\views.py:324
 msgid "Approval route created."
-msgstr "Kelishuv marshruti yaratildi."
+msgstr "Kelişuv marşruti yaratildi."
 
 #: .\apps\documents\views.py:343
 msgid "Awaiting approval"
-msgstr "Kelishuv kutilmoqda"
+msgstr "Kelişuv kutilmoqda"
 
 #: .\apps\documents\views.py:349
 msgid "My pending reviews"
-msgstr "Mening tekshiruvlarim"
+msgstr "Mening tekşiruvlarim"
 
 #: .\apps\documents\views.py:371
 msgid "This stage has already been reviewed."
-msgstr "Bu bosqich allaqachon tekshirilgan."
+msgstr "Bu bosqiç allaqaçon tekşirilgan."
 
 #: .\apps\documents\views.py:409
 msgid "Sent back for revision from the Approvals section."
-msgstr "«Kelishuvlar» bo'limidan qayta ishlashga qaytarildi."
+msgstr "«Kelişuvlar» bölimidan qayta işlaşga qaytarildi."
 
 #: .\apps\documents\views.py:413
 msgid "Task sent back for revision"
-msgstr "Vazifa qayta ishlashga qaytarildi"
+msgstr "Vazifa qayta işlaşga qaytarildi"
 
 #: .\apps\documents\views.py:414
 #, python-format
 msgid "\"%(title)s\" needs revision — see the approval comment."
-msgstr "«%(title)s» qayta ishlanishi kerak — kelishuv izohini ko'ring."
+msgstr "«%(title)s» qayta işlanişi kerak — kelişuv izohini köring."
 
 #: .\apps\documents\views.py:423
 msgid "Task approved"
@@ -728,7 +728,7 @@ msgstr "«%(title)s» GIP tomonidan tasdiqlandi."
 
 #: .\apps\documents\views.py:430
 msgid "Document review update"
-msgstr "Hujjat tekshiruvi yangilandi"
+msgstr "Hujjat tekşiruvi yangilandi"
 
 #: .\apps\documents\views.py:431
 #, python-format
@@ -737,7 +737,7 @@ msgstr "%(doc)s %(status)s deb belgilandi."
 
 #: .\apps\documents\views.py:434
 msgid "Review submitted."
-msgstr "Ko'rib chiqish natijasi yuborildi."
+msgstr "Körib çiqiş natijasi yuborildi."
 
 #: .\apps\finance\forms.py:19
 msgid "Category name (e.g. Transport, Consulting, Equipment)."
@@ -759,20 +759,20 @@ msgid ""
 "The specific pod-object this salary expense is allocated to (shown when "
 "category is Salary)."
 msgstr ""
-"Ushbu ish haqi xarajati tegishli bo'lgan aniq pastki obyekt (kategoriya "
-"\"Ish haqi\" bo'lganda ko'rsatiladi)."
+"Uşbu iş haqi xarajati tegişli bölgan aniq pastki obyekt (kategoriya "
+"\"Iş haqi\" bölganda körsatiladi)."
 
 #: .\apps\finance\forms.py:40
 msgid "The project this transaction belongs to."
-msgstr "Ushbu tranzaksiya tegishli bo'lgan loyiha."
+msgstr "Uşbu tranzaksiya tegişli bölgan loyiha."
 
 #: .\apps\finance\forms.py:41
 msgid "The object/pod-object this transaction relates to (optional)."
-msgstr "Ushbu tranzaksiya tegishli bo'lgan ob'ekt/podob'ekt (ixtiyoriy)."
+msgstr "Uşbu tranzaksiya tegişli bölgan ob'ekt/podob'ekt (ixtiyoriy)."
 
 #: .\apps\finance\forms.py:42
 msgid "The account the money moves through — determines its currency."
-msgstr "Pul o'tadigan hisob — valyutasini belgilaydi."
+msgstr "Pul ötadigan hisob — valyutasini belgilaydi."
 
 #: .\apps\finance\forms.py:43
 msgid "The amount, in the account's currency."
@@ -788,21 +788,21 @@ msgstr "Xarajat/kirim toifasi (ixtiyoriy)."
 
 #: .\apps\finance\forms.py:46
 msgid "A short description of the transaction (optional)."
-msgstr "Tranzaksiyaning qisqacha tavsifi (ixtiyoriy)."
+msgstr "Tranzaksiyaning qisqaça tavsifi (ixtiyoriy)."
 
 #: .\apps\finance\forms.py:73
 msgid "This object does not belong to the selected project."
 msgstr ""
-"Bu ob'ekt tanlangan loyihaga tegishli emas.So'rov qaysi loyihaga tegishli. "
-"Tanlangan loyiha a'zolari bu so'rovni ko'ra oladi."
+"Bu ob'ekt tanlangan loyihaga tegişli emas.Sörov qaysi loyihaga tegişli. "
+"Tanlangan loyiha a'zolari bu sörovni köra oladi."
 
 #: .\apps\finance\forms.py:75
 msgid "This pod-object does not belong to the selected object."
-msgstr "Bu pastki obyekt tanlangan obyektga tegishli emas."
+msgstr "Bu pastki obyekt tanlangan obyektga tegişli emas."
 
 #: .\apps\finance\forms.py:97
 msgid "The record type — income (payment) or expense."
-msgstr "Yozuv turi — kirim (to'lov) yoki chiqim (xarajat)."
+msgstr "Yozuv turi — kirim (tölov) yoki çiqim (xarajat)."
 
 #: .\apps\finance\forms.py:98 .\apps\finance\forms.py:141
 msgid "The amount."
@@ -822,11 +822,11 @@ msgstr "Yozuvning holati (masalan: kutilmoqda, tasdiqlangan)."
 
 #: .\apps\finance\forms.py:116
 msgid "The employee the contract is with."
-msgstr "Shartnoma tuzilgan xodim."
+msgstr "Şartnoma tuzilgan xodim."
 
 #: .\apps\finance\forms.py:117
 msgid "The project the employee works on."
-msgstr "Xodim ishlaydigan loyiha."
+msgstr "Xodim işlaydigan loyiha."
 
 #: .\apps\finance\forms.py:118
 msgid "The object the employee is assigned to (optional)."
@@ -846,7 +846,7 @@ msgstr "Byudjet valyutasi."
 
 #: .\apps\finance\forms.py:122 .\apps\finance\forms.py:145
 msgid "Additional notes (optional)."
-msgstr "Qo'shimcha izohlar (ixtiyoriy)."
+msgstr "Qöşimça izohlar (ixtiyoriy)."
 
 #: .\apps\finance\forms.py:140
 msgid "The administrative expense category (tax, rent, utilities, etc.)."
@@ -854,36 +854,36 @@ msgstr "Ma'muriy xarajat toifasi (soliq, ijara, kommunal xizmatlar va h.k.)."
 
 #: .\apps\finance\forms.py:143
 msgid "Whether this expense recurs monthly, quarterly, or yearly."
-msgstr "Xarajat oylik, choraklik yoki yillik takrorlanishini bildiradi."
+msgstr "Xarajat oylik, çoraklik yoki yillik takrorlanişini bildiradi."
 
 #: .\apps\finance\forms.py:144
 msgid "The date this expense is recorded for."
-msgstr "Ushbu xarajat qayd etilgan sana."
+msgstr "Uşbu xarajat qayd etilgan sana."
 
 #: .\apps\finance\forms.py:161
 msgid "Employee contract"
-msgstr "Xodim bilan shartnoma"
+msgstr "Xodim bilan şartnoma"
 
 #: .\apps\finance\forms.py:162
 msgid "The employee contract this payment is made against."
-msgstr "Ushbu to'lov amalga oshirilayotgan xodim shartnomasi."
+msgstr "Uşbu tölov amalga oşirilayotgan xodim şartnomasi."
 
 #: .\apps\finance\forms.py:165
 msgid "The amount being paid now."
-msgstr "Hozir to'lanayotgan summa."
+msgstr "Hozir tölanayotgan summa."
 
 #: .\apps\finance\forms.py:169
 #: .\templates\finance\_employee_contract_pay_modal.html:54
 #: .\templates\finance\_employee_contract_pay_modal.html:55
 msgid "Payment currency"
-msgstr "To'lov valyutasi"
+msgstr "Tölov valyutasi"
 
 #: .\apps\finance\forms.py:173
 msgid ""
 "The currency the money actually leaves in. Salary balances stay in the "
 "contract currency."
 msgstr ""
-"Pul amalda qaysi valyutada chiqadi. Ish haqi qoldiqlari shartnoma "
+"Pul amalda qaysi valyutada çiqadi. Iş haqi qoldiqlari şartnoma "
 "valyutasida qoladi."
 
 #: .\apps\finance\forms.py:176
@@ -892,7 +892,7 @@ msgstr "Bu avans"
 
 #: .\apps\finance\forms.py:177
 msgid "Check if this payment is an advance rather than the final settlement."
-msgstr "Agar bu to'lov yakuniy hisob-kitob emas, avans bo'lsa, belgilang."
+msgstr "Agar bu tölov yakuniy hisob-kitob emas, avans bölsa, belgilang."
 
 #: .\apps\finance\forms.py:180 .\apps\finance\models.py:73
 msgid "Account"
@@ -900,11 +900,11 @@ msgstr "Hisob"
 
 #: .\apps\finance\forms.py:181
 msgid "The account the payment is made from."
-msgstr "To'lov amalga oshiriladigan hisob."
+msgstr "Tölov amalga oşiriladigan hisob."
 
 #: .\apps\finance\forms.py:184
 msgid "Payment purpose"
-msgstr "To'lov maqsadi"
+msgstr "Tölov maqsadi"
 
 #: .\apps\finance\forms.py:186
 msgid "Optional note stored with the transaction."
@@ -912,7 +912,7 @@ msgstr "Ixtiyoriy izoh, amaliyot bilan birga saqlanadi."
 
 #: .\apps\finance\forms.py:209
 msgid "This account is not held in the selected payment currency."
-msgstr "Bu hisob tanlangan to'lov valyutasida yuritilmaydi."
+msgstr "Bu hisob tanlangan tölov valyutasida yuritilmaydi."
 
 #: .\apps\finance\models.py:8 .\apps\finance\models.py:183
 #: .\templates\finance\finance_home.html:729
@@ -938,7 +938,7 @@ msgstr "Avans"
 
 #: .\apps\finance\models.py:11 .\apps\finance\models.py:26
 msgid "Salary"
-msgstr "Ish haqi"
+msgstr "Iş haqi"
 
 #: .\apps\finance\models.py:16
 msgid "Confirmed"
@@ -974,7 +974,7 @@ msgstr "Oylik"
 
 #: .\apps\finance\models.py:32 .\templates\finance\finance_home.html:591
 msgid "Quarterly"
-msgstr "Choraklik"
+msgstr "Çoraklik"
 
 #: .\apps\finance\models.py:33 .\templates\finance\finance_home.html:592
 msgid "Yearly"
@@ -1000,7 +1000,7 @@ msgstr "Tugatilgan"
 
 #: .\apps\finance\models.py:44 .\apps\projects\models.py:49
 msgid "So'm"
-msgstr "So'm"
+msgstr "Söm"
 
 #: .\apps\finance\models.py:45 .\apps\projects\models.py:50
 msgid "Dollar"
@@ -1012,7 +1012,7 @@ msgstr "Dollar hisob"
 
 #: .\apps\finance\models.py:50
 msgid "So'm hisob"
-msgstr "So'm hisob"
+msgstr "Söm hisob"
 
 #: .\apps\finance\models.py:51
 msgid "Naqd pul (USD)"
@@ -1064,7 +1064,7 @@ msgstr "Kurs"
 
 #: .\apps\finance\models.py:82
 msgid "USD rate used at the moment of the operation."
-msgstr "Amaliyot paytida qo'llangan dollar kursi."
+msgstr "Amaliyot paytida qöllangan dollar kursi."
 
 #: .\apps\finance\models.py:84 .\apps\projects\models.py:54
 #: .\apps\projects\models.py:148 .\templates\projects\project_detail.html:188
@@ -1133,7 +1133,7 @@ msgstr "Byudjet"
 #: .\templates\finance\finance_home.html:398
 #: .\templates\finance\finance_home.html:710
 msgid "Paid"
-msgstr "To'langan"
+msgstr "Tölangan"
 
 #: .\apps\finance\models.py:134
 msgid "Notes"
@@ -1166,20 +1166,20 @@ msgstr "Izoh"
 
 #: .\apps\finance\views.py:640
 msgid "Transaction added."
-msgstr "Tranzaksiya qo'shildi."
+msgstr "Tranzaksiya qöşildi."
 
 #: .\apps\finance\views.py:642
 msgid "Could not add the transaction — please check the form."
-msgstr "Tranzaksiyani qo'shib bo'lmadi — formani tekshiring."
+msgstr "Tranzaksiyani qöşib bölmadi — formani tekşiring."
 
 #: .\apps\finance\views.py:657
 msgid "Exchange rate updated from the Central Bank of Uzbekistan."
-msgstr "Kurs O'zbekiston Markaziy banki saytidan yangilandi."
+msgstr "Kurs Özbekiston Markaziy banki saytidan yangilandi."
 
 #: .\apps\finance\views.py:659 .\apps\finance\views.py:676
 #: .\apps\finance\views.py:757 .\apps\finance\views.py:762
 msgid "Could not fetch the exchange rate — please try again later."
-msgstr "Valyuta kursini olib bo'lmadi — keyinroq urinib ko'ring."
+msgstr "Valyuta kursini olib bölmadi — keyinroq urinib köring."
 
 #: .\apps\finance\views.py:674
 msgid "Exchange rate updated from Poytaxt Bank."
@@ -1187,61 +1187,61 @@ msgstr "Kurs \"Poytaxt bank\" saytidan yangilandi."
 
 #: .\apps\finance\views.py:692
 msgid "Finance record added."
-msgstr "Moliyaviy yozuv qo'shildi."
+msgstr "Moliyaviy yozuv qöşildi."
 
 #: .\apps\finance\views.py:704
 msgid "Record deleted."
-msgstr "Yozuv o'chirildi."
+msgstr "Yozuv öçirildi."
 
 #: .\apps\finance\views.py:718
 msgid "Employee contract added."
-msgstr "Xodim shartnomasi qo'shildi."
+msgstr "Xodim şartnomasi qöşildi."
 
 #: .\apps\finance\views.py:720
 msgid "Could not add the employee contract — please check the form."
-msgstr "Xodim shartnomasini qo'shib bo'lmadi — formani tekshiring."
+msgstr "Xodim şartnomasini qöşib bölmadi — formani tekşiring."
 
 #: .\apps\finance\views.py:731
 msgid "Employee contract deleted."
-msgstr "Xodim shartnomasi o'chirildi."
+msgstr "Xodim şartnomasi öçirildi."
 
 #: .\apps\finance\views.py:742 .\apps\finance\views.py:767
 msgid "Could not record the payment — please check the form."
-msgstr "To'lovni qayd etib bo'lmadi — formani tekshiring."
+msgstr "Tölovni qayd etib bölmadi — formani tekşiring."
 
 #: .\apps\finance\views.py:772
 #, python-format
 msgid "Salary payment — %(employee)s"
-msgstr "Ish haqi to'lovi — %(employee)s"
+msgstr "Iş haqi tölovi — %(employee)s"
 
 #: .\apps\finance\views.py:780
 #: .\templates\finance\_employee_contract_pay_modal.html:22
 msgid "The payment amount exceeds the remaining balance."
-msgstr "To'lov summasi qolgan qoldiqdan oshib ketdi."
+msgstr "Tölov summasi qolgan qoldiqdan oşib ketdi."
 
 #: .\apps\finance\views.py:793
 msgid "Payment recorded."
-msgstr "To'lov qayd etildi."
+msgstr "Tölov qayd etildi."
 
 #: .\apps\finance\views.py:807
 msgid "Administrative expense added."
-msgstr "Ma'muriy xarajat qo'shildi."
+msgstr "Ma'muriy xarajat qöşildi."
 
 #: .\apps\finance\views.py:809
 msgid "Could not add the expense — please check the form."
-msgstr "Xarajatni qo'shib bo'lmadi — formani tekshiring."
+msgstr "Xarajatni qöşib bölmadi — formani tekşiring."
 
 #: .\apps\finance\views.py:820
 msgid "Administrative expense deleted."
-msgstr "Ma'muriy xarajat o'chirildi."
+msgstr "Ma'muriy xarajat öçirildi."
 
 #: .\apps\finance\views.py:845
 msgid "Category added successfully."
-msgstr "Kategoriya qo'shildi."
+msgstr "Kategoriya qöşildi."
 
 #: .\apps\finance\views.py:847
 msgid "Could not add category — please check the form."
-msgstr "Kategoriyani qo'shib bo'lmadi — formani tekshiring."
+msgstr "Kategoriyani qöşib bölmadi — formani tekşiring."
 
 #: .\apps\notifications\models.py:9 .\templates\tasks\task_board.html:54
 msgid "Task"
@@ -1257,7 +1257,7 @@ msgstr "Muddat"
 
 #: .\apps\notifications\models.py:11
 msgid "Approval"
-msgstr "Kelishuv"
+msgstr "Kelişuv"
 
 #: .\apps\notifications\models.py:12
 msgid "Comment"
@@ -1273,11 +1273,11 @@ msgstr "Tizim"
 
 #: .\apps\notifications\views.py:20
 msgid "Unread"
-msgstr "O'qilmagan"
+msgstr "Öqilmagan"
 
 #: .\apps\notifications\views.py:22
 msgid "Read"
-msgstr "O'qilgan"
+msgstr "Öqilgan"
 
 #: .\apps\notifications\views.py:24
 msgid "Last 7 days"
@@ -1285,58 +1285,58 @@ msgstr "Oxirgi 7 kun"
 
 #: .\apps\organization\forms.py:19
 msgid "The department's name — shown under this name in lists."
-msgstr "Bo'limning nomi — ro'yxatda shu nom bilan ko'rinadi."
+msgstr "Bölimning nomi — röyxatda şu nom bilan körinadi."
 
 #: .\apps\organization\forms.py:20
 msgid ""
 "A unique short code for the department; it must not repeat across other "
 "departments."
 msgstr ""
-"Bo'lim uchun noyob qisqa kod, boshqa bo'limlarda takrorlanmasligi kerak."
+"Bölim uçun noyob qisqa kod, boşqa bölimlarda takrorlanmasligi kerak."
 
 #: .\apps\organization\forms.py:21
 msgid "A short description of the department (optional)."
-msgstr "Bo'lim haqida qisqa izoh (ixtiyoriy)."
+msgstr "Bölim haqida qisqa izoh (ixtiyoriy)."
 
 #: .\apps\organization\forms.py:22
 msgid "The manager responsible for this department (optional)."
-msgstr "Shu bo'limga mas'ul rahbar xodim (ixtiyoriy)."
+msgstr "Şu bölimga mas'ul rahbar xodim (ixtiyoriy)."
 
 #: .\apps\organization\forms.py:23
 msgid "The department's current status: Active, Inactive, or Archived."
-msgstr "Bo'limning joriy holati: Faol, Nofaol yoki Arxivlangan."
+msgstr "Bölimning joriy holati: Faol, Nofaol yoki Arxivlangan."
 
 #: .\apps\organization\forms.py:37
 msgid "The unit's name."
-msgstr "Bo'linmaning nomi."
+msgstr "Bölinmaning nomi."
 
 #: .\apps\organization\forms.py:38
 msgid "A short code for the unit (optional)."
-msgstr "Bo'linma uchun qisqa kod (ixtiyoriy)."
+msgstr "Bölinma uçun qisqa kod (ixtiyoriy)."
 
 #: .\apps\organization\forms.py:39
 msgid "A short description of the unit (optional)."
-msgstr "Bo'linma haqida qisqa izoh (ixtiyoriy)."
+msgstr "Bölinma haqida qisqa izoh (ixtiyoriy)."
 
 #: .\apps\organization\forms.py:40
 msgid "The manager responsible for this unit (optional)."
-msgstr "Shu bo'linmaga mas'ul menejer (ixtiyoriy)."
+msgstr "Şu bölinmaga mas'ul menejer (ixtiyoriy)."
 
 #: .\apps\organization\forms.py:41
 msgid "The unit's hierarchical level (a number)."
-msgstr "Bo'linmaning ierarxik darajasi (raqam)."
+msgstr "Bölinmaning ierarxik darajasi (raqam)."
 
 #: .\apps\organization\forms.py:42
 msgid "The unit's current status."
-msgstr "Bo'linmaning joriy holati."
+msgstr "Bölinmaning joriy holati."
 
 #: .\apps\organization\forms.py:51
 msgid "The employee being added to the unit."
-msgstr "Bo'linmaga qo'shilayotgan xodim."
+msgstr "Bölinmaga qöşilayotgan xodim."
 
 #: .\apps\organization\forms.py:52
 msgid "The employee's position/role in this unit (free text)."
-msgstr "Xodimning shu bo'linmadagi lavozimi/roli (erkin matn)."
+msgstr "Xodimning şu bölinmadagi lavozimi/roli (erkin matn)."
 
 #: .\apps\organization\forms.py:53
 msgid "The employee's direct manager (optional)."
@@ -1344,7 +1344,7 @@ msgstr "Xodimning bevosita rahbari (ixtiyoriy)."
 
 #: .\apps\organization\forms.py:54
 msgid "If checked, this is considered the employee's primary unit."
-msgstr "Belgilansa, bu xodimning asosiy (birlamchi) bo'linmasi hisoblanadi."
+msgstr "Belgilansa, bu xodimning asosiy (birlamçi) bölinmasi hisoblanadi."
 
 #: .\apps\organization\models.py:10
 msgid "Inactive"
@@ -1352,11 +1352,11 @@ msgstr "Faol emas"
 
 #: .\apps\organization\views.py:27
 msgid "Departments"
-msgstr "Bo'limlar"
+msgstr "Bölimlar"
 
 #: .\apps\organization\views.py:28
 msgid "Units"
-msgstr "Bo'linmalar"
+msgstr "Bölinmalar"
 
 #: .\apps\organization\views.py:30
 msgid "Members"
@@ -1368,31 +1368,31 @@ msgstr "Faol xodimlar"
 
 #: .\apps\organization\views.py:54
 msgid "Department created."
-msgstr "Bo'lim yaratildi."
+msgstr "Bölim yaratildi."
 
 #: .\apps\organization\views.py:67
 msgid "Department updated."
-msgstr "Bo'lim yangilandi."
+msgstr "Bölim yangilandi."
 
 #: .\apps\organization\views.py:81
 msgid "Department deleted."
-msgstr "Bo'lim o'chirildi."
+msgstr "Bölim öçirildi."
 
 #: .\apps\organization\views.py:96
 msgid "Unit added."
-msgstr "Bo'linma qo'shildi."
+msgstr "Bölinma qöşildi."
 
 #: .\apps\organization\views.py:107
 msgid "Unit deleted."
-msgstr "Bo'linma o'chirildi."
+msgstr "Bölinma öçirildi."
 
 #: .\apps\organization\views.py:122 .\apps\projects\views.py:373
 msgid "Member added."
-msgstr "A'zo qo'shildi."
+msgstr "A'zo qöşildi."
 
 #: .\apps\organization\views.py:133 .\apps\projects\views.py:385
 msgid "Member removed."
-msgstr "A'zo olib tashlandi."
+msgstr "A'zo olib taşlandi."
 
 #: .\apps\projects\excel_import.py:8
 msgid "Pod object (optional)"
@@ -1400,16 +1400,16 @@ msgstr "Pastki obyekt (ixtiyoriy)"
 
 #: .\apps\projects\excel_import.py:42
 msgid "Could not read the Excel file."
-msgstr "Excel faylini o'qib bo'lmadi."
+msgstr "Excel faylini öqib bölmadi."
 
 #: .\apps\projects\excel_import.py:66
 #, python-format
 msgid "Row %(row)d has a pod object but no object above it."
-msgstr "%(row)d-qatorda pastki obyekt bor, lekin uning ustida obyekt yo'q."
+msgstr "%(row)d-qatorda pastki obyekt bor, lekin uning ustida obyekt yöq."
 
 #: .\apps\projects\forms.py:16
 msgid "Responsible person (GIP)"
-msgstr "Mas'ul shaxs (GIP)"
+msgstr "Mas'ul şaxs (GIP)"
 
 #: .\apps\projects\forms.py:17
 msgid "The employee responsible for the project (optional)."
@@ -1417,12 +1417,12 @@ msgstr "Loyihaga mas'ul xodim (ixtiyoriy)."
 
 #: .\apps\projects\forms.py:39
 msgid "The project's name — shown under this name in lists and reports."
-msgstr "Loyihaning nomi — ro'yxatda va hisobotlarda shu nom bilan ko'rinadi."
+msgstr "Loyihaning nomi — röyxatda va hisobotlarda şu nom bilan körinadi."
 
 #: .\apps\projects\forms.py:40
 msgid ""
 "Cover photo or render for the project card. JPG, PNG or WEBP, up to 8 MB."
-msgstr "Loyiha kartochkasi uchun muqova rasmi yoki render. JPG, PNG yoki WEBP, 8 MB gacha."
+msgstr "Loyiha kartoçkasi uçun muqova rasmi yoki render. JPG, PNG yoki WEBP, 8 MB gaça."
 
 #: .\apps\projects\forms.py:41
 msgid "A short description of the project (optional)."
@@ -1430,51 +1430,51 @@ msgstr "Loyiha haqida qisqa tavsif (ixtiyoriy)."
 
 #: .\apps\projects\forms.py:42
 msgid "The name of the customer organization or person."
-msgstr "Buyurtmachi tashkilot nomi yoki shaxsning ismi."
+msgstr "Buyurtmaçi taşkilot nomi yoki şaxsning ismi."
 
 #: .\apps\projects\forms.py:43
 msgid "The client's contact info — phone or email."
-msgstr "Buyurtmachining aloqa ma'lumoti — telefon yoki email."
+msgstr "Buyurtmaçining aloqa ma'lumoti — telefon yoki email."
 
 #: .\apps\projects\forms.py:44
 msgid "The type of construction work."
-msgstr "Qurilish ishining turi."
+msgstr "Quriliş işining turi."
 
 #: .\apps\projects\forms.py:45
 msgid "The construction area, m² (optional)."
-msgstr "Qurilish maydoni, m² (ixtiyoriy)."
+msgstr "Quriliş maydoni, m² (ixtiyoriy)."
 
 #: .\apps\projects\forms.py:46
 msgid "The construction volume (optional)."
-msgstr "Qurilish hajmi (ixtiyoriy)."
+msgstr "Quriliş hajmi (ixtiyoriy)."
 
 #: .\apps\projects\forms.py:47
 msgid "The region (viloyat) the project is located in."
-msgstr "Loyiha joylashgan viloyat."
+msgstr "Loyiha joylaşgan viloyat."
 
 #: .\apps\projects\forms.py:48
 msgid "The district (tuman) the project is located in."
-msgstr "Loyiha joylashgan tuman."
+msgstr "Loyiha joylaşgan tuman."
 
 #: .\apps\projects\forms.py:49
 msgid "The mahalla, street, and house/building number."
-msgstr "Mahalla, ko'cha va uy/bino raqami."
+msgstr "Mahalla, köça va uy/bino raqami."
 
 #: .\apps\projects\forms.py:50
 msgid "The project's current stage (e.g. design, construction)."
-msgstr "Loyihaning joriy bosqichi (masalan: loyihalash, qurilish)."
+msgstr "Loyihaning joriy bosqiçi (masalan: loyihalaş, quriliş)."
 
 #: .\apps\projects\forms.py:51
 msgid "The project's status (active, on hold, completed, etc.)."
-msgstr "Loyihaning holati (faol, to'xtatilgan, yakunlangan va h.k.)."
+msgstr "Loyihaning holati (faol, töxtatilgan, yakunlangan va h.k.)."
 
 #: .\apps\projects\forms.py:52
 msgid "The date the project started."
-msgstr "Loyiha boshlangan sana."
+msgstr "Loyiha boşlangan sana."
 
 #: .\apps\projects\forms.py:53
 msgid "The deadline set for completing the project."
-msgstr "Loyihani yakunlash uchun belgilangan muddat."
+msgstr "Loyihani yakunlaş uçun belgilangan muddat."
 
 #: .\apps\projects\forms.py:54
 msgid "The project's total budget (amount)."
@@ -1483,19 +1483,19 @@ msgstr "Loyihaning umumiy byudjeti (summa)."
 #: .\apps\projects\forms.py:55
 msgid "The amount paid so far — shows what share of the budget has been paid."
 msgstr ""
-"Hozirgacha to'langan summa — byudjetdan qancha qismi to'langanini ko'rsatadi."
+"Hozirgaça tölangan summa — byudjetdan qança qismi tölanganini körsatadi."
 
 #: .\apps\projects\forms.py:56
 msgid "The currency the budget and paid amount are in."
-msgstr "Byudjet va to'langan summa qaysi valyutada ko'rsatilganini bildiradi."
+msgstr "Byudjet va tölangan summa qaysi valyutada körsatilganini bildiradi."
 
 #: .\apps\projects\forms.py:118
 msgid "Whether the client is a legal entity or an individual."
-msgstr "Mijoz yuridik shaxsmi yoki jismoniy shaxsmi."
+msgstr "Mijoz yuridik şaxsmi yoki jismoniy şaxsmi."
 
 #: .\apps\projects\forms.py:119
 msgid "The name of the client organization or person."
-msgstr "Buyurtmachi (mijoz) tashkilot yoki shaxsning nomi."
+msgstr "Buyurtmaçi (mijoz) taşkilot yoki şaxsning nomi."
 
 #: .\apps\projects\forms.py:120
 msgid "The client's tax ID (STIR) — digits only (optional)."
@@ -1511,15 +1511,15 @@ msgstr "Mijozning email manzili (ixtiyoriy)."
 
 #: .\apps\projects\forms.py:123
 msgid "The person responsible on the client's side (optional)."
-msgstr "Mijoz tomonidan mas'ul shaxs (ixtiyoriy)."
+msgstr "Mijoz tomonidan mas'ul şaxs (ixtiyoriy)."
 
 #: .\apps\projects\forms.py:124
 msgid "That person's position (optional)."
-msgstr "Ushbu shaxsning lavozimi (ixtiyoriy)."
+msgstr "Uşbu şaxsning lavozimi (ixtiyoriy)."
 
 #: .\apps\projects\forms.py:125
 msgid "Any additional information about the client (optional)."
-msgstr "Mijoz haqida qo'shimcha ma'lumot (ixtiyoriy)."
+msgstr "Mijoz haqida qöşimça ma'lumot (ixtiyoriy)."
 
 #: .\apps\projects\forms.py:132
 msgid ""
@@ -1530,7 +1530,7 @@ msgstr ""
 
 #: .\apps\projects\forms.py:142
 msgid "The employee being added to the project."
-msgstr "Loyihaga qo'shilayotgan xodim."
+msgstr "Loyihaga qöşilayotgan xodim."
 
 #: .\apps\projects\forms.py:143
 msgid "The employee's role in the project (e.g. GIP, engineer)."
@@ -1538,11 +1538,11 @@ msgstr "Xodimning loyihadagi roli (masalan: GIP, muhandis)."
 
 #: .\apps\projects\forms.py:144
 msgid "If checked, the employee can edit the project's data."
-msgstr "Belgilansa, xodim loyiha ma'lumotlarini tahrirlashi mumkin."
+msgstr "Belgilansa, xodim loyiha ma'lumotlarini tahrirlaşi mumkin."
 
 #: .\apps\projects\forms.py:145
 msgid "The date the employee's access to the project expires (optional)."
-msgstr "Xodimning loyihaga kirish huquqi tugaydigan sana (ixtiyoriy)."
+msgstr "Xodimning loyihaga kiriş huquqi tugaydigan sana (ixtiyoriy)."
 
 #: .\apps\projects\forms.py:159 .\apps\projects\forms.py:200
 msgid "The sub-object's name."
@@ -1558,15 +1558,15 @@ msgstr "Obyektning ustuvorligi."
 
 #: .\apps\projects\forms.py:162
 msgid "When work on this sub-object starts (optional)."
-msgstr "Ushbu obyektdagi ishlar boshlanadigan sana (ixtiyoriy)."
+msgstr "Uşbu obyektdagi işlar boşlanadigan sana (ixtiyoriy)."
 
 #: .\apps\projects\forms.py:163
 msgid "The deadline for this sub-object."
-msgstr "Ushbu obyekt uchun muddat."
+msgstr "Uşbu obyekt uçun muddat."
 
 #: .\apps\projects\forms.py:164
 msgid "The chief architect (GIP) responsible for the object (optional)."
-msgstr "Obyektga mas'ul bosh inshoot arxitektori (GIP) (ixtiyoriy)."
+msgstr "Obyektga mas'ul boş inşoot arxitektori (GIP) (ixtiyoriy)."
 
 #: .\apps\projects\forms.py:165
 msgid "The object's current status."
@@ -1577,27 +1577,27 @@ msgid ""
 "The specialist responsible for this discipline (filtered to matching "
 "specialists)."
 msgstr ""
-"Ushbu soha bo'yicha mas'ul mutaxassis (mos mutaxassislar bilan filtrlangan)."
+"Uşbu soha böyiça mas'ul mutaxassis (mos mutaxassislar bilan filtrlangan)."
 
 #: .\apps\projects\forms.py:176
 msgid "The deadline for this section (optional)."
-msgstr "Ushbu bo'lim uchun muddat (ixtiyoriy)."
+msgstr "Uşbu bölim uçun muddat (ixtiyoriy)."
 
 #: .\apps\projects\forms.py:177
 msgid "This section's current status."
-msgstr "Ushbu bo'limning joriy holati."
+msgstr "Uşbu bölimning joriy holati."
 
 #: .\apps\projects\forms.py:198
 msgid "Which object this sub-object belongs to."
-msgstr "Ushbu pastki obyekt qaysi obyektga tegishli ekanligi."
+msgstr "Uşbu pastki obyekt qaysi obyektga tegişli ekanligi."
 
 #: .\apps\projects\forms.py:199
 msgid "The work discipline (specialization) this sub-object covers."
-msgstr "Ushbu pastki obyekt qamrab oladigan ish sohasi (mutaxassislik)."
+msgstr "Uşbu pastki obyekt qamrab oladigan iş sohasi (mutaxassislik)."
 
 #: .\apps\projects\forms.py:201
 msgid "The chief architect (GIP) responsible for the sub-object (optional)."
-msgstr "Sub-obyektga mas'ul bosh inshoot arxitektori (GIP) (ixtiyoriy)."
+msgstr "Sub-obyektga mas'ul boş inşoot arxitektori (GIP) (ixtiyoriy)."
 
 #: .\apps\projects\forms.py:202
 msgid "The sub-object's current status."
@@ -1605,7 +1605,7 @@ msgstr "Sub-obyektning joriy holati."
 
 #: .\apps\projects\models.py:14
 msgid "STIR must contain digits only."
-msgstr "STIR faqat raqamlardan iborat bo'lishi kerak."
+msgstr "STIR faqat raqamlardan iborat bölişi kerak."
 
 #: .\apps\projects\models.py:19
 msgid "Concept"
@@ -1617,7 +1617,7 @@ msgstr "Eskiz loyihasi"
 
 #: .\apps\projects\models.py:21
 msgid "Working documentation"
-msgstr "Ishchi hujjatlar"
+msgstr "Işçi hujjatlar"
 
 #: .\apps\projects\models.py:22
 msgid "Expertise"
@@ -1625,15 +1625,15 @@ msgstr "Ekspertiza"
 
 #: .\apps\projects\models.py:23
 msgid "Construction"
-msgstr "Qurilish"
+msgstr "Quriliş"
 
 #: .\apps\projects\models.py:27
 msgid "On hold"
-msgstr "To'xtatib turilgan"
+msgstr "Töxtatib turilgan"
 
 #: .\apps\projects\models.py:32
 msgid "New construction"
-msgstr "Yangi qurilish"
+msgstr "Yangi quriliş"
 
 #: .\apps\projects\models.py:33
 msgid "Reconstruction"
@@ -1641,15 +1641,15 @@ msgstr "Rekonstruksiya"
 
 #: .\apps\projects\models.py:34
 msgid "Capital repair"
-msgstr "Kapital ta'mirlash"
+msgstr "Kapital ta'mirlaş"
 
 #: .\apps\projects\models.py:35
 msgid "Expansion"
-msgstr "Kengaytirish"
+msgstr "Kengaytiriş"
 
 #: .\apps\projects\models.py:38
 msgid "Client's own funds"
-msgstr "Mijozning o'z mablag'lari"
+msgstr "Mijozning öz mablağlari"
 
 #: .\apps\projects\models.py:39
 msgid "State budget"
@@ -1657,7 +1657,7 @@ msgstr "Davlat byudjeti"
 
 #: .\apps\projects\models.py:40
 msgid "Loan funds"
-msgstr "Kredit mablag'lari"
+msgstr "Kredit mablağlari"
 
 #: .\apps\projects\models.py:41
 msgid "Investment"
@@ -1665,11 +1665,11 @@ msgstr "Investitsiya"
 
 #: .\apps\projects\models.py:45
 msgid "Legal entity"
-msgstr "Yuridik shaxs"
+msgstr "Yuridik şaxs"
 
 #: .\apps\projects\models.py:46
 msgid "Individual"
-msgstr "Jismoniy shaxs"
+msgstr "Jismoniy şaxs"
 
 #: .\apps\projects\models.py:53
 msgid "Project name"
@@ -1681,11 +1681,11 @@ msgstr "Loyiha rasmi"
 
 #: .\apps\projects\models.py:58
 msgid "Cover photo or render shown on the project card."
-msgstr "Loyiha kartochkasida ko'rinadigan muqova rasmi yoki render."
+msgstr "Loyiha kartoçkasida körinadigan muqova rasmi yoki render."
 
 #: .\apps\projects\models.py:60
 msgid "Customer"
-msgstr "Buyurtmachi"
+msgstr "Buyurtmaçi"
 
 #: .\apps\projects\models.py:61
 msgid "Client contact"
@@ -1730,7 +1730,7 @@ msgstr "Tuman"
 #: .\apps\projects\models.py:81
 #: .\templates\projects\project_wizard_confirm.html:16
 msgid "Construction type"
-msgstr "Qurilish turi"
+msgstr "Quriliş turi"
 
 #: .\apps\projects\models.py:83
 msgid "Sector"
@@ -1742,11 +1742,11 @@ msgstr "Obyekt turi"
 
 #: .\apps\projects\models.py:86
 msgid "Funding source"
-msgstr "Moliyalashtirish manbai"
+msgstr "Moliyalaştiriş manbai"
 
 #: .\apps\projects\models.py:88
 msgid "Construction area"
-msgstr "Qurilish maydoni"
+msgstr "Quriliş maydoni"
 
 #: .\apps\projects\models.py:89
 msgid "Land area"
@@ -1754,26 +1754,26 @@ msgstr "Yer maydoni"
 
 #: .\apps\projects\models.py:90
 msgid "Construction volume"
-msgstr "Qurilish hajmi"
+msgstr "Quriliş hajmi"
 
 #: .\apps\projects\models.py:91
 #: .\templates\documents\approval_stage_review.html:8
 #: .\templates\projects\project_list.html:173
 msgid "Stage"
-msgstr "Bosqich"
+msgstr "Bosqiç"
 
 #: .\apps\projects\models.py:93 .\apps\projects\models.py:160
 #: .\templates\projects\project_detail.html:41
 msgid "Start date"
-msgstr "Boshlanish sanasi"
+msgstr "Boşlaniş sanasi"
 
 #: .\apps\projects\models.py:96
 msgid "Paid amount"
-msgstr "To'langan summa"
+msgstr "Tölangan summa"
 
 #: .\apps\projects\models.py:127
 msgid "Not started"
-msgstr "Boshlanmagan"
+msgstr "Boşlanmagan"
 
 #: .\apps\projects\models.py:128 .\apps\requests_app\models.py:17
 #: .\apps\tasks\models.py:37 .\apps\tasks\views.py:93
@@ -1785,7 +1785,7 @@ msgstr "Jarayonda"
 #: .\templates\documents\approvals_list.html:36
 #: .\templates\tasks\task_detail.html:39
 msgid "Review"
-msgstr "Ko'rib chiqish"
+msgstr "Körib çiqiş"
 
 #: .\apps\projects\models.py:134 .\apps\requests_app\models.py:23
 #: .\apps\tasks\models.py:44
@@ -1795,7 +1795,7 @@ msgstr "Past"
 #: .\apps\projects\models.py:135 .\apps\requests_app\models.py:24
 #: .\apps\tasks\models.py:45
 msgid "Medium"
-msgstr "O'rta"
+msgstr "Örta"
 
 #: .\apps\projects\models.py:136 .\apps\requests_app\models.py:25
 #: .\apps\tasks\models.py:46
@@ -1827,19 +1827,19 @@ msgstr "Muhimlik"
 #: .\templates\requests_app\request_detail.html:47
 #: .\templates\tasks\task_board.html:55 .\templates\tasks\task_detail.html:111
 msgid "Assignee"
-msgstr "Ijrochi"
+msgstr "Ijroçi"
 
 #: .\apps\projects\models.py:200
 msgid "Weight, %"
-msgstr "Og'irlik, %"
+msgstr "Oğirlik, %"
 
 #: .\apps\projects\models.py:202
 msgid ""
 "This discipline's share of the sub-object's progress. All disciplines of a "
 "sub-object must sum to 100%."
 msgstr ""
-"Ushbu fanning quyi obyekt progressidagi ulushi. Quyi obyektning barcha "
-"fanlari og'irliklari yig'indisi 100% bo'lishi kerak."
+"Uşbu fanning quyi obyekt progressidagi uluşi. Quyi obyektning barça "
+"fanlari oğirliklari yiğindisi 100% bölişi kerak."
 
 #: .\apps\projects\models.py:207
 msgid "Progress, %"
@@ -1858,7 +1858,7 @@ msgstr "Soha"
 #: .\apps\projects\models.py:253 .\templates\documents\document_detail.html:60
 #: .\templates\projects\project_history.html:9
 msgid "User"
-msgstr "Foydalanuvchi"
+msgstr "Foydalanuvçi"
 
 #: .\apps\projects\models.py:255
 msgid "Role in project"
@@ -1866,15 +1866,15 @@ msgstr "Loyihadagi rol"
 
 #: .\apps\projects\models.py:256
 msgid "Can edit"
-msgstr "Tahrirlash mumkin"
+msgstr "Tahrirlaş mumkin"
 
 #: .\apps\projects\models.py:257
 msgid "Expires at"
-msgstr "Tugash sanasi"
+msgstr "Tugaş sanasi"
 
 #: .\apps\projects\services.py:42
 msgid "Develop the project"
-msgstr "Loyihani ishlab chiqish"
+msgstr "Loyihani işlab çiqiş"
 
 #: .\apps\projects\services.py:53 .\apps\tasks\views.py:162
 msgid "New task assigned"
@@ -1888,11 +1888,11 @@ msgstr "Siz \"%(title)s\"ga tayinlandingiz."
 
 #: .\apps\projects\uz_regions.py:10
 msgid "Tashkent city"
-msgstr "Toshkent shahri"
+msgstr "Toşkent şahri"
 
 #: .\apps\projects\uz_regions.py:11
 msgid "Tashkent region"
-msgstr "Toshkent viloyati"
+msgstr "Toşkent viloyati"
 
 #: .\apps\projects\uz_regions.py:12
 msgid "Andijan region"
@@ -1900,7 +1900,7 @@ msgstr "Andijon viloyati"
 
 #: .\apps\projects\uz_regions.py:13
 msgid "Fergana region"
-msgstr "Farg'ona viloyati"
+msgstr "Farğona viloyati"
 
 #: .\apps\projects\uz_regions.py:14
 msgid "Namangan region"
@@ -1928,7 +1928,7 @@ msgstr "Navoiy viloyati"
 
 #: .\apps\projects\uz_regions.py:20
 msgid "Kashkadarya region"
-msgstr "Qashqadaryo viloyati"
+msgstr "Qaşqadaryo viloyati"
 
 #: .\apps\projects\uz_regions.py:21
 msgid "Surkhandarya region"
@@ -1940,7 +1940,7 @@ msgstr "Xorazm viloyati"
 
 #: .\apps\projects\uz_regions.py:23
 msgid "Republic of Karakalpakstan"
-msgstr "Qoraqalpog'iston Respublikasi"
+msgstr "Qoraqalpoğiston Respublikasi"
 
 #: .\apps\projects\views.py:34
 msgid "90_Проектная документация"
@@ -1948,11 +1948,11 @@ msgstr "90_Loyiha hujjatlari"
 
 #: .\apps\projects\views.py:39
 msgid "05_Планшет"
-msgstr "05_Planshet"
+msgstr "05_Planşet"
 
 #: .\apps\projects\views.py:40
 msgid "10_ТЭ"
-msgstr "10_Texnik-iqtisodiy asoslash"
+msgstr "10_Texnik-iqtisodiy asoslaş"
 
 #: .\apps\projects\views.py:41
 msgid "20_Геология"
@@ -1968,11 +1968,11 @@ msgstr "40_Kadastr"
 
 #: .\apps\projects\views.py:44
 msgid "50_АПЗ"
-msgstr "50_Arxitektura-rejalashtirish topshirig'i"
+msgstr "50_Arxitektura-rejalaştiriş topşiriği"
 
 #: .\apps\projects\views.py:45
 msgid "60_ТУ"
-msgstr "60_Texnik shartlar"
+msgstr "60_Texnik şartlar"
 
 #: .\apps\projects\views.py:46
 msgid "70_КД оборудования"
@@ -1984,19 +1984,19 @@ msgstr "80_Foto va video"
 
 #: .\apps\projects\views.py:82
 msgid "Weight must be a whole number."
-msgstr "Og'irlik butun son bo'lishi kerak."
+msgstr "Oğirlik butun son bölişi kerak."
 
 #: .\apps\projects\views.py:84
 msgid "Weight must be between 0 and 100."
-msgstr "Og'irlik 0 dan 100 gacha bo'lishi kerak."
+msgstr "Oğirlik 0 dan 100 gaça bölişi kerak."
 
 #: .\apps\projects\views.py:92
 msgid "Progress must be a whole number."
-msgstr "Progress butun son bo'lishi kerak."
+msgstr "Progress butun son bölişi kerak."
 
 #: .\apps\projects\views.py:94
 msgid "Progress must be between 0 and 100."
-msgstr "Progress 0 dan 100 gacha bo'lishi kerak."
+msgstr "Progress 0 dan 100 gaça bölişi kerak."
 
 #: .\apps\projects\views.py:163
 msgid "Total projects"
@@ -2010,11 +2010,11 @@ msgstr "30 kunda %(n)s ta yangi"
 #: .\apps\projects\views.py:166 .\apps\projects\views.py:168
 #, python-format
 msgid "%(n)s%% of all"
-msgstr "Barchasining %(n)s%%"
+msgstr "Barçasining %(n)s%%"
 
 #: .\apps\projects\views.py:169
 msgid "Deadline passed"
-msgstr "Muddati o'tgan"
+msgstr "Muddati ötgan"
 
 #: .\apps\projects\views.py:170
 #, python-format
@@ -2031,19 +2031,19 @@ msgstr "Loyiha yangilandi."
 
 #: .\apps\projects\views.py:344
 msgid "Project deleted."
-msgstr "Loyiha o'chirildi."
+msgstr "Loyiha öçirildi."
 
 #: .\apps\projects\views.py:375
 msgid "This user is already a member."
-msgstr "Bu foydalanuvchi allaqachon a'zo."
+msgstr "Bu foydalanuvçi allaqaçon a'zo."
 
 #: .\apps\projects\views.py:400
 msgid "Sub-object added."
-msgstr "Obyekt qo'shildi."
+msgstr "Obyekt qöşildi."
 
 #: .\apps\projects\views.py:415
 msgid "Section added."
-msgstr "Bo'lim qo'shildi."
+msgstr "Bölim qöşildi."
 
 #: .\apps\projects\views.py:426
 msgid "Project structure saved."
@@ -2051,25 +2051,25 @@ msgstr "Loyiha tuzilmasi saqlandi."
 
 #: .\apps\projects\views.py:466
 msgid "Assigned to a project section"
-msgstr "Loyiha bo'limiga tayinlandingiz"
+msgstr "Loyiha bölimiga tayinlandingiz"
 
 #: .\apps\projects\views.py:467
 #, python-format
 msgid "You were assigned to %(discipline)s on %(sub_object)s."
 msgstr ""
-"Siz %(sub_object)s obyektidagi %(discipline)s bo'limiga tayinlandingiz."
+"Siz %(sub_object)s obyektidagi %(discipline)s bölimiga tayinlandingiz."
 
 #: .\apps\projects\views.py:472
 msgid "Disciplines saved."
-msgstr "Yo'nalishlar saqlandi."
+msgstr "Yönalişlar saqlandi."
 
 #: .\apps\projects\views.py:511 .\apps\projects\views.py:526
 msgid "Name is required."
-msgstr "Nom kiritilishi shart."
+msgstr "Nom kiritilişi şart."
 
 #: .\apps\projects\views.py:552
 msgid "Choose a file to upload."
-msgstr "Yuklash uchun fayl tanlang."
+msgstr "Yuklaş uçun fayl tanlang."
 
 #: .\apps\projects\views.py:561
 #, python-format
@@ -2079,23 +2079,23 @@ msgstr "Import qilindi: %(objects)d ta obyekt, %(pods)d ta pastki obyekt."
 #: .\apps\projects\views.py:587
 #, python-format
 msgid "Section saved. Task \"%(title)s\" was created for %(user)s."
-msgstr "Bo'lim saqlandi. %(user)s uchun «%(title)s» vazifasi yaratildi."
+msgstr "Bölim saqlandi. %(user)s uçun «%(title)s» vazifasi yaratildi."
 
 #: .\apps\projects\views.py:591
 msgid "Section saved."
-msgstr "Bo'lim saqlandi."
+msgstr "Bölim saqlandi."
 
 #: .\apps\projects\views.py:607
 msgid "Select at least one discipline."
-msgstr "Kamida bitta yo'nalishni tanlang."
+msgstr "Kamida bitta yönalişni tanlang."
 
 #: .\apps\projects\views.py:611
 msgid "Disciplines added."
-msgstr "Yo'nalishlar qo'shildi."
+msgstr "Yönalişlar qöşildi."
 
 #: .\apps\projects\views.py:624
 msgid "Discipline removed."
-msgstr "Yo'nalish olib tashlandi."
+msgstr "Yönaliş olib taşlandi."
 
 #: .\apps\projects\views.py:642
 msgid "Weights and progress saved."
@@ -2107,7 +2107,7 @@ msgstr "Mijoz ma'lumotlari yangilandi."
 
 #: .\apps\projects\views.py:687
 msgid "There are no source files to download yet."
-msgstr "Hozircha yuklab olish uchun manba fayllar yo'q."
+msgstr "Hozirça yuklab oliş uçun manba fayllar yöq."
 
 #: .\apps\projects\views.py:720
 msgid "Unknown document type."
@@ -2124,13 +2124,13 @@ msgstr "Loyiha saqlandi."
 #: .\apps\requests_app\forms.py:15
 msgid "A short, clear title for the request. E.g. \"Change facade color\"."
 msgstr ""
-"So'rovning qisqa va aniq nomi. Masalan: \"Fasad rangini o'zgartirish\"."
+"Sörovning qisqa va aniq nomi. Masalan: \"Fasad rangini özgartiriş\"."
 
 #: .\apps\requests_app\forms.py:16
 msgid ""
 "Details about the request: what is needed, why, and what result is expected."
 msgstr ""
-"So'rov haqida batafsil ma'lumot: nima kerak, nima uchun kerak, qanday natija "
+"Sörov haqida batafsil ma'lumot: nima kerak, nima uçun kerak, qanday natija "
 "kutilyapti."
 
 #: .\apps\requests_app\forms.py:17
@@ -2138,8 +2138,8 @@ msgid ""
 "The request type — Change: modify something existing; Clarification: ask a "
 "question; Improvement: suggest an enhancement; Issue: report a bug or defect."
 msgstr ""
-"So'rov turi — Change: mavjud narsani o'zgartirish; Clarification: savol/"
-"aniqlik so'rash; Improvement: yaxshilash taklifi; Issue: xato yoki nosozlik "
+"Sörov turi — Çange: mavjud narsani özgartiriş; Clarification: savol/"
+"aniqlik söraş; Improvement: yaxşilaş taklifi; Issue: xato yoki nosozlik "
 "haqida xabar."
 
 #: .\apps\requests_app\forms.py:19
@@ -2147,7 +2147,7 @@ msgid ""
 "Which project the request belongs to. Members of the selected project can "
 "see this request."
 msgstr ""
-"So'rov qaysi loyihaga tegishli. Tanlangan loyiha a'zolari bu so'rovni ko'ra "
+"Sörov qaysi loyihaga tegişli. Tanlangan loyiha a'zolari bu sörovni köra "
 "oladi."
 
 #: .\apps\requests_app\forms.py:20
@@ -2155,34 +2155,34 @@ msgid ""
 "The employee responsible for handling the request. If set, they get an "
 "automatic notification."
 msgstr ""
-"So'rovni bajarishga mas'ul xodim. Tanlansa, unga avtomatik bildirishnoma "
+"Sörovni bajarişga mas'ul xodim. Tanlansa, unga avtomatik bildirişnoma "
 "yuboriladi."
 
 #: .\apps\requests_app\forms.py:21
 msgid "The request's current status: Open → In progress → Resolved → Closed."
 msgstr ""
-"So'rovning joriy holati: Open (ochiq) → In progress (jarayonda) → Resolved "
+"Sörovning joriy holati: Open (oçiq) → In progress (jarayonda) → Resolved "
 "(hal qilindi) → Closed (yopilgan)."
 
 #: .\apps\requests_app\forms.py:22
 msgid "The request's priority level: Low, Medium, or High."
-msgstr "So'rovning muhimlik darajasi: Low, Medium yoki High."
+msgstr "Sörovning muhimlik darajasi: Low, Medium yoki High."
 
 #: .\apps\requests_app\forms.py:31
 msgid "Write your comment or reply about the request here."
-msgstr "So'rov bo'yicha izoh yoki javobingizni shu yerga yozing."
+msgstr "Sörov böyiça izoh yoki javobingizni şu yerga yozing."
 
 #: .\apps\requests_app\models.py:9
 msgid "Change"
-msgstr "O'zgarish"
+msgstr "Özgariş"
 
 #: .\apps\requests_app\models.py:10
 msgid "Clarification"
-msgstr "Aniqlashtirish"
+msgstr "Aniqlaştiriş"
 
 #: .\apps\requests_app\models.py:11
 msgid "Improvement"
-msgstr "Yaxshilash"
+msgstr "Yaxşilaş"
 
 #: .\apps\requests_app\models.py:12
 msgid "Issue"
@@ -2192,7 +2192,7 @@ msgstr "Muammo"
 #: .\templates\notifications\notification_list.html:23
 #: .\templates\projects\project_list.html:217
 msgid "Open"
-msgstr "Ochish"
+msgstr "Oçiş"
 
 #: .\apps\requests_app\models.py:18
 msgid "Resolved"
@@ -2204,11 +2204,11 @@ msgstr "Yopilgan"
 
 #: .\apps\requests_app\views.py:46
 msgid "New request assigned"
-msgstr "Yangi so'rov tayinlandi"
+msgstr "Yangi sörov tayinlandi"
 
 #: .\apps\requests_app\views.py:50
 msgid "Request created."
-msgstr "So'rov yaratildi."
+msgstr "Sörov yaratildi."
 
 #: .\apps\requests_app\views.py:71 .\apps\tasks\views.py:193
 #, python-format
@@ -2217,11 +2217,11 @@ msgstr "%(user)s \"%(title)s\"ga izoh qoldirdi."
 
 #: .\apps\requests_app\views.py:87
 msgid "Request updated."
-msgstr "So'rov yangilandi."
+msgstr "Sörov yangilandi."
 
 #: .\apps\requests_app\views.py:99
 msgid "Request deleted."
-msgstr "So'rov o'chirildi."
+msgstr "Sörov öçirildi."
 
 #: .\apps\tasks\forms.py:19
 msgid "A short, clear title for the task."
@@ -2230,23 +2230,23 @@ msgstr "Vazifaning qisqa va aniq nomi."
 #: .\apps\tasks\forms.py:20
 msgid "Details about the task: what needs to be done, what result is expected."
 msgstr ""
-"Vazifa haqida batafsil ma'lumot: nima qilish kerak, qanday natija kutilyapti."
+"Vazifa haqida batafsil ma'lumot: nima qiliş kerak, qanday natija kutilyapti."
 
 #: .\apps\tasks\forms.py:21
 msgid "Which project the task belongs to."
-msgstr "Vazifa qaysi loyihaga tegishli ekanligi."
+msgstr "Vazifa qaysi loyihaga tegişli ekanligi."
 
 #: .\apps\tasks\forms.py:23
 msgid ""
 "The employee responsible for completing the task. If set, they get a "
 "notification."
 msgstr ""
-"Vazifani bajarishga mas'ul xodim. Tanlansa, unga bildirishnoma yuboriladi."
+"Vazifani bajarişga mas'ul xodim. Tanlansa, unga bildirişnoma yuboriladi."
 
 #: .\apps\tasks\forms.py:24
 msgid "The task's current status (to do, in progress, done, etc.)."
 msgstr ""
-"Vazifaning joriy holati (bajarilishi kerak, jarayonda, bajarildi va h.k.)."
+"Vazifaning joriy holati (bajarilişi kerak, jarayonda, bajarildi va h.k.)."
 
 #: .\apps\tasks\forms.py:25
 msgid "The task's priority level."
@@ -2254,23 +2254,23 @@ msgstr "Vazifaning muhimlik darajasi."
 
 #: .\apps\tasks\forms.py:26
 msgid "The deadline set for completing the task."
-msgstr "Vazifani bajarish uchun belgilangan muddat."
+msgstr "Vazifani bajariş uçun belgilangan muddat."
 
 #: .\apps\tasks\forms.py:47
 msgid "This section doesn't belong to the selected project."
-msgstr "Bu bo'lim tanlangan loyihaga tegishli emas."
+msgstr "Bu bölim tanlangan loyihaga tegişli emas."
 
 #: .\apps\tasks\forms.py:49
 msgid "The assignee doesn't have this section's discipline."
-msgstr "Ijrochida bu bo'lim yo'nalishi biriktirilmagan."
+msgstr "Ijroçida bu bölim yönalişi biriktirilmagan."
 
 #: .\apps\tasks\forms.py:58
 msgid "Write your comment or question about the task here."
-msgstr "Vazifa bo'yicha izoh yoki savolingizni shu yerga yozing."
+msgstr "Vazifa böyiça izoh yoki savolingizni şu yerga yozing."
 
 #: .\apps\tasks\forms.py:65
 msgid "Upload a file related to the task (maximum size — 50MB)."
-msgstr "Vazifaga tegishli faylni yuklash (maksimal hajm — 50MB)."
+msgstr "Vazifaga tegişli faylni yuklaş (maksimal hajm — 50MB)."
 
 #: .\apps\tasks\models.py:36 .\templates\core\dashboard.html:167
 msgid "New"
@@ -2278,12 +2278,12 @@ msgstr "Yangi"
 
 #: .\apps\tasks\models.py:65
 msgid "Who checks this task once it is sent for review."
-msgstr "Vazifa tekshiruvga yuborilgach, uni kim tekshiradi."
+msgstr "Vazifa tekşiruvga yuborilgaç, uni kim tekşiradi."
 
 #: .\apps\tasks\views.py:97 .\templates\core\dashboard.html:124
 #: .\templates\projects\project_list.html:139
 msgid "Overdue"
-msgstr "Muddati o'tgan"
+msgstr "Muddati ötgan"
 
 #: .\apps\tasks\views.py:166
 msgid "Task created."
@@ -2295,7 +2295,7 @@ msgstr "Sizga vazifa tayinlandi"
 
 #: .\apps\tasks\views.py:248 .\apps\tasks\views.py:336
 msgid "Task status changed"
-msgstr "Vazifa holati o'zgartirildi"
+msgstr "Vazifa holati özgartirildi"
 
 #: .\apps\tasks\views.py:249 .\apps\tasks\views.py:337
 #, python-format
@@ -2308,7 +2308,7 @@ msgstr "Vazifa yangilandi."
 
 #: .\apps\tasks\views.py:269
 msgid "Task deleted."
-msgstr "Vazifa o'chirildi."
+msgstr "Vazifa öçirildi."
 
 #: .\apps\tasks\views.py:283 .\apps\tasks\views.py:284
 msgid "Unknown status."
@@ -2316,33 +2316,33 @@ msgstr "Noma'lum holat."
 
 #: .\apps\tasks\views.py:288
 msgid "You don't have permission to move this task to that status."
-msgstr "Vazifani bu holatga o'tkazishga ruxsatingiz yo'q."
+msgstr "Vazifani bu holatga ötkazişga ruxsatingiz yöq."
 
 #: .\apps\tasks\views.py:296
 msgid "A comment is required when sending a task back for revision."
-msgstr "Vazifani qayta ishlashga qaytarishda izoh yozish shart."
+msgstr "Vazifani qayta işlaşga qaytarişda izoh yoziş şart."
 
 #: .\apps\tasks\views.py:309
 msgid "Pick who should check this task."
-msgstr "Bu vazifani kim tekshirishini tanlang."
+msgstr "Bu vazifani kim tekşirişini tanlang."
 
 #: .\apps\tasks\views.py:323
 msgid "Task sent to you for review"
-msgstr "Sizga tekshirish uchun vazifa yuborildi"
+msgstr "Sizga tekşiriş uçun vazifa yuborildi"
 
 #: .\apps\tasks\views.py:324
 #, python-format
 msgid "\"%(title)s\" is waiting for your review."
-msgstr "«%(title)s» sizning tekshiruvingizni kutmoqda."
+msgstr "«%(title)s» sizning tekşiruvingizni kutmoqda."
 
 #: .\apps\tasks\views.py:329
 #, python-format
 msgid "Sent for review to %(user)s."
-msgstr "Tekshiruvga yuborildi: %(user)s."
+msgstr "Tekşiruvga yuborildi: %(user)s."
 
 #: .\apps\tasks\views.py:359
 msgid "This project has no GIP assigned to sign work off."
-msgstr "Bu loyihada kelishuv uchun GIP tayinlanmagan."
+msgstr "Bu loyihada kelişuv uçun GIP tayinlanmagan."
 
 #: .\apps\tasks\views.py:364
 #, python-format
@@ -2350,8 +2350,8 @@ msgid ""
 "Sent to %(user)s for approval. The task will be approved once they sign it "
 "off."
 msgstr ""
-"Kelishuvga yuborildi: %(user)s. U kelishgach, vazifa tasdiqlangan holatga "
-"o'tadi."
+"Kelişuvga yuborildi: %(user)s. U kelişgaç, vazifa tasdiqlangan holatga "
+"ötadi."
 
 #: .\apps\telegram_bot\views.py:45
 msgid "Telegram account unlinked."
@@ -2360,7 +2360,7 @@ msgstr "Telegram hisobi uzildi."
 #: .\templates\accounts\2fa_challenge.html:3
 #: .\templates\accounts\2fa_challenge.html:7
 msgid "Two-factor verification"
-msgstr "Ikki bosqichli tekshiruv"
+msgstr "Ikki bosqiçli tekşiruv"
 
 #: .\templates\accounts\2fa_challenge.html:8
 msgid "Enter the 6-digit code from your authenticator app."
@@ -2368,53 +2368,53 @@ msgstr "Autentifikator ilovasidan 6 xonali kodni kiriting."
 
 #: .\templates\accounts\2fa_challenge.html:16
 msgid "Verify"
-msgstr "Tasdiqlash"
+msgstr "Tasdiqlaş"
 
 #: .\templates\accounts\2fa_disable.html:3
 #: .\templates\accounts\2fa_disable.html:4
 msgid "Disable two-factor authentication"
-msgstr "Ikki bosqichli autentifikatsiyani o'chirish"
+msgstr "Ikki bosqiçli autentifikatsiyani öçiriş"
 
 #: .\templates\accounts\2fa_disable.html:7
 msgid "Enter your current 6-digit code to confirm."
-msgstr "Tasdiqlash uchun joriy 6 xonali kodni kiriting."
+msgstr "Tasdiqlaş uçun joriy 6 xonali kodni kiriting."
 
 #: .\templates\accounts\2fa_disable.html:15
 #: .\templates\accounts\profile.html:47
 msgid "Disable"
-msgstr "O'chirib qo'yish"
+msgstr "Öçirib qöyiş"
 
 #: .\templates\accounts\2fa_setup.html:3 .\templates\accounts\2fa_setup.html:4
 msgid "Enable two-factor authentication"
-msgstr "Ikki bosqichli autentifikatsiyani yoqish"
+msgstr "Ikki bosqiçli autentifikatsiyani yoqiş"
 
 #: .\templates\accounts\2fa_setup.html:5
 msgid ""
 "Scan the QR code with your authenticator app, then enter the code it shows."
 msgstr ""
-"Autentifikator ilovangiz bilan QR kodni skanerlang, so'ng ko'rsatilgan kodni "
+"Autentifikator ilovangiz bilan QR kodni skanerlang, söng körsatilgan kodni "
 "kiriting."
 
 #: .\templates\accounts\2fa_setup.html:17
 msgid "Verify & enable"
-msgstr "Tasdiqlash va yoqish"
+msgstr "Tasdiqlaş va yoqiş"
 
 #: .\templates\accounts\change_password.html:3
 #: .\templates\accounts\change_password.html:4
 #: .\templates\accounts\change_password.html:16
 #: .\templates\accounts\profile.html:54
 msgid "Change password"
-msgstr "Parolni o'zgartirish"
+msgstr "Parolni özgartiriş"
 
 #: .\templates\accounts\login.html:3 .\templates\accounts\login.html:25
 #: .\templates\accounts\register.html:27
 msgid "Log in"
-msgstr "Kirish"
+msgstr "Kiriş"
 
 #: .\templates\accounts\login.html:11 .\templates\accounts\register.html:11
 #: .\templates\partials\sidebar.html:7
 msgid "Construction Automation Platform"
-msgstr "Qurilishni avtomatlashtirish platformasi"
+msgstr "Qurilişni avtomatlaştiriş platformasi"
 
 #: .\templates\accounts\login.html:12
 msgid "Sign in to your account"
@@ -2422,18 +2422,18 @@ msgstr "Hisobingizga kiring"
 
 #: .\templates\accounts\login.html:28
 msgid "No account?"
-msgstr "Hisobingiz yo'qmi?"
+msgstr "Hisobingiz yöqmi?"
 
 #: .\templates\accounts\login.html:28 .\templates\accounts\register.html:3
 #: .\templates\accounts\register.html:24
 msgid "Register"
-msgstr "Ro'yxatdan o'tish"
+msgstr "Röyxatdan ötiş"
 
 #: .\templates\accounts\login_journal.html:3
 #: .\templates\accounts\login_journal.html:4
 #: .\templates\accounts\profile.html:57
 msgid "Login history"
-msgstr "Kirish tarixi"
+msgstr "Kiriş tarixi"
 
 #: .\templates\accounts\login_journal.html:12
 msgid "IP address"
@@ -2445,7 +2445,7 @@ msgstr "Brauzer ma'lumoti"
 
 #: .\templates\accounts\login_journal.html:25
 msgid "No entries yet."
-msgstr "Hali yozuvlar yo'q."
+msgstr "Hali yozuvlar yöq."
 
 #: .\templates\accounts\profile.html:3 .\templates\accounts\profile.html:4
 msgid "Settings"
@@ -2456,12 +2456,12 @@ msgid ""
 "Manage your profile, security settings (password, 2FA), and notification "
 "channels."
 msgstr ""
-"Profilingizni, xavfsizlik sozlamalarini (parol, 2FA) va bildirishnoma "
-"kanallarini boshqarish."
+"Profilingizni, xavfsizlik sozlamalarini (parol, 2FA) va bildirişnoma "
+"kanallarini boşqariş."
 
 #: .\templates\accounts\profile.html:6
 msgid "Manage your profile, security and notifications"
-msgstr "Profil, xavfsizlik va bildirishnomalarni boshqarish"
+msgstr "Profil, xavfsizlik va bildirişnomalarni boşqariş"
 
 #: .\templates\accounts\profile.html:32 .\templates\accounts\profile.html:117
 #: .\templates\accounts\user_form.html:19
@@ -2470,7 +2470,7 @@ msgstr "Profil, xavfsizlik va bildirishnomalarni boshqarish"
 #: .\templates\requests_app\request_form.html:16
 #: .\templates\tasks\task_form.html:32
 msgid "Save"
-msgstr "Saqlash"
+msgstr "Saqlaş"
 
 #: .\templates\accounts\profile.html:38
 msgid "Security"
@@ -2478,7 +2478,7 @@ msgstr "Xavfsizlik"
 
 #: .\templates\accounts\profile.html:41
 msgid "Two-factor authentication"
-msgstr "Ikki bosqichli autentifikatsiya"
+msgstr "Ikki bosqiçli autentifikatsiya"
 
 #: .\templates\accounts\profile.html:43
 msgid "Enabled"
@@ -2486,16 +2486,16 @@ msgstr "Yoqilgan"
 
 #: .\templates\accounts\profile.html:43
 msgid "Disabled"
-msgstr "O'chirilgan"
+msgstr "Öçirilgan"
 
 #: .\templates\accounts\profile.html:49
 msgid "Enable"
-msgstr "Yoqish"
+msgstr "Yoqiş"
 
 #: .\templates\accounts\profile.html:58 .\templates\accounts\profile.html:63
 #: .\templates\projects\project_list.html:101
 msgid "View"
-msgstr "Ko'rish"
+msgstr "Köriş"
 
 #: .\templates\accounts\profile.html:62 .\templates\core\backup_list.html:3
 #: .\templates\core\backup_list.html:4
@@ -2516,18 +2516,18 @@ msgstr "Ulanmagan"
 
 #: .\templates\accounts\profile.html:80
 msgid "Disconnect"
-msgstr "Uzish"
+msgstr "Uziş"
 
 #: .\templates\accounts\profile.html:85
 msgid "Connect"
-msgstr "Ulash"
+msgstr "Ulaş"
 
 #: .\templates\accounts\profile.html:92
 #: .\templates\notifications\notification_list.html:3
 #: .\templates\notifications\notification_list.html:4
 #: .\templates\partials\header.html:17
 msgid "Notifications"
-msgstr "Bildirishnomalar"
+msgstr "Bildirişnomalar"
 
 #: .\templates\accounts\profile.html:98
 msgid "Site"
@@ -2535,7 +2535,7 @@ msgstr "Sayt"
 
 #: .\templates\accounts\register.html:12
 msgid "Create an account"
-msgstr "Hisob yaratish"
+msgstr "Hisob yaratiş"
 
 #: .\templates\accounts\register.html:27
 msgid "Already have an account?"
@@ -2543,18 +2543,18 @@ msgstr "Hisobingiz bormi?"
 
 #: .\templates\accounts\user_form.html:3 .\templates\accounts\user_form.html:4
 msgid "Add user"
-msgstr "Foydalanuvchi qo'shish"
+msgstr "Foydalanuvçi qöşiş"
 
 #: .\templates\accounts\user_form.html:3 .\templates\accounts\user_form.html:4
 msgid "Edit user"
-msgstr "Foydalanuvchini tahrirlash"
+msgstr "Foydalanuvçini tahrirlaş"
 
 #: .\templates\accounts\user_form.html:16
 msgid ""
 "A random temporary password will be generated and shown once after creation."
 msgstr ""
-"Yaratilgandan so'ng bir martalik vaqtinchalik parol yaratiladi va "
-"ko'rsatiladi."
+"Yaratilgandan söng bir martalik vaqtinçalik parol yaratiladi va "
+"körsatiladi."
 
 #: .\templates\accounts\user_form.html:20
 #: .\templates\document_templates\template_confirm_delete.html:11
@@ -2581,20 +2581,20 @@ msgstr ""
 #: .\templates\tasks\task_detail.html:150
 #: .\templates\tasks\task_detail.html:173 .\templates\tasks\task_form.html:33
 msgid "Cancel"
-msgstr "Bekor qilish"
+msgstr "Bekor qiliş"
 
 #: .\templates\accounts\user_list.html:3 .\templates\accounts\user_list.html:4
 #: .\templates\accounts\user_list.html:8 .\templates\partials\sidebar.html:71
 msgid "Users"
-msgstr "Foydalanuvchilar"
+msgstr "Foydalanuvçilar"
 
 #: .\templates\accounts\user_list.html:5
 msgid ""
 "Manage system users: add employees, change their roles, and activate or "
 "deactivate accounts."
 msgstr ""
-"Tizim foydalanuvchilarini boshqarish: xodim qo'shish, rollarini o'zgartirish "
-"va hisoblarini yoqish yoki o'chirish."
+"Tizim foydalanuvçilarini boşqariş: xodim qöşiş, rollarini özgartiriş "
+"va hisoblarini yoqiş yoki öçiriş."
 
 #: .\templates\accounts\user_list.html:17
 msgid "Designers"
@@ -2608,7 +2608,7 @@ msgstr "Qidiruv..."
 
 #: .\templates\accounts\user_list.html:24
 msgid "All roles"
-msgstr "Barcha rollar"
+msgstr "Barça rollar"
 
 #: .\templates\accounts\user_list.html:29
 #: .\templates\documents\document_list.html:29
@@ -2627,7 +2627,7 @@ msgstr "Filtr"
 #: .\templates\projects\project_detail.html:160
 #: .\templates\projects\project_wizard_disciplines.html:99
 msgid "Add"
-msgstr "Qo'shish"
+msgstr "Qöşiş"
 
 #: .\templates\accounts\user_list.html:41
 msgid "inactive"
@@ -2641,11 +2641,11 @@ msgstr "faol emas"
 #: .\templates\requests_app\request_detail.html:12
 #: .\templates\tasks\task_detail.html:12
 msgid "Edit"
-msgstr "Tahrirlash"
+msgstr "Tahrirlaş"
 
 #: .\templates\accounts\user_list.html:57
 msgid "No users found."
-msgstr "Foydalanuvchilar topilmadi."
+msgstr "Foydalanuvçilar topilmadi."
 
 #: .\templates\accounts\user_list.html:65
 msgid "New discipline"
@@ -2654,7 +2654,7 @@ msgstr "Yangi soha"
 #: .\templates\accounts\user_list.html:69
 #: .\templates\organization\department_list.html:21
 msgid "Create"
-msgstr "Yaratish"
+msgstr "Yaratiş"
 
 #: .\templates\accounts\user_list.html:77
 #: .\templates\organization\department_list.html:97
@@ -2663,7 +2663,7 @@ msgstr "Kod"
 
 #: .\templates\accounts\user_list.html:86
 msgid "Delete this discipline?"
-msgstr "Ushbu soha o'chirilsinmi?"
+msgstr "Uşbu soha öçirilsinmi?"
 
 #: .\templates\accounts\user_list.html:88 .\templates\core\backup_list.html:22
 #: .\templates\document_templates\template_confirm_delete.html:10
@@ -2690,11 +2690,11 @@ msgstr "Ushbu soha o'chirilsinmi?"
 #: .\templates\tasks\task_detail.html:13 .\templates\tasks\task_detail.html:62
 #: .\templates\tasks\task_detail.html:89
 msgid "Delete"
-msgstr "O'chirish"
+msgstr "Öçiriş"
 
 #: .\templates\accounts\user_list.html:94
 msgid "No disciplines yet."
-msgstr "Hali sohalar yo'q."
+msgstr "Hali sohalar yöq."
 
 #: .\templates\ai_agents\dashboard.html:3
 #: .\templates\ai_agents\dashboard.html:4
@@ -2706,8 +2706,8 @@ msgid ""
 "Configure AI agents, run them automatically on a schedule, and follow the "
 "audit log of their work."
 msgstr ""
-"AI agentlarni sozlash, jadval bo'yicha avtomatik ishga tushirish va bajargan "
-"ishlari jurnalini kuzatish."
+"AI agentlarni sozlaş, jadval böyiça avtomatik işga tuşiriş va bajargan "
+"işlari jurnalini kuzatiş."
 
 #: .\templates\ai_agents\dashboard.html:6
 msgid "Agents, schedules and audit log"
@@ -2722,7 +2722,7 @@ msgid ""
 "Analyzes overdue and upcoming tasks, prepares a daily report for management "
 "(site, email, Telegram)."
 msgstr ""
-"Kechikkan va muddati yaqin vazifalarni tahlil qilib, rahbariyat uchun kunlik "
+"Keçikkan va muddati yaqin vazifalarni tahlil qilib, rahbariyat uçun kunlik "
 "hisobot tayyorlaydi (sayt, email, Telegram)."
 
 #: .\templates\ai_agents\dashboard.html:21
@@ -2740,11 +2740,11 @@ msgstr "sozlanmagan"
 
 #: .\templates\ai_agents\dashboard.html:27
 msgid "Last run"
-msgstr "Oxirgi ishga tushish"
+msgstr "Oxirgi işga tuşiş"
 
 #: .\templates\ai_agents\dashboard.html:33
 msgid "Run now"
-msgstr "Hozir ishga tushirish"
+msgstr "Hozir işga tuşiriş"
 
 #: .\templates\ai_agents\dashboard.html:39
 msgid "Finance analysis agent"
@@ -2752,15 +2752,15 @@ msgstr "Moliya tahlili agenti"
 
 #: .\templates\ai_agents\dashboard.html:41
 msgid "In development"
-msgstr "Ishlab chiqilmoqda"
+msgstr "Işlab çiqilmoqda"
 
 #: .\templates\ai_agents\dashboard.html:45
 msgid ""
 "Will monitor payments, debts and contracts, and forecast expenses. Coming in "
 "the next phase."
 msgstr ""
-"To'lovlar, qarzlar va shartnomalarni nazorat qiladi, xarajatlarni prognoz "
-"qiladi. Keyingi bosqichda qo'shiladi."
+"Tölovlar, qarzlar va şartnomalarni nazorat qiladi, xarajatlarni prognoz "
+"qiladi. Keyingi bosqiçda qöşiladi."
 
 #: .\templates\ai_agents\dashboard.html:52
 msgid "Latest report"
@@ -2784,11 +2784,11 @@ msgstr "Davomiyligi"
 
 #: .\templates\ai_agents\dashboard.html:85
 msgid "No AI calls yet."
-msgstr "Hozircha AI chaqiruvlari yo'q."
+msgstr "Hozirça AI çaqiruvlari yöq."
 
 #: .\templates\core\backup_list.html:8
 msgid "Create backup"
-msgstr "Zaxira nusxa yaratish"
+msgstr "Zaxira nusxa yaratiş"
 
 #: .\templates\core\backup_list.html:18
 #: .\templates\document_templates\template_generate.html:22
@@ -2796,37 +2796,37 @@ msgstr "Zaxira nusxa yaratish"
 #: .\templates\documents\document_detail.html:44
 #: .\templates\documents\document_list.html:63
 msgid "Download"
-msgstr "Yuklab olish"
+msgstr "Yuklab oliş"
 
 #: .\templates\core\backup_list.html:20
 msgid "Delete this backup?"
-msgstr "Ushbu zaxira nusxa o'chirilsinmi?"
+msgstr "Uşbu zaxira nusxa öçirilsinmi?"
 
 #: .\templates\core\backup_list.html:28
 msgid "No backups yet."
-msgstr "Hali zaxira nusxalar yo'q."
+msgstr "Hali zaxira nusxalar yöq."
 
 #: .\templates\core\dashboard.html:3 .\templates\core\dashboard.html:4
 #: .\templates\partials\sidebar.html:14
 msgid "Dashboard"
-msgstr "Boshqaruv paneli"
+msgstr "Boşqaruv paneli"
 
 #: .\templates\core\dashboard.html:5
 msgid ""
 "An overview of every project, task, and notification — the current state of "
 "the system at a glance."
 msgstr ""
-"Barcha loyihalar, vazifalar va bildirishnomalar bo'yicha umumiy ko'rinish — "
-"tizim holatini bir qarashda ko'rish."
+"Barça loyihalar, vazifalar va bildirişnomalar böyiça umumiy köriniş — "
+"tizim holatini bir qaraşda köriş."
 
 #: .\templates\core\dashboard.html:25
 #, python-format
 msgid "Welcome back, %(name)s"
-msgstr "Xush kelibsiz, %(name)s"
+msgstr "Xuş kelibsiz, %(name)s"
 
 #: .\templates\core\dashboard.html:27
 msgid "Here is what is happening in your projects today."
-msgstr "Bugun loyihalaringizda nima bo'layotgani."
+msgstr "Bugun loyihalaringizda nima bölayotgani."
 
 #: .\templates\core\dashboard.html:34 .\templates\partials\sidebar.html:44
 #: .\templates\reports\dashboard.html:3 .\templates\reports\dashboard.html:4
@@ -2836,12 +2836,12 @@ msgstr "Hisobotlar"
 #: .\templates\core\dashboard.html:40 .\templates\finance\finance_home.html:49
 #: .\templates\projects\project_list.html:27
 msgid "Export report"
-msgstr "Hisobotni eksport qilish"
+msgstr "Hisobotni eksport qiliş"
 
 #: .\templates\core\dashboard.html:95 .\templates\core\dashboard.html:183
 #: .\templates\core\dashboard.html:214 .\templates\partials\header.html:18
 msgid "View all"
-msgstr "Barchasini ko'rish"
+msgstr "Barçasini köriş"
 
 #: .\templates\core\dashboard.html:118
 #: .\templates\projects\project_detail.html:293
@@ -2860,15 +2860,15 @@ msgstr "Bajarilgani %(n)s%%"
 #: .\templates\core\dashboard.html:132
 #: .\templates\projects\project_list.html:161
 msgid "No progress data"
-msgstr "Progress ma'lumoti yo'q"
+msgstr "Progress ma'lumoti yöq"
 
 #: .\templates\core\dashboard.html:141
 msgid "No active projects."
-msgstr "Faol loyihalar yo'q."
+msgstr "Faol loyihalar yöq."
 
 #: .\templates\core\dashboard.html:142
 msgid "Projects you are a member of will show up here."
-msgstr "Siz a'zo bo'lgan loyihalar shu yerda ko'rinadi."
+msgstr "Siz a'zo bölgan loyihalar şu yerda körinadi."
 
 #: .\templates\core\dashboard.html:166
 msgid "AI: deadline control report"
@@ -2876,20 +2876,20 @@ msgstr "AI: muddat nazorati hisoboti"
 
 #: .\templates\core\dashboard.html:175
 msgid "Open the full report"
-msgstr "To'liq hisobotni ochish"
+msgstr "Töliq hisobotni oçiş"
 
 #: .\templates\core\dashboard.html:182
 msgid "Recent tasks"
-msgstr "So'nggi vazifalar"
+msgstr "Sönggi vazifalar"
 
 #: .\templates\core\dashboard.html:191
 msgid "overdue"
-msgstr "muddati o'tgan"
+msgstr "muddati ötgan"
 
 #: .\templates\core\dashboard.html:200
 #: .\templates\projects\project_detail.html:178
 msgid "No tasks yet."
-msgstr "Hali vazifalar yo'q."
+msgstr "Hali vazifalar yöq."
 
 #: .\templates\core\dashboard.html:213
 msgid "Team"
@@ -2897,19 +2897,19 @@ msgstr "Jamoa"
 
 #: .\templates\core\dashboard.html:237
 msgid "No team members yet."
-msgstr "Hali jamoa a'zolari yo'q."
+msgstr "Hali jamoa a'zolari yöq."
 
 #: .\templates\core\dashboard.html:238
 msgid "Colleagues on your projects will appear here."
-msgstr "Loyihalaringizdagi hamkasblar shu yerda ko'rinadi."
+msgstr "Loyihalaringizdagi hamkasblar şu yerda körinadi."
 
 #: .\templates\core\dashboard.html:247
 msgid "Recent activity"
-msgstr "So'nggi faollik"
+msgstr "Sönggi faollik"
 
 #: .\templates\core\dashboard.html:279
 msgid "No activity yet."
-msgstr "Hozircha faollik yo'q."
+msgstr "Hozirça faollik yöq."
 
 #: .\templates\core\search_results.html:3
 #: .\templates\core\search_results.html:4
@@ -2923,7 +2923,7 @@ msgstr "natijalari"
 
 #: .\templates\core\search_results.html:9
 msgid "Enter at least 2 characters to search."
-msgstr "Qidirish uchun kamida 2 ta belgi kiriting."
+msgstr "Qidiriş uçun kamida 2 ta belgi kiriting."
 
 #: .\templates\core\search_results.html:14 .\templates\partials\sidebar.html:19
 #: .\templates\projects\project_list.html:3
@@ -2935,7 +2935,7 @@ msgstr "Loyihalar"
 #: .\templates\core\search_results.html:29
 #: .\templates\core\search_results.html:39
 msgid "Nothing found."
-msgstr "Hech narsa topilmadi."
+msgstr "Heç narsa topilmadi."
 
 #: .\templates\core\search_results.html:24 .\templates\partials\sidebar.html:24
 #: .\templates\projects\project_detail.html:30
@@ -2958,24 +2958,24 @@ msgstr "Hujjatlar"
 #: .\templates\document_templates\template_confirm_delete.html:3
 #: .\templates\document_templates\template_confirm_delete.html:4
 msgid "Delete template"
-msgstr "Shablonni o'chirish"
+msgstr "Şablonni öçiriş"
 
 #: .\templates\document_templates\template_confirm_delete.html:7
 #: .\templates\documents\document_confirm_delete.html:7
 #, python-format
 msgid "Are you sure you want to delete \"%(name)s\"?"
-msgstr "\"%(name)s\" ni o'chirishga ishonchingiz komilmi?"
+msgstr "\"%(name)s\" ni öçirişga işonçingiz komilmi?"
 
 #: .\templates\document_templates\template_form.html:3
 #: .\templates\document_templates\template_form.html:4
 #: .\templates\document_templates\template_list.html:9
 msgid "New template"
-msgstr "Yangi shablon"
+msgstr "Yangi şablon"
 
 #: .\templates\document_templates\template_form.html:3
 #: .\templates\document_templates\template_form.html:4
 msgid "Edit template"
-msgstr "Shablonni tahrirlash"
+msgstr "Şablonni tahrirlaş"
 
 #: .\templates\document_templates\template_form.html:12
 msgid ""
@@ -2987,7 +2987,7 @@ msgstr ""
 
 #: .\templates\document_templates\template_generate.html:3
 msgid "Generate document"
-msgstr "Hujjat generatsiya qilish"
+msgstr "Hujjat generatsiya qiliş"
 
 #: .\templates\document_templates\template_generate.html:4
 #, python-format
@@ -2997,65 +2997,65 @@ msgstr "Generatsiya — %(name)s"
 #: .\templates\document_templates\template_generate.html:14
 #: .\templates\document_templates\template_list.html:23
 msgid "Generate"
-msgstr "Generatsiya qilish"
+msgstr "Generatsiya qiliş"
 
 #: .\templates\document_templates\template_generate.html:19
 msgid "Preview"
-msgstr "Ko'rib chiqish"
+msgstr "Körib çiqiş"
 
 #: .\templates\document_templates\template_list.html:3
 #: .\templates\document_templates\template_list.html:4
 #: .\templates\partials\sidebar.html:61
 msgid "Templates"
-msgstr "Shablonlar"
+msgstr "Şablonlar"
 
 #: .\templates\document_templates\template_list.html:5
 msgid ""
 "Create reusable document templates (contracts, acts, and so on) and generate "
 "finished documents from them."
 msgstr ""
-"Qayta ishlatiladigan hujjat shablonlarini (shartnoma, dalolatnoma va h.k.) "
-"yaratish va ulardan tayyor hujjat generatsiya qilish."
+"Qayta işlatiladigan hujjat şablonlarini (şartnoma, dalolatnoma va h.k.) "
+"yaratiş va ulardan tayyor hujjat generatsiya qiliş."
 
 #: .\templates\document_templates\template_list.html:29
 msgid "No templates yet."
-msgstr "Hali shablonlar yo'q."
+msgstr "Hali şablonlar yöq."
 
 #: .\templates\documents\approval_stage_assign.html:3
 msgid "Assign approval route"
-msgstr "Tasdiqlash yo'nalishini belgilash"
+msgstr "Tasdiqlaş yönalişini belgilaş"
 
 #: .\templates\documents\approval_stage_assign.html:4
 #, python-format
 msgid "Approval route — %(name)s"
-msgstr "Tasdiqlash yo'nalishi — %(name)s"
+msgstr "Tasdiqlaş yönalişi — %(name)s"
 
 #: .\templates\documents\approval_stage_assign.html:20
 #: .\templates\projects\_subobject_disciplines.html:21
 #: .\templates\projects\project_wizard_disciplines.html:70
 msgid "Remove"
-msgstr "O'chirish"
+msgstr "Öçiriş"
 
 #: .\templates\documents\approval_stage_assign.html:24
 msgid ""
 "Add more stage rows by editing the form count, or submit with a single stage "
 "for a simple one-step review."
 msgstr ""
-"Qo'shimcha bosqich qatorlarini forma sonini o'zgartirib qo'shing, yoki oddiy "
-"bir bosqichli ko'rib chiqish uchun bitta bosqich bilan yuboring."
+"Qöşimça bosqiç qatorlarini forma sonini özgartirib qöşing, yoki oddiy "
+"bir bosqiçli körib çiqiş uçun bitta bosqiç bilan yuboring."
 
 #: .\templates\documents\approval_stage_assign.html:26
 msgid "Save route"
-msgstr "Yo'nalishni saqlash"
+msgstr "Yönalişni saqlaş"
 
 #: .\templates\documents\approval_stage_review.html:3
 msgid "Review document"
-msgstr "Hujjatni ko'rib chiqish"
+msgstr "Hujjatni körib çiqiş"
 
 #: .\templates\documents\approval_stage_review.html:4
 #, python-format
 msgid "Review — %(name)s"
-msgstr "Ko'rib chiqish — %(name)s"
+msgstr "Körib çiqiş — %(name)s"
 
 #: .\templates\documents\approval_stage_review.html:10
 msgid "Decision"
@@ -3070,7 +3070,7 @@ msgstr "Ma'lumot"
 
 #: .\templates\documents\approval_stage_review.html:27
 msgid "Submit"
-msgstr "Yuborish"
+msgstr "Yuboriş"
 
 #: .\templates\documents\approval_submit.html:3
 #: .\templates\documents\approval_submit.html:4
@@ -3079,7 +3079,7 @@ msgstr "Yuborish"
 #: .\templates\documents\document_detail.html:18
 #: .\templates\tasks\task_detail.html:43
 msgid "Send for approval"
-msgstr "Tasdiqlashga yuborish"
+msgstr "Tasdiqlaşga yuboriş"
 
 #: .\templates\documents\approval_submit.html:21
 #: .\templates\projects\project_wizard_disciplines.html:16
@@ -3098,14 +3098,14 @@ msgstr "Quyi obyekt"
 #: .\templates\documents\approvals_list.html:4
 #: .\templates\partials\sidebar.html:34 .\templates\tasks\task_detail.html:116
 msgid "Approvals"
-msgstr "Tasdiqlashlar"
+msgstr "Tasdiqlaşlar"
 
 #: .\templates\documents\approvals_list.html:5
 msgid ""
 "Review the documents sent to you for approval, then approve or reject them."
 msgstr ""
-"Sizga kelishuvga yuborilgan hujjatlarni ko'rib chiqish, tasdiqlash yoki rad "
-"etish."
+"Sizga kelişuvga yuborilgan hujjatlarni körib çiqiş, tasdiqlaş yoki rad "
+"etiş."
 
 #: .\templates\documents\approvals_list.html:27
 #: .\templates\documents\document_detail.html:9
@@ -3114,12 +3114,12 @@ msgstr "Vazifadan"
 
 #: .\templates\documents\approvals_list.html:42
 msgid "Nothing here."
-msgstr "Bu yerda hech narsa yo'q."
+msgstr "Bu yerda heç narsa yöq."
 
 #: .\templates\documents\document_confirm_delete.html:3
 #: .\templates\documents\document_confirm_delete.html:4
 msgid "Delete document"
-msgstr "Hujjatni o'chirish"
+msgstr "Hujjatni öçiriş"
 
 #: .\templates\documents\document_detail.html:13
 #: .\templates\projects\project_detail.html:17
@@ -3139,11 +3139,11 @@ msgstr "Audit jurnali"
 
 #: .\templates\documents\document_detail.html:27
 msgid "Approval route"
-msgstr "Tasdiqlash yo'nalishi"
+msgstr "Tasdiqlaş yönalişi"
 
 #: .\templates\documents\document_detail.html:34
 msgid "No approval route yet."
-msgstr "Hali tasdiqlash yo'nalishi yo'q."
+msgstr "Hali tasdiqlaş yönalişi yöq."
 
 #: .\templates\documents\document_detail.html:39
 msgid "Versions"
@@ -3151,11 +3151,11 @@ msgstr "Versiyalar"
 
 #: .\templates\documents\document_detail.html:46
 msgid "No versions yet."
-msgstr "Hali versiyalar yo'q."
+msgstr "Hali versiyalar yöq."
 
 #: .\templates\documents\document_detail.html:52
 msgid "Add version"
-msgstr "Versiya qo'shish"
+msgstr "Versiya qöşiş"
 
 #: .\templates\documents\document_detail.html:60
 #: .\templates\projects\project_history.html:9
@@ -3164,7 +3164,7 @@ msgstr "Amal"
 
 #: .\templates\documents\document_detail.html:66
 msgid "No entries."
-msgstr "Yozuvlar yo'q."
+msgstr "Yozuvlar yöq."
 
 #: .\templates\documents\document_detail.html:74
 #: .\templates\projects\project_history.html:9
@@ -3181,42 +3181,42 @@ msgstr "Hajmi"
 #: .\templates\documents\document_detail.html:79
 #: .\templates\documents\document_list.html:47
 msgid "Uploaded by"
-msgstr "Yuklovchi"
+msgstr "Yuklovçi"
 
 #: .\templates\documents\document_list.html:5
 msgid ""
 "Store every project document (drawings, estimates, contracts), keep their "
 "versions, and move them through approval."
 msgstr ""
-"Loyihaning barcha hujjatlarini (chizmalar, smetalar, shartnomalar) saqlash, "
-"versiyalarini yuritish va kelishuvdan o'tkazish."
+"Loyihaning barça hujjatlarini (çizmalar, smetalar, şartnomalar) saqlaş, "
+"versiyalarini yuritiş va kelişuvdan ötkaziş."
 
 #: .\templates\documents\document_list.html:18
 #: .\templates\finance\finance_home.html:196
 #: .\templates\finance\finance_home.html:484
 #: .\templates\tasks\task_board.html:15
 msgid "All projects"
-msgstr "Barcha loyihalar"
+msgstr "Barça loyihalar"
 
 #: .\templates\documents\document_list.html:24
 #: .\templates\projects\project_list.html:83
 #: .\templates\projects\project_list.html:84
 msgid "All statuses"
-msgstr "Barcha holatlar"
+msgstr "Barça holatlar"
 
 #: .\templates\documents\document_list.html:31
 #: .\templates\documents\document_upload.html:16
 #: .\templates\tasks\task_detail.html:71
 msgid "Upload"
-msgstr "Yuklash"
+msgstr "Yuklaş"
 
 #: .\templates\documents\document_list.html:37
 msgid "Download selected"
-msgstr "Tanlanganlarni yuklab olish"
+msgstr "Tanlanganlarni yuklab oliş"
 
 #: .\templates\documents\document_list.html:38
 msgid "Delete selected"
-msgstr "Tanlanganlarni o'chirish"
+msgstr "Tanlanganlarni öçiriş"
 
 #: .\templates\documents\document_list.html:46
 msgid "Version"
@@ -3239,11 +3239,11 @@ msgstr "Keyingi"
 #: .\templates\documents\document_upload.html:3
 #: .\templates\documents\document_upload.html:4
 msgid "Upload document"
-msgstr "Hujjat yuklash"
+msgstr "Hujjat yuklaş"
 
 #: .\templates\finance\_admin_expense_modal.html:9
 msgid "Add administrative expense"
-msgstr "Ma'muriy xarajat qo'shish"
+msgstr "Ma'muriy xarajat qöşiş"
 
 #: .\templates\finance\_admin_expense_modal.html:10
 #: .\templates\finance\_category_modal.html:11
@@ -3254,11 +3254,11 @@ msgstr "Ma'muriy xarajat qo'shish"
 #: .\templates\tasks\task_detail.html:129
 #: .\templates\tasks\task_detail.html:163
 msgid "Close"
-msgstr "Yopish"
+msgstr "Yopiş"
 
 #: .\templates\finance\_category_modal.html:9
 msgid "Add category"
-msgstr "Kategoriya qo'shish"
+msgstr "Kategoriya qöşiş"
 
 #: .\templates\finance\_category_modal.html:21
 msgid "Category type"
@@ -3266,7 +3266,7 @@ msgstr "Kategoriya turi"
 
 #: .\templates\finance\_category_modal.html:30
 msgid "Save category"
-msgstr "Kategoriyani saqlash"
+msgstr "Kategoriyani saqlaş"
 
 #: .\templates\finance\_confirm_modal.html:11
 msgid "Confirm the action"
@@ -3274,22 +3274,22 @@ msgstr "Amalni tasdiqlang"
 
 #: .\templates\finance\_employee_contract_modal.html:9
 msgid "Assign salary"
-msgstr "Ish haqi biriktirish"
+msgstr "Iş haqi biriktiriş"
 
 #: .\templates\finance\_employee_contract_modal.html:60
 #: .\templates\projects\_subobject_disciplines.html:16
 msgid "Assign"
-msgstr "Biriktirish"
+msgstr "Biriktiriş"
 
 #: .\templates\finance\_employee_contract_pay_modal.html:15
 #: .\templates\finance\_employee_contract_pay_modal.html:131
 #: .\templates\finance\finance_home.html:228
 msgid "Give salary"
-msgstr "Ish haqi berish"
+msgstr "Iş haqi beriş"
 
 #: .\templates\finance\_employee_contract_pay_modal.html:23
 msgid "Could not fetch the current USD exchange rate."
-msgstr "Joriy dollar kursini olishning iloji bo'lmadi."
+msgstr "Joriy dollar kursini olişning iloji bölmadi."
 
 #: .\templates\finance\_employee_contract_pay_modal.html:24
 msgid "Available"
@@ -3301,7 +3301,7 @@ msgstr "Kiritilgan"
 
 #: .\templates\finance\_employee_contract_pay_modal.html:37
 msgid "Remaining to pay"
-msgstr "To'lanishi kerak qoldiq"
+msgstr "Tölanişi kerak qoldiq"
 
 #: .\templates\finance\_employee_contract_pay_modal.html:42
 #: .\templates\finance\finance_home.html:799
@@ -3315,55 +3315,55 @@ msgstr "Yangilandi"
 
 #: .\templates\finance\_employee_contract_pay_modal.html:59
 msgid "Uzbek som"
-msgstr "O'zbek so'mi"
+msgstr "Özbek sömi"
 
 #: .\templates\finance\_employee_contract_pay_modal.html:64
 msgid "US dollar"
-msgstr "AQSH dollari"
+msgstr "AQŞ dollari"
 
 #: .\templates\finance\_employee_contract_pay_modal.html:71
 #: .\templates\finance\_employee_contract_pay_modal.html:75
 #: .\templates\finance\_employee_contract_pay_modal.html:83
 #: .\templates\finance\_employee_contract_pay_modal.html:119
 msgid "Payment amount"
-msgstr "To'lov summasi"
+msgstr "Tölov summasi"
 
 #: .\templates\finance\_employee_contract_pay_modal.html:112
 msgid "Payment summary"
-msgstr "To'lov yakuni"
+msgstr "Tölov yakuni"
 
 #: .\templates\finance\_employee_contract_pay_modal.html:115
 msgid "Balance before"
-msgstr "Amaliyotgacha qoldiq"
+msgstr "Amaliyotgaça qoldiq"
 
 #: .\templates\finance\_employee_contract_pay_modal.html:123
 msgid "Balance after"
-msgstr "To'lovdan keyingi qoldiq"
+msgstr "Tölovdan keyingi qoldiq"
 
 #: .\templates\finance\_transaction_modal.html:11
 msgid "Add transaction"
-msgstr "Tranzaksiya qo'shish"
+msgstr "Tranzaksiya qöşiş"
 
 #: .\templates\finance\finance_home.html:4
 #: .\templates\finance\finance_home.html:18
 msgid "Payroll"
-msgstr "Ish haqi"
+msgstr "Iş haqi"
 
 #: .\templates\finance\finance_home.html:5
 msgid ""
 "Track the company cash desk, salary payments to employees, and money "
 "movement across projects."
 msgstr ""
-"Kompaniya kassasi, xodimlarga ish haqi to'lovlari va loyihalar bo'yicha pul "
-"harakatini nazorat qilish."
+"Kompaniya kassasi, xodimlarga iş haqi tölovlari va loyihalar böyiça pul "
+"harakatini nazorat qiliş."
 
 #: .\templates\finance\finance_home.html:6
 msgid "Managing employee accruals and payments"
-msgstr "Xodimlarga hisoblash va to'lovlarni boshqarish"
+msgstr "Xodimlarga hisoblaş va tölovlarni boşqariş"
 
 #: .\templates\finance\finance_home.html:6
 msgid "Company financial overview"
-msgstr "Kompaniya moliyaviy ko'rsatkichlari sharhi"
+msgstr "Kompaniya moliyaviy körsatkiçlari şarhi"
 
 #: .\templates\finance\finance_home.html:17
 msgid "General"
@@ -3383,7 +3383,7 @@ msgstr "Dan"
 
 #: .\templates\finance\finance_home.html:40
 msgid "To"
-msgstr "Gacha"
+msgstr "Gaça"
 
 #: .\templates\finance\finance_home.html:43
 #: .\templates\finance\finance_home.html:220
@@ -3391,30 +3391,30 @@ msgstr "Gacha"
 #: .\templates\finance\finance_home.html:570
 #: .\templates\finance\finance_home.html:604
 msgid "Reset"
-msgstr "Tozalash"
+msgstr "Tozalaş"
 
 #: .\templates\finance\finance_home.html:57
 msgid "Add operation"
-msgstr "Amaliyot qo'shish"
+msgstr "Amaliyot qöşiş"
 
 #: .\templates\finance\finance_home.html:64
 #: .\templates\finance\finance_home.html:68
 msgid "Add income"
-msgstr "Daromad qo'shish"
+msgstr "Daromad qöşiş"
 
 #: .\templates\finance\finance_home.html:72
 #: .\templates\finance\finance_home.html:76
 msgid "Add expense"
-msgstr "Xarajat qo'shish"
+msgstr "Xarajat qöşiş"
 
 #: .\templates\finance\finance_home.html:83
 #: .\templates\finance\finance_home.html:576
 msgid "+ Add category"
-msgstr "+ Kategoriya qo'shish"
+msgstr "+ Kategoriya qöşiş"
 
 #: .\templates\finance\finance_home.html:98
 msgid "Salary fund"
-msgstr "Ish haqi fondi"
+msgstr "Iş haqi fondi"
 
 #: .\templates\finance\finance_home.html:106
 msgid "Assigned to employees"
@@ -3424,15 +3424,15 @@ msgstr "Xodimlarga tayinlangan"
 #: .\templates\finance\finance_home.html:243
 #: .\templates\finance\finance_home.html:261
 msgid "Paid out"
-msgstr "To'langan"
+msgstr "Tölangan"
 
 #: .\templates\finance\finance_home.html:122
 msgid "Actually paid"
-msgstr "Amalda to'langan"
+msgstr "Amalda tölangan"
 
 #: .\templates\finance\finance_home.html:130
 msgid "To pay"
-msgstr "To'lanishi kerak"
+msgstr "Tölanişi kerak"
 
 #: .\templates\finance\finance_home.html:138
 msgid "Outstanding balance"
@@ -3444,7 +3444,7 @@ msgstr "Xodimlar"
 
 #: .\templates\finance\finance_home.html:154
 msgid "With salary records"
-msgstr "Ish haqi yozuvlari bilan"
+msgstr "Iş haqi yozuvlari bilan"
 
 #: .\templates\finance\finance_home.html:159
 #: .\templates\finance\finance_home.html:166
@@ -3453,46 +3453,46 @@ msgstr "Bajarilgan"
 
 #: .\templates\finance\finance_home.html:169
 msgid "of the fund is paid out"
-msgstr "fond to'langan"
+msgstr "fond tölangan"
 
 #: .\templates\finance\finance_home.html:188
 msgid "All employees"
-msgstr "Barcha xodimlar"
+msgstr "Barça xodimlar"
 
 #: .\templates\finance\finance_home.html:204
 #: .\templates\finance\finance_home.html:491
 #: .\templates\tasks\task_board.html:22
 msgid "All objects"
-msgstr "Barcha obyektlar"
+msgstr "Barça obyektlar"
 
 #: .\templates\finance\finance_home.html:212
 #: .\templates\finance\finance_home.html:498
 msgid "All pod-objects"
-msgstr "Barcha podob'ektlar"
+msgstr "Barça podob'ektlar"
 
 #: .\templates\finance\finance_home.html:218
 #: .\templates\finance\finance_home.html:512
 #: .\templates\finance\finance_home.html:605
 msgid "Apply filters"
-msgstr "Filtrlarni qo'llash"
+msgstr "Filtrlarni qöllaş"
 
 #: .\templates\finance\finance_home.html:227
 #: .\templates\finance\finance_home.html:427
 msgid "+ Assign salary"
-msgstr "+ Ish haqi biriktirish"
+msgstr "+ Iş haqi biriktiriş"
 
 #: .\templates\finance\finance_home.html:237
 #: .\templates\finance\finance_home.html:256
 msgid "Payments by period"
-msgstr "Davrlar bo'yicha to'lovlar"
+msgstr "Davrlar böyiça tölovlar"
 
 #: .\templates\finance\finance_home.html:238
 msgid ""
 "Running totals by the salary assignment date: accrued is the assigned "
 "amount, paid is what has actually been paid against it."
 msgstr ""
-"Ish haqi tayinlangan sana bo'yicha jamlanma: «Hisoblangan» — tayinlangan "
-"summa, «To'langan» — unga qarshi amalda to'langani."
+"Iş haqi tayinlangan sana böyiça jamlanma: «Hisoblangan» — tayinlangan "
+"summa, «Tölangan» — unga qarşi amalda tölangani."
 
 #: .\templates\finance\finance_home.html:242
 #: .\templates\finance\finance_home.html:260
@@ -3508,12 +3508,12 @@ msgstr "Qoldiq"
 #: .\templates\finance\finance_home.html:249
 #: .\templates\finance\finance_home.html:761
 msgid "By months"
-msgstr "Oylar bo'yicha"
+msgstr "Oylar böyiça"
 
 #: .\templates\finance\finance_home.html:249
 #: .\templates\finance\finance_home.html:761
 msgid "By days"
-msgstr "Kunlar bo'yicha"
+msgstr "Kunlar böyiça"
 
 #: .\templates\finance\finance_home.html:257
 #: .\templates\finance\finance_home.html:769
@@ -3534,20 +3534,20 @@ msgstr "ming"
 #: .\templates\finance\finance_home.html:271
 #: .\templates\finance\finance_home.html:425
 msgid "No accruals"
-msgstr "Hisoblashlar yo'q"
+msgstr "Hisoblaşlar yöq"
 
 #: .\templates\finance\finance_home.html:272
 #: .\templates\finance\finance_home.html:426
 msgid "There are no salary accruals for the selected period."
-msgstr "Tanlangan davr uchun ish haqi hisoblashlari yo'q."
+msgstr "Tanlangan davr uçun iş haqi hisoblaşlari yöq."
 
 #: .\templates\finance\finance_home.html:280
 msgid "Salary fund structure"
-msgstr "Ish haqi fondi tuzilmasi"
+msgstr "Iş haqi fondi tuzilmasi"
 
 #: .\templates\finance\finance_home.html:281
 msgid "By employee department"
-msgstr "Xodimlar bo'limlari bo'yicha"
+msgstr "Xodimlar bölimlari böyiça"
 
 #: .\templates\finance\finance_home.html:290
 msgid "Fund"
@@ -3555,19 +3555,19 @@ msgstr "Fond"
 
 #: .\templates\finance\finance_home.html:312
 msgid "No data"
-msgstr "Ma'lumot yo'q"
+msgstr "Ma'lumot yöq"
 
 #: .\templates\finance\finance_home.html:313
 msgid "The structure appears once salaries are assigned."
-msgstr "Ish haqi tayinlangach tuzilma paydo bo'ladi."
+msgstr "Iş haqi tayinlangaç tuzilma paydo böladi."
 
 #: .\templates\finance\finance_home.html:323
 msgid "Accruals and payments"
-msgstr "Hisoblashlar va to'lovlar"
+msgstr "Hisoblaşlar va tölovlar"
 
 #: .\templates\finance\finance_home.html:324
 msgid "Assigned salaries, actual payments and outstanding balances"
-msgstr "Tayinlangan ish haqi, amaldagi to'lovlar va qoldiqlar"
+msgstr "Tayinlangan iş haqi, amaldagi tölovlar va qoldiqlar"
 
 #: .\templates\finance\finance_home.html:341
 #: .\templates\finance\finance_home.html:381
@@ -3580,16 +3580,16 @@ msgstr "Qisman"
 
 #: .\templates\finance\finance_home.html:375
 msgid "Not paid"
-msgstr "To'lanmagan"
+msgstr "Tölanmagan"
 
 #: .\templates\finance\finance_home.html:391
 msgid "Pay"
-msgstr "To'lov"
+msgstr "Tölov"
 
 #: .\templates\finance\finance_home.html:402
 #, python-format
 msgid "Delete the salary record for %(name)s?"
-msgstr "%(name)s uchun ish haqi yozuvini o'chirilsinmi?"
+msgstr "%(name)s uçun iş haqi yozuvini öçirilsinmi?"
 
 #: .\templates\finance\finance_home.html:437
 msgid "Month"
@@ -3609,30 +3609,30 @@ msgstr "Butun davr"
 
 #: .\templates\finance\finance_home.html:471
 msgid "Download Excel"
-msgstr "Excel yuklab olish"
+msgstr "Excel yuklab oliş"
 
 #: .\templates\finance\finance_home.html:505
 #: .\templates\finance\finance_home.html:598
 #: .\templates\projects\project_list.html:91
 #: .\templates\projects\project_list.html:92
 msgid "All categories"
-msgstr "Barcha toifalar"
+msgstr "Barça toifalar"
 
 #: .\templates\finance\finance_home.html:539
 msgid "No transactions yet."
-msgstr "Hozircha tranzaksiyalar yo'q."
+msgstr "Hozirça tranzaksiyalar yöq."
 
 #: .\templates\finance\finance_home.html:577
 msgid "+ Add expense"
-msgstr "+ Xarajat qo'shish"
+msgstr "+ Xarajat qöşiş"
 
 #: .\templates\finance\finance_home.html:589
 msgid "All periods"
-msgstr "Barcha davrlar"
+msgstr "Barça davrlar"
 
 #: .\templates\finance\finance_home.html:641
 msgid "No administrative expenses yet."
-msgstr "Hali ma'muriy xarajatlar yo'q."
+msgstr "Hali ma'muriy xarajatlar yöq."
 
 #: .\templates\finance\finance_home.html:655
 msgid "Combined"
@@ -3649,39 +3649,39 @@ msgstr "Daromad va xarajatlar dinamikasi"
 
 #: .\templates\finance\finance_home.html:788
 msgid "No transactions for this period"
-msgstr "Bu davr uchun amaliyotlar yo'q"
+msgstr "Bu davr uçun amaliyotlar yöq"
 
 #: .\templates\finance\finance_home.html:790
 msgid "Try widening the selected period."
-msgstr "Tanlangan davrni kengaytirib ko'ring."
+msgstr "Tanlangan davrni kengaytirib köring."
 
 #: .\templates\finance\finance_home.html:791
 msgid "Add the first income or expense to see the dynamics here."
-msgstr "Dinamikani ko'rish uchun birinchi daromad yoki xarajatni qo'shing."
+msgstr "Dinamikani köriş uçun birinçi daromad yoki xarajatni qöşing."
 
 #: .\templates\finance\finance_home.html:815
 msgid "USD holdings"
-msgstr "USD mablag'lar"
+msgstr "USD mablağlar"
 
 #: .\templates\finance\finance_home.html:819
 msgid "In som at this rate"
-msgstr "Shu kurs bo'yicha so'mda"
+msgstr "Şu kurs böyiça sömda"
 
 #: .\templates\finance\finance_home.html:823
 msgid "Total holdings"
-msgstr "Jami mablag'lar"
+msgstr "Jami mablağlar"
 
 #: .\templates\finance\finance_home.html:832
 msgid "Refresh from CBU"
-msgstr "Markaziy bankdan yangilash"
+msgstr "Markaziy bankdan yangilaş"
 
 #: .\templates\finance\finance_home.html:836
 msgid "Refresh from Poytaxt Bank"
-msgstr "Poytaxt bank saytidan yangilash"
+msgstr "Poytaxt bank saytidan yangilaş"
 
 #: .\templates\finance\finance_home.html:847
 msgid "Financial summary by projects"
-msgstr "Loyihalar bo'yicha moliyaviy hisobot"
+msgstr "Loyihalar böyiça moliyaviy hisobot"
 
 #: .\templates\finance\finance_home.html:848
 msgid "Income, expenses and the expected financial result"
@@ -3689,11 +3689,11 @@ msgstr "Daromad, xarajat va kutilayotgan moliyaviy natija"
 
 #: .\templates\finance\finance_home.html:858
 msgid "Contract sum"
-msgstr "Shartnoma summasi"
+msgstr "Şartnoma summasi"
 
 #: .\templates\finance\finance_home.html:861
 msgid "Expected income"
-msgstr "Kutilayotgan tushum"
+msgstr "Kutilayotgan tuşum"
 
 #: .\templates\finance\finance_home.html:862
 msgid "Expected expense"
@@ -3706,29 +3706,29 @@ msgstr "Foyda"
 #: .\templates\finance\finance_home.html:899
 #: .\templates\finance\finance_home.html:901
 msgid "Show all projects"
-msgstr "Barcha loyihalarni ko'rsatish"
+msgstr "Barça loyihalarni körsatiş"
 
 #: .\templates\finance\finance_home.html:900
 msgid "Show fewer projects"
-msgstr "Ro'yxatni yig'ish"
+msgstr "Röyxatni yiğiş"
 
 #: .\templates\finance\finance_home.html:910
 msgid "No projects yet."
-msgstr "Hali loyihalar yo'q."
+msgstr "Hali loyihalar yöq."
 
 #: .\templates\finance\finance_home.html:911
 msgid "Financial figures appear here once projects are created."
 msgstr ""
-"Loyihalar yaratilgach, moliyaviy ko'rsatkichlar shu yerda paydo bo'ladi."
+"Loyihalar yaratilgaç, moliyaviy körsatkiçlar şu yerda paydo böladi."
 
 #: .\templates\finance\record_confirm_delete.html:3
 #: .\templates\finance\record_confirm_delete.html:4
 msgid "Delete record"
-msgstr "Yozuvni o'chirish"
+msgstr "Yozuvni öçiriş"
 
 #: .\templates\finance\record_confirm_delete.html:7
 msgid "Are you sure you want to delete this record?"
-msgstr "Ushbu yozuvni o'chirishga ishonchingiz komilmi?"
+msgstr "Uşbu yozuvni öçirişga işonçingiz komilmi?"
 
 #: .\templates\notifications\_recent.html:8
 msgid "ago"
@@ -3736,53 +3736,53 @@ msgstr "oldin"
 
 #: .\templates\notifications\_recent.html:11
 msgid "No notifications."
-msgstr "Bildirishnomalar yo'q."
+msgstr "Bildirişnomalar yöq."
 
 #: .\templates\notifications\_recent.html:17
 #: .\templates\notifications\notification_list.html:11
 msgid "Mark all as read"
-msgstr "Barchasini o'qilgan deb belgilash"
+msgstr "Barçasini öqilgan deb belgilaş"
 
 #: .\templates\notifications\notification_list.html:5
 msgid ""
 "Every notification you receive — task assignments, approaching deadlines, "
 "comments — collects here."
 msgstr ""
-"Barcha bildirishnomalaringiz — vazifa biriktirilishi, muddat yaqinlashishi, "
-"izohlar — shu yerda to'planadi."
+"Barça bildirişnomalaringiz — vazifa biriktirilişi, muddat yaqinlaşişi, "
+"izohlar — şu yerda töplanadi."
 
 #: .\templates\notifications\notification_list.html:25
 msgid "Mark read"
-msgstr "O'qilgan deb belgilash"
+msgstr "Öqilgan deb belgilaş"
 
 #: .\templates\notifications\notification_list.html:31
 msgid "No notifications yet."
-msgstr "Hali bildirishnomalar yo'q."
+msgstr "Hali bildirişnomalar yöq."
 
 #: .\templates\organization\department_form.html:3
 #: .\templates\organization\department_form.html:4
 msgid "Edit department"
-msgstr "Bo'limni tahrirlash"
+msgstr "Bölimni tahrirlaş"
 
 #: .\templates\organization\department_list.html:3
 #: .\templates\organization\department_list.html:4
 #: .\templates\partials\sidebar.html:66
 msgid "Organization"
-msgstr "Tashkilot"
+msgstr "Taşkilot"
 
 #: .\templates\organization\department_list.html:5
 msgid "Manage the company's internal structure: departments, units, and staff."
 msgstr ""
-"Kompaniyaning ichki tuzilmasini boshqarish: bo'limlar, bo'linmalar va "
+"Kompaniyaning içki tuzilmasini boşqariş: bölimlar, bölinmalar va "
 "xodimlar."
 
 #: .\templates\organization\department_list.html:17
 msgid "New department"
-msgstr "Yangi bo'lim"
+msgstr "Yangi bölim"
 
 #: .\templates\organization\department_list.html:37
 msgid "Delete this department?"
-msgstr "Ushbu bo'lim o'chirilsinmi?"
+msgstr "Uşbu bölim öçirilsinmi?"
 
 #: .\templates\organization\department_list.html:45
 msgid "Head"
@@ -3790,7 +3790,7 @@ msgstr "Rahbar"
 
 #: .\templates\organization\department_list.html:53
 msgid "Delete this unit?"
-msgstr "Ushbu bo'linma o'chirilsinmi?"
+msgstr "Uşbu bölinma öçirilsinmi?"
 
 #: .\templates\organization\department_list.html:82
 msgid "Role"
@@ -3798,23 +3798,23 @@ msgstr "Rol"
 
 #: .\templates\organization\department_list.html:89
 msgid "No units yet."
-msgstr "Hali bo'linmalar yo'q."
+msgstr "Hali bölinmalar yöq."
 
 #: .\templates\organization\department_list.html:95
 msgid "Unit name"
-msgstr "Bo'linma nomi"
+msgstr "Bölinma nomi"
 
 #: .\templates\organization\department_list.html:99
 msgid "Add unit"
-msgstr "Bo'linma qo'shish"
+msgstr "Bölinma qöşiş"
 
 #: .\templates\organization\department_list.html:105
 msgid "No departments yet."
-msgstr "Hali bo'limlar yo'q."
+msgstr "Hali bölimlar yöq."
 
 #: .\templates\partials\header.html:3
 msgid "Open menu"
-msgstr "Menyuni ochish"
+msgstr "Menyuni oçiş"
 
 #: .\templates\partials\header.html:6
 msgid "Search projects, tasks, files..."
@@ -3822,7 +3822,7 @@ msgstr "Loyihalar, vazifalar, fayllar..."
 
 #: .\templates\partials\header.html:40
 msgid "Toggle dark mode"
-msgstr "Tungi rejimni almashtirish"
+msgstr "Tungi rejimni almaştiriş"
 
 #: .\templates\partials\header.html:45
 msgid "Profile"
@@ -3830,7 +3830,7 @@ msgstr "Profil"
 
 #: .\templates\partials\header.html:48
 msgid "Log out"
-msgstr "Chiqish"
+msgstr "Çiqiş"
 
 #: .\templates\partials\sidebar.html:50
 msgid "AI agents"
@@ -3840,11 +3840,11 @@ msgstr "AI agentlari"
 #: .\templates\requests_app\request_list.html:3
 #: .\templates\requests_app\request_list.html:4
 msgid "Requests"
-msgstr "So'rovlar"
+msgstr "Sörovlar"
 
 #: .\templates\projects\_image_field.html:20
 msgid "Remove the current project image?"
-msgstr "Loyihaning joriy rasmi o'chirilsinmi?"
+msgstr "Loyihaning joriy rasmi öçirilsinmi?"
 
 #: .\templates\projects\_image_field.html:21
 msgid "Only JPG, PNG or WEBP images are allowed."
@@ -3852,27 +3852,27 @@ msgstr "Faqat JPG, PNG yoki WEBP rasmlar mumkin."
 
 #: .\templates\projects\_image_field.html:22
 msgid "The image must not exceed 8 MB."
-msgstr "Rasm hajmi 8 MB dan oshmasligi kerak."
+msgstr "Rasm hajmi 8 MB dan oşmasligi kerak."
 
 #: .\templates\projects\_image_field.html:23
 msgid "This browser cannot accept dropped files — please pick one instead."
-msgstr "Bu brauzer faylni tashlab yuborishni qo'llab-quvvatlamaydi — faylni tanlang."
+msgstr "Bu brauzer faylni taşlab yuborişni qöllab-quvvatlamaydi — faylni tanlang."
 
 #: .\templates\projects\_image_field.html:30
 msgid "Add project image"
-msgstr "Loyiha rasmini qo'shish"
+msgstr "Loyiha rasmini qöşiş"
 
 #: .\templates\projects\_image_field.html:36
 msgid "Add a project image"
-msgstr "Loyiha rasmini qo'shing"
+msgstr "Loyiha rasmini qöşing"
 
 #: .\templates\projects\_image_field.html:37
 msgid "PNG, JPG, WEBP — or drop a file here"
-msgstr "PNG, JPG, WEBP — yoki faylni shu yerga tashlang"
+msgstr "PNG, JPG, WEBP — yoki faylni şu yerga taşlang"
 
 #: .\templates\projects\_image_field.html:46
 msgid "Change image"
-msgstr "Rasmni almashtirish"
+msgstr "Rasmni almaştiriş"
 
 #: .\templates\projects\_subobject_disciplines.html:14
 #: .\templates\projects\_subobject_disciplines.html:26
@@ -3883,19 +3883,19 @@ msgstr "Tayinlanmagan"
 #: .\templates\projects\_subobject_disciplines.html:33
 #: .\templates\projects\project_wizard_disciplines.html:83
 msgid "No disciplines assigned yet."
-msgstr "Hali yo'nalishlar tayinlanmagan."
+msgstr "Hali yönalişlar tayinlanmagan."
 
 #: .\templates\projects\_subobject_disciplines.html:46
 msgid "Select a discipline..."
-msgstr "Yo'nalishni tanlang..."
+msgstr "Yönalişni tanlang..."
 
 #: .\templates\projects\_subobject_disciplines.html:55
 msgid "Select a discipline first"
-msgstr "Avval yo'nalishni tanlang"
+msgstr "Avval yönalişni tanlang"
 
 #: .\templates\projects\_subobject_disciplines.html:58
 msgid "Assign to this object"
-msgstr "Ushbu obyektga tayinlash"
+msgstr "Uşbu obyektga tayinlaş"
 
 #: .\templates\projects\_wizard_steps.html:30
 #: .\templates\projects\project_wizard_subobjects.html:3
@@ -3905,19 +3905,19 @@ msgstr "Loyiha tuzilmasi"
 #: .\templates\projects\_wizard_steps.html:74
 #: .\templates\projects\project_wizard_confirm.html:3
 msgid "Confirm"
-msgstr "Tasdiqlash"
+msgstr "Tasdiqlaş"
 
 #: .\templates\projects\project_confirm_delete.html:3
 #: .\templates\projects\project_confirm_delete.html:4
 msgid "Delete project"
-msgstr "Loyihani o'chirish"
+msgstr "Loyihani öçiriş"
 
 #: .\templates\projects\project_confirm_delete.html:7
 #, python-format
 msgid "Are you sure you want to delete \"%(name)s\"? This cannot be undone."
 msgstr ""
-"\"%(name)s\" ni o'chirishga ishonchingiz komilmi? Bu amalni qaytarib "
-"bo'lmaydi."
+"\"%(name)s\" ni öçirişga işonçingiz komilmi? Bu amalni qaytarib "
+"bölmaydi."
 
 #: .\templates\projects\project_detail.html:18
 #: .\templates\projects\project_history.html:3
@@ -3927,7 +3927,7 @@ msgstr "Tarix"
 
 #: .\templates\projects\project_detail.html:28
 msgid "Overview"
-msgstr "Umumiy ko'rinish"
+msgstr "Umumiy köriniş"
 
 #: .\templates\projects\project_detail.html:29
 msgid "Objects & sub-objects"
@@ -3945,11 +3945,11 @@ msgstr "Loyiha haqida ma'lumot"
 #: .\templates\projects\project_detail.html:48
 #: .\templates\projects\project_form.html:45
 msgid "Location on map"
-msgstr "Xaritada joylashuv"
+msgstr "Xaritada joylaşuv"
 
 #: .\templates\projects\project_detail.html:54
 msgid "No location was pinned for this project."
-msgstr "Bu loyiha uchun joylashuv belgilanmagan."
+msgstr "Bu loyiha uçun joylaşuv belgilanmagan."
 
 #: .\templates\projects\project_detail.html:62
 msgid "Objects"
@@ -3965,7 +3965,7 @@ msgstr "vaznlar belgilanmagan"
 #: .\templates\projects\project_detail.html:92
 #: .\templates\projects\project_wizard_subobjects.html:29
 msgid "No pod objects yet."
-msgstr "Hali quyi obyektlar yo'q."
+msgstr "Hali quyi obyektlar yöq."
 
 #: .\templates\projects\project_detail.html:99
 #: .\templates\projects\project_wizard_subobjects.html:33
@@ -3974,19 +3974,19 @@ msgstr "Yangi quyi obyekt nomi"
 
 #: .\templates\projects\project_detail.html:100
 msgid "+ Add pod object"
-msgstr "+ Pastki obyekt qo'shish"
+msgstr "+ Pastki obyekt qöşiş"
 
 #: .\templates\projects\project_detail.html:106
 msgid "Disciplines directly on this object:"
-msgstr "Ushbu obyektning bevosita yo'nalishlari:"
+msgstr "Uşbu obyektning bevosita yönalişlari:"
 
 #: .\templates\projects\project_detail.html:113
 msgid "No objects yet."
-msgstr "Hali obyektlar yo'q."
+msgstr "Hali obyektlar yöq."
 
 #: .\templates\projects\project_detail.html:119
 msgid "+ Add object"
-msgstr "+ Obyekt qo'shish"
+msgstr "+ Obyekt qöşiş"
 
 #: .\templates\projects\project_detail.html:132
 msgid "Sub-objects without an object"
@@ -3994,19 +3994,19 @@ msgstr "Obyektsiz pastki obyektlar"
 
 #: .\templates\projects\project_detail.html:142
 msgid "Employees in this discipline:"
-msgstr "Ushbu soha bo'yicha xodimlar:"
+msgstr "Uşbu soha böyiça xodimlar:"
 
 #: .\templates\projects\project_detail.html:149
 msgid "No employees found for this discipline."
-msgstr "Ushbu soha bo'yicha xodim topilmadi."
+msgstr "Uşbu soha böyiça xodim topilmadi."
 
 #: .\templates\projects\project_detail.html:154
 msgid "None."
-msgstr "Yo'q."
+msgstr "Yöq."
 
 #: .\templates\projects\project_detail.html:170
 msgid "Open all"
-msgstr "Barchasini ochish"
+msgstr "Barçasini oçiş"
 
 #: .\templates\projects\project_detail.html:185
 msgid "Finance records"
@@ -4014,19 +4014,19 @@ msgstr "Moliyaviy yozuvlar"
 
 #: .\templates\projects\project_detail.html:205
 msgid "No records yet."
-msgstr "Hali yozuvlar yo'q."
+msgstr "Hali yozuvlar yöq."
 
 #: .\templates\projects\project_detail.html:216
 #: .\templates\projects\project_wizard_documents.html:48
 msgid "Download all as ZIP"
-msgstr "Hammasini ZIP qilib yuklab olish"
+msgstr "Hammasini ZIP qilib yuklab oliş"
 
 #: .\templates\projects\project_detail.html:229
 #: .\templates\projects\project_wizard_documents.html:20
 msgid "Drag files here or click to choose (you can select several)"
 msgstr ""
-"Fayllarni shu yerga torting yoki tanlash uchun bosing (bir nechtasini "
-"tanlash mumkin)"
+"Fayllarni şu yerga torting yoki tanlaş uçun bosing (bir neçtasini "
+"tanlaş mumkin)"
 
 #: .\templates\projects\project_detail.html:265
 msgid "Not uploaded"
@@ -4038,7 +4038,7 @@ msgstr "Umumiy progress"
 
 #: .\templates\projects\project_detail.html:289
 msgid "Finance summary"
-msgstr "Moliya bo'yicha xulosa"
+msgstr "Moliya böyiça xulosa"
 
 #: .\templates\projects\project_detail.html:301
 msgid "Statistics"
@@ -4053,17 +4053,17 @@ msgstr "Yangi loyiha"
 #: .\templates\projects\project_form.html:3
 #: .\templates\projects\project_form.html:4
 msgid "Edit project"
-msgstr "Loyihani tahrirlash"
+msgstr "Loyihani tahrirlaş"
 
 #: .\templates\projects\project_form.html:46
 msgid "Select the region above, then click the map to pin the exact location."
 msgstr ""
-"Yuqorida viloyatni tanlang, so'ng aniq joyni belgilash uchun xaritani bosing."
+"Yuqorida viloyatni tanlang, söng aniq joyni belgilaş uçun xaritani bosing."
 
 #: .\templates\projects\project_form.html:53
 #: .\templates\projects\project_wizard_documents.html:47
 msgid "Continue"
-msgstr "Davom etish"
+msgstr "Davom etiş"
 
 #: .\templates\projects\project_history.html:4
 #, python-format
@@ -4072,28 +4072,28 @@ msgstr "Tarix — %(name)s"
 
 #: .\templates\projects\project_history.html:20
 msgid "No history yet."
-msgstr "Hali tarix yo'q."
+msgstr "Hali tarix yöq."
 
 #: .\templates\projects\project_list.html:5
 msgid ""
 "Manage all construction projects: follow their stages, budgets, and "
 "deadlines, and create new ones."
 msgstr ""
-"Barcha qurilish loyihalarini boshqarish: bosqichlari, byudjeti va "
-"muddatlarini kuzatish, yangi loyiha yaratish."
+"Barça quriliş loyihalarini boşqariş: bosqiçlari, byudjeti va "
+"muddatlarini kuzatiş, yangi loyiha yaratiş."
 
 #: .\templates\projects\project_list.html:76
 #: .\templates\projects\project_list.html:80
 msgid "Search projects..."
-msgstr "Loyihalarni qidirish..."
+msgstr "Loyihalarni qidiriş..."
 
 #: .\templates\projects\project_list.html:104
 msgid "Grid view"
-msgstr "Katakli ko'rinish"
+msgstr "Katakli köriniş"
 
 #: .\templates\projects\project_list.html:112
 msgid "List view"
-msgstr "Ro'yxat ko'rinishi"
+msgstr "Röyxat körinişi"
 
 #: .\templates\projects\project_list.html:211
 msgid "Project actions"
@@ -4106,7 +4106,7 @@ msgstr "Loyihalar topilmadi."
 
 #: .\templates\projects\project_wizard_confirm.html:5
 msgid "Review the information before finishing."
-msgstr "Yakunlashdan oldin ma'lumotlarni tekshirib chiqing."
+msgstr "Yakunlaşdan oldin ma'lumotlarni tekşirib çiqing."
 
 #: .\templates\projects\project_wizard_confirm.html:27
 msgid "Phone"
@@ -4118,17 +4118,17 @@ msgstr "Hujjatlar yuklanmagan."
 
 #: .\templates\projects\project_wizard_confirm.html:44
 msgid "I confirm that the entered information is correct."
-msgstr "Kiritilgan ma'lumotlar to'g'ri ekanligini tasdiqlayman."
+msgstr "Kiritilgan ma'lumotlar töğri ekanligini tasdiqlayman."
 
 #: .\templates\projects\project_wizard_confirm.html:49
 msgid "Finish"
-msgstr "Yakunlash"
+msgstr "Yakunlaş"
 
 #: .\templates\projects\project_wizard_disciplines.html:5
 msgid ""
 "Select an object and, if needed, a pod object, then assign its disciplines."
 msgstr ""
-"Obyektni va, zarur bo'lsa, quyi obyektni tanlang, so'ng uning fanlarini "
+"Obyektni va, zarur bölsa, quyi obyektni tanlang, söng uning fanlarini "
 "belgilang."
 
 #: .\templates\projects\project_wizard_disciplines.html:45
@@ -4138,19 +4138,19 @@ msgstr "Hisoblangan progress"
 #: .\templates\projects\project_wizard_disciplines.html:56
 #, python-format
 msgid "Weight, %%"
-msgstr "Og'irlik, %%"
+msgstr "Oğirlik, %%"
 
 #: .\templates\projects\project_wizard_disciplines.html:79
 msgid "Save weights"
-msgstr "Vaznlarni saqlash"
+msgstr "Vaznlarni saqlaş"
 
 #: .\templates\projects\project_wizard_disciplines.html:91
 msgid "Add disciplines"
-msgstr "Yo'nalishlar qo'shish"
+msgstr "Yönalişlar qöşiş"
 
 #: .\templates\projects\project_wizard_disciplines.html:97
 msgid "Hold Ctrl (Cmd on Mac) to select several."
-msgstr "Bir nechtasini tanlash uchun Ctrl (Mac'da Cmd) tugmasini bosib turing."
+msgstr "Bir neçtasini tanlaş uçun Ctrl (Mac'da Cmd) tugmasini bosib turing."
 
 #: .\templates\projects\project_wizard_disciplines.html:104
 msgid "Select an object above."
@@ -4160,7 +4160,7 @@ msgstr "Yuqorida obyektni tanlang."
 #: .\templates\projects\project_wizard_disciplines.html:115
 #: .\templates\projects\project_wizard_subobjects.html:66
 msgid "Save and continue"
-msgstr "Saqlash va davom etish"
+msgstr "Saqlaş va davom etiş"
 
 #: .\templates\projects\project_wizard_disciplines.html:129
 msgid "Total weight"
@@ -4173,8 +4173,8 @@ msgstr "Loyiha hujjatlarini yuklang."
 #: .\templates\projects\project_wizard_subobjects.html:5
 msgid "Add the project's objects and, if needed, pod objects within them."
 msgstr ""
-"Loyihaning obyektlarini va, zarur bo'lsa, ular ichidagi quyi obyektlarni "
-"qo'shing."
+"Loyihaning obyektlarini va, zarur bölsa, ular içidagi quyi obyektlarni "
+"qöşing."
 
 #: .\templates\projects\project_wizard_subobjects.html:25
 msgid "Pod objects"
@@ -4182,11 +4182,11 @@ msgstr "Quyi obyektlar"
 
 #: .\templates\projects\project_wizard_subobjects.html:34
 msgid "Add POD object"
-msgstr "Quyi obyekt qo'shish"
+msgstr "Quyi obyekt qöşiş"
 
 #: .\templates\projects\project_wizard_subobjects.html:38
 msgid "No objects yet — add one below."
-msgstr "Hozircha obyektlar yo'q — pastda birini qo'shing."
+msgstr "Hozirça obyektlar yöq — pastda birini qöşing."
 
 #: .\templates\projects\project_wizard_subobjects.html:44
 msgid "New object name"
@@ -4194,7 +4194,7 @@ msgstr "Yangi obyekt nomi"
 
 #: .\templates\projects\project_wizard_subobjects.html:45
 msgid "Add object"
-msgstr "Obyekt qo'shish"
+msgstr "Obyekt qöşiş"
 
 #: .\templates\projects\project_wizard_subobjects.html:50
 msgid "Bulk import from Excel"
@@ -4204,12 +4204,12 @@ msgstr "Excel orqali ommaviy import"
 msgid ""
 "Upload a spreadsheet listing objects and, optionally, their pod objects."
 msgstr ""
-"Obyektlar va, xohlasangiz, ularning pastki obyektlari ro'yxati bilan jadval "
+"Obyektlar va, xohlasangiz, ularning pastki obyektlari röyxati bilan jadval "
 "yuklang."
 
 #: .\templates\projects\project_wizard_subobjects.html:53
 msgid "Download the template"
-msgstr "Shablonni yuklab olish"
+msgstr "Şablonni yuklab oliş"
 
 #: .\templates\projects\project_wizard_subobjects.html:59
 msgid "Import"
@@ -4220,24 +4220,24 @@ msgid ""
 "View reports on projects, tasks, finance, and staff, and export them to "
 "Excel or CSV."
 msgstr ""
-"Loyihalar, vazifalar, moliya va xodimlar bo'yicha hisobotlarni ko'rish va "
-"Excel yoki CSV formatida eksport qilish."
+"Loyihalar, vazifalar, moliya va xodimlar böyiça hisobotlarni köriş va "
+"Excel yoki CSV formatida eksport qiliş."
 
 #: .\templates\reports\dashboard.html:8
 msgid "Export projects"
-msgstr "Loyihalarni eksport qilish"
+msgstr "Loyihalarni eksport qiliş"
 
 #: .\templates\reports\dashboard.html:9
 msgid "Export tasks"
-msgstr "Vazifalarni eksport qilish"
+msgstr "Vazifalarni eksport qiliş"
 
 #: .\templates\reports\dashboard.html:10
 msgid "Export finance"
-msgstr "Moliyani eksport qilish"
+msgstr "Moliyani eksport qiliş"
 
 #: .\templates\reports\dashboard.html:11
 msgid "Export employees"
-msgstr "Xodimlarni eksport qilish"
+msgstr "Xodimlarni eksport qiliş"
 
 #: .\templates\reports\dashboard.html:20
 msgid "Tasks completed"
@@ -4249,7 +4249,7 @@ msgstr "Tasdiqlangan hujjatlar"
 
 #: .\templates\reports\dashboard.html:38
 msgid "Total paid"
-msgstr "Jami to'langan"
+msgstr "Jami tölangan"
 
 #: .\templates\reports\dashboard.html:55 .\templates\reports\dashboard.html:91
 msgid "Task status distribution"
@@ -4261,60 +4261,60 @@ msgstr "Loyiha holatlari taqsimoti"
 
 #: .\templates\reports\dashboard.html:101
 msgid "Workload (top 10)"
-msgstr "Ish yuki (top 10)"
+msgstr "Iş yuki (top 10)"
 
 #: .\templates\reports\dashboard.html:108
 msgid "No data."
-msgstr "Ma'lumot yo'q."
+msgstr "Ma'lumot yöq."
 
 #: .\templates\requests_app\request_confirm_delete.html:3
 #: .\templates\requests_app\request_confirm_delete.html:4
 msgid "Delete request"
-msgstr "So'rovni o'chirish"
+msgstr "Sörovni öçiriş"
 
 #: .\templates\requests_app\request_confirm_delete.html:7
 #: .\templates\tasks\task_confirm_delete.html:7
 #, python-format
 msgid "Are you sure you want to delete \"%(title)s\"?"
-msgstr "\"%(title)s\" ni o'chirishga ishonchingiz komilmi?"
+msgstr "\"%(title)s\" ni öçirişga işonçingiz komilmi?"
 
 #: .\templates\requests_app\request_detail.html:32
 #: .\templates\tasks\task_detail.html:95
 msgid "No comments yet."
-msgstr "Hali izohlar yo'q."
+msgstr "Hali izohlar yöq."
 
 #: .\templates\requests_app\request_detail.html:37
 #: .\templates\tasks\task_detail.html:100
 #: .\templates\tasks\task_detail.html:151
 msgid "Send"
-msgstr "Yuborish"
+msgstr "Yuboriş"
 
 #: .\templates\requests_app\request_detail.html:46
 msgid "Created by"
-msgstr "Yaratuvchi"
+msgstr "Yaratuvçi"
 
 #: .\templates\requests_app\request_form.html:3
 #: .\templates\requests_app\request_form.html:4
 #: .\templates\requests_app\request_list.html:14
 msgid "New request"
-msgstr "Yangi so'rov"
+msgstr "Yangi sörov"
 
 #: .\templates\requests_app\request_form.html:3
 #: .\templates\requests_app\request_form.html:4
 msgid "Edit request"
-msgstr "So'rovni tahrirlash"
+msgstr "Sörovni tahrirlaş"
 
 #: .\templates\requests_app\request_list.html:5
 msgid ""
 "Handle project requests: change requests, clarifications, improvement "
 "suggestions, and reported problems."
 msgstr ""
-"Loyiha bo'yicha murojaatlarni yuritish: o'zgartirish so'rovlari, aniqlik "
-"kiritish, yaxshilash takliflari va muammolar."
+"Loyiha böyiça murojaatlarni yuritiş: özgartiriş sörovlari, aniqlik "
+"kiritiş, yaxşilaş takliflari va muammolar."
 
 #: .\templates\requests_app\request_list.html:9
 msgid "All"
-msgstr "Barchasi"
+msgstr "Barçasi"
 
 #: .\templates\requests_app\request_list.html:27
 msgid "comments"
@@ -4322,23 +4322,23 @@ msgstr "izohlar"
 
 #: .\templates\requests_app\request_list.html:31
 msgid "No requests found."
-msgstr "So'rovlar topilmadi."
+msgstr "Sörovlar topilmadi."
 
 #: .\templates\tasks\task_board.html:5
 msgid ""
 "Manage tasks on a kanban board split into status columns, assign them to "
 "staff, and track deadlines."
 msgstr ""
-"Vazifalarni holat ustunlariga ajratilgan kanban taxtasida boshqarish, "
-"xodimlarga biriktirish va muddatlarni kuzatish."
+"Vazifalarni holat ustunlariga ajratilgan kanban taxtasida boşqariş, "
+"xodimlarga biriktiriş va muddatlarni kuzatiş."
 
 #: .\templates\tasks\task_board.html:28
 msgid "All sub-objects"
-msgstr "Barcha pastki obyektlar"
+msgstr "Barça pastki obyektlar"
 
 #: .\templates\tasks\task_board.html:35
 msgid "All assignees"
-msgstr "Barcha ijrochilar"
+msgstr "Barça ijroçilar"
 
 #: .\templates\tasks\task_board.html:42
 msgid "Kanban"
@@ -4346,7 +4346,7 @@ msgstr "Kanban"
 
 #: .\templates\tasks\task_board.html:43
 msgid "List"
-msgstr "Ro'yxat"
+msgstr "Röyxat"
 
 #: .\templates\tasks\task_board.html:44
 msgid "Calendar"
@@ -4367,34 +4367,34 @@ msgstr "Tayinlanmagan"
 
 #: .\templates\tasks\task_board.html:136
 msgid "No tasks"
-msgstr "Vazifalar yo'q"
+msgstr "Vazifalar yöq"
 
 #: .\templates\tasks\task_confirm_delete.html:3
 #: .\templates\tasks\task_confirm_delete.html:4
 msgid "Delete task"
-msgstr "Vazifani o'chirish"
+msgstr "Vazifani öçiriş"
 
 #: .\templates\tasks\task_detail.html:20
 msgid "No description."
-msgstr "Tavsif yo'q."
+msgstr "Tavsif yöq."
 
 #: .\templates\tasks\task_detail.html:24
 msgid "Quick status change"
-msgstr "Holatni tezkor o'zgartirish"
+msgstr "Holatni tezkor özgartiriş"
 
 #: .\templates\tasks\task_detail.html:32 .\templates\tasks\task_detail.html:128
 msgid "Send for review"
-msgstr "Tekshiruvga yuborish"
+msgstr "Tekşiruvga yuboriş"
 
 #: .\templates\tasks\task_detail.html:45 .\templates\tasks\task_detail.html:162
 msgid "Send back for revision"
-msgstr "Qayta ishlashga qaytarish"
+msgstr "Qayta işlaşga qaytariş"
 
 #: .\templates\tasks\task_detail.html:48
 msgid ""
 "Goes to the project's GIP. The task becomes approved once they sign it off."
 msgstr ""
-"Loyiha GIPiga boradi. U kelishgach, vazifa tasdiqlangan holatga o'tadi."
+"Loyiha GIPiga boradi. U kelişgaç, vazifa tasdiqlangan holatga ötadi."
 
 #: .\templates\tasks\task_detail.html:54
 msgid "Attachments"
@@ -4402,15 +4402,15 @@ msgstr "Ilovalar"
 
 #: .\templates\tasks\task_detail.html:66
 msgid "No attachments."
-msgstr "Ilovalar yo'q."
+msgstr "Ilovalar yöq."
 
 #: .\templates\tasks\task_detail.html:110
 msgid "Section"
-msgstr "Bo'lim"
+msgstr "Bölim"
 
 #: .\templates\tasks\task_detail.html:135
 msgid "Who should check it"
-msgstr "Kimga tekshirishga yuborilsin"
+msgstr "Kimga tekşirişga yuborilsin"
 
 #: .\templates\tasks\task_detail.html:137
 msgid "Select an employee..."
@@ -4422,15 +4422,15 @@ msgstr "Izoh (ixtiyoriy)"
 
 #: .\templates\tasks\task_detail.html:174
 msgid "Send back"
-msgstr "Qaytarish"
+msgstr "Qaytariş"
 
 #: .\templates\tasks\task_form.html:3 .\templates\tasks\task_form.html:4
 msgid "Edit task"
-msgstr "Vazifani tahrirlash"
+msgstr "Vazifani tahrirlaş"
 
 #: .\templates\telegram_bot\link_redirect.html:4
 msgid "Connect Telegram"
-msgstr "Telegram'ni ulash"
+msgstr "Telegram'ni ulaş"
 
 #~ msgid ""
 #~ "Your role in the system — permissions and visible sections are set based "
@@ -4515,11 +4515,11 @@ msgstr "Telegram'ni ulash"
 
 #: .\templates\partials\sidebar.html
 msgid "Collapse menu"
-msgstr "Menyuni yig'ish"
+msgstr "Menyuni yiğiş"
 
 #: .\templates\partials\sidebar.html
 msgid "Expand menu"
-msgstr "Menyuni yoyish"
+msgstr "Menyuni yoyiş"
 
 #: .\templates\partials\sidebar.html
 msgid "Main navigation"
@@ -4527,19 +4527,19 @@ msgstr "Asosiy navigatsiya"
 
 #: .\templates\projects\project_detail.html
 msgid "Breadcrumb"
-msgstr "Sahifa yo'li"
+msgstr "Sahifa yöli"
 
 #: .\templates\projects\project_detail.html
 msgid "More actions"
-msgstr "Boshqa amallar"
+msgstr "Boşqa amallar"
 
 #: .\templates\projects\project_detail.html
 msgid "By tasks"
-msgstr "Vazifalar bo'yicha"
+msgstr "Vazifalar böyiça"
 
 #: .\templates\projects\project_detail.html
 msgid "By sections"
-msgstr "Bo'limlar bo'yicha"
+msgstr "Bölimlar böyiça"
 
 #: .\templates\projects\project_detail.html
 msgid "Total tasks"
@@ -4547,11 +4547,11 @@ msgstr "Jami vazifalar"
 
 #: .\templates\projects\project_detail.html
 msgid "Open in maps"
-msgstr "Xaritada ochish"
+msgstr "Xaritada oçiş"
 
 #: .\apps\pult\nav.py
 msgid "My work"
-msgstr "Mening ishim"
+msgstr "Mening işim"
 
 #: .\apps\pult\nav.py
 msgid "Task register"
@@ -4559,7 +4559,7 @@ msgstr "Vazifalar reyestri"
 
 #: .\apps\pult\nav.py
 msgid "Section kanban"
-msgstr "Bo'limlar kanbani"
+msgstr "Bölimlar kanbani"
 
 #: .\apps\pult\nav.py
 msgid "Gantt chart"
@@ -4590,67 +4590,67 @@ msgid "Operational summary"
 msgstr "Tezkor xulosa"
 
 msgid "Password confirmation"
-msgstr "Parolni tasdiqlash"
+msgstr "Parolni tasdiqlaş"
 
 msgid "New password"
 msgstr "Yangi parol"
 
 msgid "Enter the same password again to avoid mistakes."
-msgstr "Xato bo'lmasligi uchun parolni yana bir marta kiriting."
+msgstr "Xato bölmasligi uçun parolni yana bir marta kiriting."
 
 msgid "A user with this email already exists."
-msgstr "Bunday elektron pochtali foydalanuvchi allaqachon mavjud."
+msgstr "Bunday elektron poçtali foydalanuvçi allaqaçon mavjud."
 
 msgid "The two passwords do not match."
 msgstr "Kiritilgan ikki parol bir xil emas."
 
 msgid "The password the employee will sign in with. Leave blank to generate a random temporary password."
-msgstr "Xodim tizimga shu parol bilan kiradi. Bo'sh qoldirilsa, tasodifiy vaqtinchalik parol yaratiladi."
+msgstr "Xodim tizimga şu parol bilan kiradi. Böş qoldirilsa, tasodifiy vaqtinçalik parol yaratiladi."
 
 msgid "Set a new password for the employee. Leave blank to keep the current password."
-msgstr "Xodimga yangi parol o'rnating. Bo'sh qoldirilsa, joriy parol o'zgarmaydi."
+msgstr "Xodimga yangi parol örnating. Böş qoldirilsa, joriy parol özgarmaydi."
 
 msgid "The email address the employee signs in with (their login)."
-msgstr "Xodim tizimga kiradigan elektron pochta (login)."
+msgstr "Xodim tizimga kiradigan elektron poçta (login)."
 
 msgid "User created. Login: %(email)s — they can sign in with the password you set."
-msgstr "Foydalanuvchi yaratildi. Login: %(email)s — u siz qo'ygan parol bilan kira oladi."
+msgstr "Foydalanuvçi yaratildi. Login: %(email)s — u siz qöygan parol bilan kira oladi."
 
 msgid "User updated. The new password is now in effect."
-msgstr "Foydalanuvchi yangilandi. Yangi parol kuchga kirdi."
+msgstr "Foydalanuvçi yangilandi. Yangi parol kuçga kirdi."
 
 msgid "If you leave the password blank, a random temporary password will be generated and shown once after creation."
-msgstr "Parol bo'sh qoldirilsa, tasodifiy vaqtinchalik parol yaratiladi va yaratilgandan keyin bir marta ko'rsatiladi."
+msgstr "Parol böş qoldirilsa, tasodifiy vaqtinçalik parol yaratiladi va yaratilgandan keyin bir marta körsatiladi."
 
 msgid "Language"
 msgstr "Til"
 
 msgid "Upload failed."
-msgstr "Yuklashda xatolik yuz berdi."
+msgstr "Yuklaşda xatolik yuz berdi."
 
 msgid "Network error — please try again."
-msgstr "Tarmoq xatoligi — qayta urinib ko'ring."
+msgstr "Tarmoq xatoligi — qayta urinib köring."
 
 msgid "Comment (required):"
 msgstr "Izoh (majburiy):"
 
 msgid "Opening Telegram…"
-msgstr "Telegram ochilmoqda…"
+msgstr "Telegram oçilmoqda…"
 
 msgid "If you're on a phone, scan the QR code with Telegram or your camera."
-msgstr "Telefondan foydalanayotgan bo'lsangiz — QR-kodni Telegram yoki kamera bilan skanerlang."
+msgstr "Telefondan foydalanayotgan bölsangiz — QR-kodni Telegram yoki kamera bilan skanerlang."
 
 msgid "Open the Telegram app"
-msgstr "Telegram ilovasini ochish"
+msgstr "Telegram ilovasini oçiş"
 
 msgid "App didn't open? Open via t.me"
-msgstr "Ilova ochilmasa: t.me orqali ochish"
+msgstr "Ilova oçilmasa: t.me orqali oçiş"
 
 msgid "Back to profile"
-msgstr "Profilga qaytish"
+msgstr "Profilga qaytiş"
 
 msgid "When the Telegram app opens, press <b>Start</b> in the bot — your account will be linked automatically."
-msgstr "Telegram ilovasi ochilganda botda <b>Start</b> tugmasini bosing — hisobingiz avtomatik ulanadi."
+msgstr "Telegram ilovasi oçilganda botda <b>Start</b> tugmasini bosing — hisobingiz avtomatik ulanadi."
 
 msgid "Number"
 msgstr "Raqam"
@@ -4662,10 +4662,10 @@ msgid "Estimated hours"
 msgstr "Taxminiy soatlar"
 
 msgid "Reworks"
-msgstr "Qayta ishlashlar"
+msgstr "Qayta işlaşlar"
 
 msgid "Missed reports"
-msgstr "O'tkazib yuborilgan hisobotlar"
+msgstr "Ötkazib yuborilgan hisobotlar"
 
 msgid "Task workflow"
 msgstr "Vazifa jarayoni"
@@ -4674,16 +4674,16 @@ msgid "Task workflows"
 msgstr "Vazifa jarayonlari"
 
 msgid "Task template"
-msgstr "Vazifa shabloni"
+msgstr "Vazifa şabloni"
 
 msgid "Task templates"
-msgstr "Vazifa shablonlari"
+msgstr "Vazifa şablonlari"
 
 msgid "Needs estimate stage"
-msgstr "Smeta bosqichi kerak"
+msgstr "Smeta bosqiçi kerak"
 
 msgid "Customer code"
-msgstr "Buyurtmachi kodi"
+msgstr "Buyurtmaçi kodi"
 
 #: templates/projects/project_form.html
 msgid "Main"
@@ -4691,7 +4691,7 @@ msgstr "Asosiy"
 
 #: templates/projects/project_form.html
 msgid "Location"
-msgstr "Joylashuv"
+msgstr "Joylaşuv"
 
 #: templates/projects/project_form.html
 msgid "Map"
@@ -4703,15 +4703,15 @@ msgstr "Pul va muddatlar"
 
 #: templates/projects/project_form.html
 msgid "Start date / deadline"
-msgstr "Boshlanish / muddat"
+msgstr "Boşlaniş / muddat"
 
 #: templates/projects/project_form.html
 msgid "Additional (client, area, description, paid)"
-msgstr "Qo'shimcha (buyurtmachi, maydon, tavsif, to'langan)"
+msgstr "Qöşimça (buyurtmaçi, maydon, tavsif, tölangan)"
 
 #: templates/projects/project_form.html
 msgid "Additional (client, area, description)"
-msgstr "Qo'shimcha (buyurtmachi, maydon, tavsif)"
+msgstr "Qöşimça (buyurtmaçi, maydon, tavsif)"
 
 #: templates/projects/project_form.html
 msgid "Area / volume"
@@ -4719,7 +4719,7 @@ msgstr "Maydon / hajm"
 
 #: templates/projects/project_form.html
 msgid "Create project"
-msgstr "Loyiha yaratish"
+msgstr "Loyiha yaratiş"
 
 #: templates/projects/project_form.html
 msgid "Responsible (GIP)"
@@ -4729,10 +4729,10 @@ msgid "Integrations: tokens and keys"
 msgstr "Integratsiyalar: tokenlar va kalitlar"
 
 msgid "Configure"
-msgstr "Sozlash"
+msgstr "Sozlaş"
 
 msgid "Values entered here override the .env file. Secret values are stored encrypted and are never shown in full. Leave a secret field empty to keep the current value."
-msgstr "Bu yerda kiritilgan qiymatlar .env faylidagidan ustun turadi. Maxfiy qiymatlar shifrlangan holda saqlanadi va hech qachon to'liq ko'rsatilmaydi. Joriy qiymatni saqlab qolish uchun maxfiy maydonni bo'sh qoldiring."
+msgstr "Bu yerda kiritilgan qiymatlar .env faylidagidan ustun turadi. Maxfiy qiymatlar şifrlangan holda saqlanadi va heç qaçon töliq körsatilmaydi. Joriy qiymatni saqlab qoliş uçun maxfiy maydonni böş qoldiring."
 
 msgid "Admin panel"
 msgstr "Admin panel"
@@ -4747,7 +4747,7 @@ msgid "Enter value"
 msgstr "Qiymatni kiriting"
 
 msgid "Clear (use the .env value)"
-msgstr "Tozalash (.env qiymati ishlatiladi)"
+msgstr "Tozalaş (.env qiymati işlatiladi)"
 
 msgid "Settings saved."
 msgstr "Sozlamalar saqlandi."
@@ -4756,7 +4756,7 @@ msgid "Bot token"
 msgstr "Bot tokeni"
 
 msgid "From @BotFather. The bot restarts with the new token within a minute."
-msgstr "@BotFather'dan olinadi. Bot bir daqiqa ichida yangi token bilan qayta ishga tushadi."
+msgstr "@BotFather'dan olinadi. Bot bir daqiqa içida yangi token bilan qayta işga tuşadi."
 
 msgid "Bot username"
 msgstr "Bot nomi (username)"
@@ -4774,7 +4774,7 @@ msgid "AI provider"
 msgstr "AI provayder"
 
 msgid "Automatic: Gemini if its key is set, otherwise Claude."
-msgstr "Avtomatik: Gemini kaliti bo'lsa Gemini, aks holda Claude."
+msgstr "Avtomatik: Gemini kaliti bölsa Gemini, aks holda Claude."
 
 msgid "Automatic"
 msgstr "Avtomatik"
@@ -4789,19 +4789,19 @@ msgid "Claude model"
 msgstr "Claude modeli"
 
 msgid "Invalid bot token format (expected 123456:ABC...)."
-msgstr "Bot tokeni formati noto'g'ri (kutilgan: 123456:ABC...)."
+msgstr "Bot tokeni formati notöğri (kutilgan: 123456:ABC...)."
 
 msgid "Invalid bot username."
-msgstr "Bot nomi noto'g'ri."
+msgstr "Bot nomi notöğri."
 
 msgid "Invalid choice."
-msgstr "Noto'g'ri tanlov."
+msgstr "Notöğri tanlov."
 
 msgid "Value must not contain spaces."
-msgstr "Qiymatda bo'sh joy bo'lmasligi kerak."
+msgstr "Qiymatda böş joy bölmasligi kerak."
 
 msgid "This discipline is used in a project composition and cannot be deleted."
-msgstr "Bu fan loyiha tarkibida ishlatilgan, shuning uchun uni o'chirib bo'lmaydi."
+msgstr "Bu fan loyiha tarkibida işlatilgan, şuning uçun uni öçirib bölmaydi."
 
 msgid "Title"
 msgstr "Nomi"
@@ -4810,13 +4810,13 @@ msgid "Write a comment..."
 msgstr "Izoh yozing..."
 
 msgid "Only employees assigned in the project composition are shown."
-msgstr "Faqat loyiha tarkibiga biriktirilgan xodimlar ko'rsatiladi."
+msgstr "Faqat loyiha tarkibiga biriktirilgan xodimlar körsatiladi."
 
 msgid "No employees are assigned in this project composition yet. Add them in Projects → Project composition."
-msgstr "Bu loyiha tarkibida hali xodim yo'q. Ularni «Loyihalar → Loyiha tarkibi» bo'limida biriktiring."
+msgstr "Bu loyiha tarkibida hali xodim yöq. Ularni «Loyihalar → Loyiha tarkibi» bölimida biriktiring."
 
 msgid "Nobody found."
-msgstr "Hech kim topilmadi."
+msgstr "Heç kim topilmadi."
 
 msgid "This employee is not assigned in the project composition."
 msgstr "Bu xodim loyiha tarkibiga biriktirilmagan."
@@ -4831,11 +4831,11 @@ msgstr "Yangi"
 
 msgctxt "board column"
 msgid "In progress"
-msgstr "Ishda"
+msgstr "Işda"
 
 msgctxt "board column"
 msgid "Approval"
-msgstr "Kelishuv"
+msgstr "Kelişuv"
 
 msgctxt "board column"
 msgid "Estimate"
@@ -4843,11 +4843,11 @@ msgstr "Smeta"
 
 msgctxt "board column"
 msgid "Formatting"
-msgstr "Rasmiylashtirish"
+msgstr "Rasmiylaştiriş"
 
 msgctxt "board column"
 msgid "Printing"
-msgstr "Chop etish"
+msgstr "Çop etiş"
 
 msgctxt "board column"
 msgid "Closed"
@@ -4855,7 +4855,7 @@ msgstr "Yopilgan"
 
 msgctxt "task kind"
 msgid "All"
-msgstr "Barchasi"
+msgstr "Barçasi"
 
 msgctxt "task kind"
 msgid "Project"
@@ -4877,31 +4877,31 @@ msgid "From the project composition, waiting for the brief"
 msgstr "Loyiha tarkibidan, TT kutilmoqda"
 
 msgid "Brief issued, the assignee accepts it"
-msgstr "TT berilgan, ijrochi qabul qiladi"
+msgstr "TT berilgan, ijroçi qabul qiladi"
 
 msgid "Design, questions and rework"
-msgstr "Loyihalash, savollar, qayta ishlash"
+msgstr "Loyihalaş, savollar, qayta işlaş"
 
 msgid "With the chief engineer or the client"
-msgstr "GIP yoki buyurtmachida"
+msgstr "GIP yoki buyurtmaçida"
 
 msgid "Estimate stage"
-msgstr "Smeta bosqichi"
+msgstr "Smeta bosqiçi"
 
 msgid "Drawing formatting"
-msgstr "Chizmalarni rasmiylashtirish"
+msgstr "Çizmalarni rasmiylaştiriş"
 
 msgid "Printing and handover"
-msgstr "Chop etish va topshirish"
+msgstr "Çop etiş va topşiriş"
 
 msgid "Accepted in the last 30 days"
-msgstr "So'nggi 30 kunda qabul qilinganlar"
+msgstr "Sönggi 30 kunda qabul qilinganlar"
 
 msgid "Has a question"
 msgstr "Savol bor"
 
 msgid "Under review"
-msgstr "Tekshiruvda"
+msgstr "Tekşiruvda"
 
 msgid "Deadline proposed"
 msgstr "Muddat taklif qilingan"
@@ -4910,43 +4910,43 @@ msgid "Task type"
 msgstr "Vazifa turi"
 
 msgid "Project composition section"
-msgstr "Loyiha tarkibi bo'limi"
+msgstr "Loyiha tarkibi bölimi"
 
 msgid "Delete this task? This cannot be undone."
-msgstr "Vazifani o'chirasizmi? Buni qaytarib bo'lmaydi."
+msgstr "Vazifani öçirasizmi? Buni qaytarib bölmaydi."
 
 msgid "Could not move the task."
-msgstr "Vazifani ko'chirib bo'lmadi."
+msgstr "Vazifani köçirib bölmadi."
 
 msgid "Could not delete the task."
-msgstr "Vazifani o'chirib bo'lmadi."
+msgstr "Vazifani öçirib bölmadi."
 
 msgid "One board for all tasks: project composition sections and non-standard tasks move through the same stages. Drag a card to another column to change its stage."
-msgstr "Barcha vazifalar uchun bitta doska: loyiha tarkibi bo'limlari va nostandart vazifalar bir xil bosqichlardan o'tadi. Bosqichni o'zgartirish uchun kartochkani boshqa ustunga suring."
+msgstr "Barça vazifalar uçun bitta doska: loyiha tarkibi bölimlari va nostandart vazifalar bir xil bosqiçlardan ötadi. Bosqiçni özgartiriş uçun kartoçkani boşqa ustunga suring."
 
 msgid "Discipline %(code)s already exists as %(existing)s."
-msgstr "%(code)s fani allaqachon %(existing)s sifatida mavjud."
+msgstr "%(code)s fani allaqaçon %(existing)s sifatida mavjud."
 
 msgid "Discipline updated."
 msgstr "Soha yangilandi."
 
 msgid "This discipline is used in a project composition, its code cannot be changed."
-msgstr "Soha loyiha tarkibida ishlatilmoqda, uning kodini o'zgartirib bo'lmaydi."
+msgstr "Soha loyiha tarkibida işlatilmoqda, uning kodini özgartirib bölmaydi."
 
 msgid "Cards"
-msgstr "Kartochkalar"
+msgstr "Kartoçkalar"
 
 msgid "Table"
 msgstr "Jadval"
 
 msgid "Department"
-msgstr "Bo'lim"
+msgstr "Bölim"
 
 msgid "Only a manager can confirm the project. Send it to the manager — they will get a notification."
-msgstr "Loyihani faqat rahbar tasdiqlay oladi. Rahbarga yuboring — unga bildirishnoma boradi."
+msgstr "Loyihani faqat rahbar tasdiqlay oladi. Rahbarga yuboring — unga bildirişnoma boradi."
 
 msgid "Go to project"
-msgstr "Loyihaga o'tish"
+msgstr "Loyihaga ötiş"
 
 msgid "Confirmed at"
 msgstr "Tasdiqlangan vaqt"
@@ -4955,7 +4955,7 @@ msgid "Confirmed by"
 msgstr "Kim tasdiqlagan"
 
 msgid "Confirmation requested at"
-msgstr "Tasdiq so'ralgan vaqt"
+msgstr "Tasdiq söralgan vaqt"
 
 msgid "Project confirmed"
 msgstr "Loyiha tasdiqlandi"
@@ -4970,22 +4970,22 @@ msgid "Project awaits confirmation"
 msgstr "Loyiha tasdiqni kutmoqda"
 
 msgid "%(user)s asks you to confirm the project \"%(project)s\"."
-msgstr "%(user)s «%(project)s» loyihasini tasdiqlashingizni so'ramoqda."
+msgstr "%(user)s «%(project)s» loyihasini tasdiqlaşingizni söramoqda."
 
 msgid "Sent to the manager for confirmation."
-msgstr "Tasdiqlash uchun rahbarga yuborildi."
+msgstr "Tasdiqlaş uçun rahbarga yuborildi."
 
 msgid "Already sent"
-msgstr "Allaqachon yuborilgan"
+msgstr "Allaqaçon yuborilgan"
 
 msgid "Confirm project"
-msgstr "Loyihani tasdiqlash"
+msgstr "Loyihani tasdiqlaş"
 
 msgid "Send again"
-msgstr "Qayta yuborish"
+msgstr "Qayta yuboriş"
 
 msgid "Send to the manager"
-msgstr "Rahbarga yuborish"
+msgstr "Rahbarga yuboriş"
 
 msgid "Awaiting confirmation"
 msgstr "Tasdiq kutmoqda"
@@ -4994,102 +4994,102 @@ msgid "Only a manager can confirm the project."
 msgstr "Loyihani faqat rahbar tasdiqlay oladi."
 
 msgid "+ Add sub-object"
-msgstr "+ Pod-obyekt qo'shish"
+msgstr "+ Pod-obyekt qöşiş"
 
 msgid "Brief issued"
 msgstr "ТЗ berildi"
 
 msgid "Term proposed"
-msgstr "Muddat kelishuvda"
+msgstr "Muddat kelişuvda"
 
 msgid "On approval"
-msgstr "Kelishuvda"
+msgstr "Kelişuvda"
 
 msgid "On review"
-msgstr "Tekshiruvda"
+msgstr "Tekşiruvda"
 
 msgid "Accepted"
 msgstr "Qabul qilindi"
 
 #, python-format
 msgid "Accept · %(n)s d."
-msgstr "Qabul qilish · %(n)s kun"
+msgstr "Qabul qiliş · %(n)s kun"
 
 msgid "I need a different term"
-msgstr "Menga boshqa muddat kerak"
+msgstr "Menga boşqa muddat kerak"
 
 msgid "The GIP will confirm the term; it counts from that day."
-msgstr "ГИП muddatni tasdiqlaydi; hisob o'sha kundan boshlanadi."
+msgstr "ГИП muddatni tasdiqlaydi; hisob öşa kundan boşlanadi."
 
 msgid "Accept and name the term"
-msgstr "Qabul qilish va muddatni aytish"
+msgstr "Qabul qiliş va muddatni aytiş"
 
 msgid "Submit the work"
-msgstr "Ishni topshirish"
+msgstr "Işni topşiriş"
 
 msgid "Source files (DWG etc.) handed over"
-msgstr "Manba fayllar (DWG va b.) topshirildi"
+msgstr "Manba fayllar (DWG va b.) topşirildi"
 
 msgid "What needs approval"
-msgstr "Nimani kelishish kerak"
+msgstr "Nimani kelişiş kerak"
 
 msgid "While approval is going on, the term is paused and does not count against you."
-msgstr "Kelishuv davomida muddat to'xtatiladi va sizga minus bo'lmaydi."
+msgstr "Kelişuv davomida muddat töxtatiladi va sizga minus bölmaydi."
 
 msgid "Ask a question"
-msgstr "Savol berish"
+msgstr "Savol beriş"
 
 msgid "Question"
 msgstr "Savol"
 
 msgid "Issue the brief"
-msgstr "ТЗ berish"
+msgstr "ТЗ beriş"
 
 msgid "Brief: file link or task text"
-msgstr "ТЗ: faylga havola yoki topshiriq matni"
+msgstr "ТЗ: faylga havola yoki topşiriq matni"
 
 msgid "Term, days (empty: the assignee names it)"
-msgstr "Muddat, kun (bo'sh — ijrochi o'zi aytadi)"
+msgstr "Muddat, kun (böş — ijroçi özi aytadi)"
 
 msgid "The assignee will see the task in «My work» and accept it."
-msgstr "Ijrochi vazifani «Mening ishim»da ko'radi va qabul qiladi."
+msgstr "Ijroçi vazifani «Mening işim»da köradi va qabul qiladi."
 
 #, python-format
 msgid "Confirm the term · %(n)s d."
-msgstr "Muddatni tasdiqlash · %(n)s kun"
+msgstr "Muddatni tasdiqlaş · %(n)s kun"
 
 msgid "Set another term"
-msgstr "Boshqa muddat"
+msgstr "Boşqa muddat"
 
 msgid "Do not confirm"
 msgstr "Tasdiqlamaslik"
 
 msgid "Why (the assignee will see it)"
-msgstr "Nega (ijrochi ko'radi)"
+msgstr "Nega (ijroçi köradi)"
 
 msgid "Has remarks"
 msgstr "Izohlar bor"
 
 msgid "Remarks (the assignee will see them)"
-msgstr "Izohlar (ijrochi ko'radi)"
+msgstr "Izohlar (ijroçi köradi)"
 
 msgid "Take it to the client for approval"
-msgstr "Buyurtmachi bilan kelishaman"
+msgstr "Buyurtmaçi bilan kelişaman"
 
 msgid "Answer"
-msgstr "Javob berish"
+msgstr "Javob beriş"
 
 msgid "Accept the work"
-msgstr "Ishni qabul qilish"
+msgstr "Işni qabul qiliş"
 
 msgid "What to fix (the assignee will see it)"
-msgstr "Nimani tuzatish kerak (ijrochi ko'radi)"
+msgstr "Nimani tuzatiş kerak (ijroçi köradi)"
 
 msgid "A revision counts in the assignee's KPI."
-msgstr "Qayta ishlash ijrochining KPI'siga ta'sir qiladi."
+msgstr "Qayta işlaş ijroçining KPI'siga ta'sir qiladi."
 
 msgid "Waiting for the brief from the GIP. This is a plan: work has not started yet."
-msgstr "ГИП'dan ТЗ kutilmoqda. Bu reja: ish hali boshlanmagan."
+msgstr "ГИП'dan ТЗ kutilmoqda. Bu reja: iş hali boşlanmagan."
 
 #, python-format
 msgid "The brief is issued. Accept the task: the term is %(n)s d. from acceptance."
@@ -5100,36 +5100,36 @@ msgstr "ТЗ berildi. Vazifani qabul qiling va muddatingizni ayting."
 
 #, python-format
 msgid "Term of %(n)s d. proposed. Waiting for the GIP to confirm."
-msgstr "%(n)s kunlik muddat taklif qilindi. ГИП tasdig'i kutilmoqda."
+msgstr "%(n)s kunlik muddat taklif qilindi. ГИП tasdiği kutilmoqda."
 
 msgid "On approval with the client (handled by the GIP). The term is paused."
-msgstr "Buyurtmachida kelishuvda (ГИП olib boradi). Muddat to'xtatilgan."
+msgstr "Buyurtmaçida kelişuvda (ГИП olib boradi). Muddat töxtatilgan."
 
 msgid "On approval with the GIP. The term is paused."
-msgstr "ГИП'da kelishuvda. Muddat to'xtatilgan."
+msgstr "ГИП'da kelişuvda. Muddat töxtatilgan."
 
 msgid "The question went to the GIP. Keep working, the answer will appear here."
-msgstr "Savol ГИП'ga yuborildi. Ishlashda davom eting, javob shu yerda chiqadi."
+msgstr "Savol ГИП'ga yuborildi. Işlaşda davom eting, javob şu yerda çiqadi."
 
 msgid "The work is submitted. Waiting for the GIP to accept it."
-msgstr "Ish topshirildi. ГИП qabul qilishi kutilmoqda."
+msgstr "Iş topşirildi. ГИП qabul qilişi kutilmoqda."
 
 msgid "Sent back for revision. Fix it and submit again."
-msgstr "Qayta ishlashga qaytarildi. Tuzating va qayta topshiring."
+msgstr "Qayta işlaşga qaytarildi. Tuzating va qayta topşiring."
 
 msgid "In progress."
 msgstr "Jarayonda."
 
 #, python-format
 msgid "Overdue by %(n)s d. Submit as soon as possible."
-msgstr "%(n)s kunga kechikdi. Imkon qadar tezroq topshiring."
+msgstr "%(n)s kunga keçikdi. Imkon qadar tezroq topşiring."
 
 msgid "Due today."
-msgstr "Bugun topshirish kerak."
+msgstr "Bugun topşiriş kerak."
 
 #, python-format
 msgid "%(n)s d. left. Report the percentage every day."
-msgstr "Topshirishgacha %(n)s kun. Har kuni foizni belgilang."
+msgstr "Topşirişgaça %(n)s kun. Har kuni foizni belgilang."
 
 msgid "Accepted."
 msgstr "Qabul qilindi."
@@ -5152,10 +5152,10 @@ msgstr "Saqlandi: %(status)s."
 
 #, python-format
 msgid "overdue by %(n)s d."
-msgstr "%(n)s kun kechikdi"
+msgstr "%(n)s kun keçikdi"
 
 msgid "due today"
-msgstr "bugun topshirish"
+msgstr "bugun topşiriş"
 
 #, python-format
 msgid "%(n)s d. left"
@@ -5186,19 +5186,19 @@ msgid "Comment to the report (optional)"
 msgstr "Hisobotga izoh (ixtiyoriy)"
 
 msgid "Update report"
-msgstr "Hisobotni yangilash"
+msgstr "Hisobotni yangilaş"
 
 msgid "Send report"
-msgstr "Hisobotni yuborish"
+msgstr "Hisobotni yuboriş"
 
 msgid "Even if the percentage has not changed, send it: this is the daily report."
-msgstr "Foiz o'zgarmagan bo'lsa ham yuboring: bu kunlik hisobot."
+msgstr "Foiz özgarmagan bölsa ham yuboring: bu kunlik hisobot."
 
 msgid "Composition section"
-msgstr "Tarkib bo'limi"
+msgstr "Tarkib bölimi"
 
 msgid "Accepts the work"
-msgstr "Ishni qabul qiladi"
+msgstr "Işni qabul qiladi"
 
 msgid "Term"
 msgstr "Muddat"
@@ -5207,16 +5207,16 @@ msgid "d."
 msgstr "kun"
 
 msgid "Due by plan"
-msgstr "Reja bo'yicha topshirish"
+msgstr "Reja böyiça topşiriş"
 
 msgid "Actual finish"
-msgstr "Haqiqiy tugash"
+msgstr "Haqiqiy tugaş"
 
 msgid "Source files"
 msgstr "Manba fayllar"
 
 msgid "handed over"
-msgstr "topshirildi"
+msgstr "topşirildi"
 
 msgid "KPI points"
 msgstr "KPI ballari"
@@ -5225,7 +5225,7 @@ msgid "Devbot token"
 msgstr "Devbot tokeni"
 
 msgid "A separate bot from @BotFather (not the main bot's token). The devbot restarts with the new token within a minute."
-msgstr "@BotFather'dan alohida bot (asosiy botning tokeni emas). Devbot bir daqiqa ichida yangi token bilan qayta ishga tushadi."
+msgstr "@BotFather'dan alohida bot (asosiy botning tokeni emas). Devbot bir daqiqa içida yangi token bilan qayta işga tuşadi."
 
 msgid "Devbot username"
 msgstr "Devbot nomi (username)"
@@ -5234,38 +5234,38 @@ msgid "Without @, e.g. aiplatforma_dev_bot"
 msgstr "@ belgisiz, masalan: aiplatforma_dev_bot"
 
 msgid "Devbot Claude (Anthropic) API key"
-msgstr "Devbot uchun Claude (Anthropic) API kaliti"
+msgstr "Devbot uçun Claude (Anthropic) API kaliti"
 
 msgid "Used by Claude Code to change the code. If empty, the Claude key above is used."
-msgstr "Claude Code kodni o'zgartirishda ishlatadi. Bo'sh bo'lsa — yuqoridagi Claude kaliti ishlatiladi."
+msgstr "Claude Code kodni özgartirişda işlatadi. Böş bölsa — yuqoridagi Claude kaliti işlatiladi."
 
 msgid "Devbot Claude model"
 msgstr "Devbot Claude modeli"
 
 msgid "Empty: Claude Code default."
-msgstr "Bo'sh: Claude Code standart modeli."
+msgstr "Böş: Claude Code standart modeli."
 
 msgid "The devbot needs its own bot token, different from the main bot."
-msgstr "Devbot uchun asosiy botdan farqli, alohida bot tokeni kerak."
+msgstr "Devbot uçun asosiy botdan farqli, alohida bot tokeni kerak."
 
 msgid "Devbot: changing the platform code via Telegram"
-msgstr "Devbot: platforma kodini Telegram orqali o'zgartirish"
+msgstr "Devbot: platforma kodini Telegram orqali özgartiriş"
 
 msgid "Online"
-msgstr "Ishlayapti"
+msgstr "Işlayapti"
 
 msgid "Working on a task"
-msgstr "Vazifa ustida ishlayapti"
+msgstr "Vazifa ustida işlayapti"
 
 #, python-format
 msgid "Not responding (%(s)s s)"
 msgstr "Javob bermayapti (%(s)s s)"
 
 msgid "Not installed on the server"
-msgstr "Serverga o'rnatilmagan"
+msgstr "Serverga örnatilmagan"
 
 msgid "Admins write a task to the devbot, Claude Code changes the code and runs the tests in an isolated container, and the change reaches the live site only after the Deploy button is pressed. The server part is installed once: deploy/devbot/README.md"
-msgstr "Adminlar devbotga vazifa yozadi, Claude Code izolyatsiyalangan konteynerda kodni o'zgartiradi va testlarni o'tkazadi; o'zgarish saytga faqat Deploy tugmasi bosilgandan keyin chiqadi. Server qismi bir marta o'rnatiladi: deploy/devbot/README.md"
+msgstr "Adminlar devbotga vazifa yozadi, Claude Code izolyatsiyalangan konteynerda kodni özgartiradi va testlarni ötkazadi; özgariş saytga faqat Deploy tugmasi bosilgandan keyin çiqadi. Server qismi bir marta örnatiladi: deploy/devbot/README.md"
 
 msgid "Current task:"
 msgstr "Joriy vazifa:"
@@ -5274,22 +5274,22 @@ msgid "Who can give commands (admins with a linked Telegram)"
 msgstr "Kim buyruq bera oladi (Telegram'i ulangan adminlar)"
 
 msgid "No admin has linked Telegram yet — link it in your profile, otherwise the devbot will not accept anyone's commands."
-msgstr "Hali hech bir admin Telegram'ini ulamagan — profilingizda ulang, aks holda devbot hech kimning buyrug'ini qabul qilmaydi."
+msgstr "Hali heç bir admin Telegram'ini ulamagan — profilingizda ulang, aks holda devbot heç kimning buyruğini qabul qilmaydi."
 
 msgid "Devbot settings"
 msgstr "Devbot sozlamalari"
 
 msgid "Inquiries"
-msgstr "So'rovlar"
+msgstr "Sörovlar"
 
 msgid "Inquiry"
-msgstr "So'rov"
+msgstr "Sörov"
 
 msgid "May sign and seal"
-msgstr "Imzo va muhr qo'ya oladi"
+msgstr "Imzo va muhr qöya oladi"
 
 msgid "Besides admins: who may put the director's signature and seal on a PDF."
-msgstr "Adminlardan tashqari: PDFga direktor imzosi va muhrini kim qo'ya oladi."
+msgstr "Adminlardan taşqari: PDFga direktor imzosi va muhrini kim qöya oladi."
 
 msgid "Group"
 msgstr "Guruh"
@@ -5313,40 +5313,40 @@ msgid "Offer library"
 msgstr "Takliflar ma'lumotnomasi"
 
 msgid "Open with filters"
-msgstr "Filtrlar bilan ochish"
+msgstr "Filtrlar bilan oçiş"
 
 msgid "All disciplines"
-msgstr "Barcha intizomlar"
+msgstr "Barça intizomlar"
 
 msgid "File type"
 msgstr "Fayl turi"
 
 msgid "All file types"
-msgstr "Barcha fayl turlari"
+msgstr "Barça fayl turlari"
 
 msgid "Folder"
 msgstr "Papka"
 
 msgid "Recipient"
-msgstr "Qabul qiluvchi"
+msgstr "Qabul qiluvçi"
 
 msgid "Me"
-msgstr "O'zimga"
+msgstr "Özimga"
 
 msgid "Send to Telegram"
-msgstr "Telegram'ga yuborish"
+msgstr "Telegram'ga yuboriş"
 
 msgid "One file is sent as is, several files as a ZIP"
-msgstr "Bitta fayl o'zicha, bir nechtasi ZIP qilib yuboriladi"
+msgstr "Bitta fayl öziça, bir neçtasi ZIP qilib yuboriladi"
 
 msgid "Delete selected documents?"
-msgstr "Tanlangan hujjatlar o'chirilsinmi?"
+msgstr "Tanlangan hujjatlar öçirilsinmi?"
 
 msgid "Select documents with files to send."
-msgstr "Yuborish uchun fayli bor hujjatlarni tanlang."
+msgstr "Yuboriş uçun fayli bor hujjatlarni tanlang."
 
 msgid "The recipient has not linked Telegram."
-msgstr "Qabul qiluvchi Telegram'ni ulamagan."
+msgstr "Qabul qiluvçi Telegram'ni ulamagan."
 
 msgid "%(count)s file(s) are being sent to %(name)s in Telegram."
 msgstr "%(count)s ta fayl Telegram orqali %(name)s ga yuborilmoqda."
@@ -5367,32 +5367,32 @@ msgid "The ZIP archive is larger than 50 MB, Telegram does not accept it. Downlo
 msgstr "ZIP arxiv 50 MB dan katta, Telegram uni qabul qilmaydi. ZIP'ni platformadan yuklab oling."
 
 msgid "Telegram did not accept the file. Check that the recipient has not blocked the bot."
-msgstr "Telegram faylni qabul qilmadi. Qabul qiluvchi botni bloklamaganini tekshiring."
+msgstr "Telegram faylni qabul qilmadi. Qabul qiluvçi botni bloklamaganini tekşiring."
 
 msgid "Download ZIP (%(counter)s document)"
 msgid_plural "Download ZIP (%(counter)s documents)"
-msgstr[0] "ZIP yuklab olish (%(counter)s ta hujjat)"
+msgstr[0] "ZIP yuklab oliş (%(counter)s ta hujjat)"
 
 msgid "Service account key (JSON)"
 msgstr "Service account kaliti (JSON)"
 
 msgid "Google Cloud → IAM → Service accounts → Keys → JSON. Paste the whole file content."
-msgstr "Google Cloud → IAM → Service accounts → Keys → JSON. Fayl mazmunini to'liq joylang."
+msgstr "Google Cloud → IAM → Service accounts → Keys → JSON. Fayl mazmunini töliq joylang."
 
 msgid "Root folder ID"
 msgstr "Ildiz papka ID"
 
 msgid "The part of the folder link after /folders/. The folder must be in a Shared Drive (or shared with the service account as Editor)."
-msgstr "Papka havolasidagi /folders/ dan keyingi qism. Papka Shared Drive ichida (yoki service account'ga «Muharrir» sifatida ulashilgan) bo'lishi kerak."
+msgstr "Papka havolasidagi /folders/ dan keyingi qism. Papka Shared Drive içida (yoki service account'ga «Muharrir» sifatida ulaşilgan) bölişi kerak."
 
 msgid "Server copy after upload"
 msgstr "Yuklangandan keyin serverdagi nusxa"
 
 msgid "Deleting saves server disk space; files are then read from Drive."
-msgstr "O'chirish server diskini tejaydi; fayllar keyin Drive'dan o'qiladi."
+msgstr "Öçiriş server diskini tejaydi; fayllar keyin Drive'dan öqiladi."
 
 msgid "Keep"
-msgstr "Saqlash"
+msgstr "Saqlaş"
 
 msgid "Paste the service account JSON key (type «service_account»)."
 msgstr "Service account JSON kalitini joylang (turi «service_account»)."
@@ -5401,7 +5401,7 @@ msgid "Google Drive: document archive"
 msgstr "Google Drive: hujjatlar arxivi"
 
 msgid "Share the root folder (or the Shared Drive) with this address as Editor:"
-msgstr "Ildiz papkani (yoki Shared Drive'ni) shu manzilga «Muharrir» sifatida ulashing:"
+msgstr "Ildiz papkani (yoki Shared Drive'ni) şu manzilga «Muharrir» sifatida ulaşing:"
 
 msgid "Waiting for Drive"
 msgstr "Drive'ga navbatda"
@@ -5413,101 +5413,98 @@ msgid "Drive error"
 msgstr "Drive xatosi"
 
 msgid "A file with this name already exists here, so it was saved as revision %(rev)s of «%(name)s»."
-msgstr "Bu yerda shu nomli fayl bor edi, shuning uchun u «%(name)s» ning %(rev)s-reviziyasi sifatida saqlandi."
+msgstr "Bu yerda şu nomli fayl bor edi, şuning uçun u «%(name)s» ning %(rev)s-reviziyasi sifatida saqlandi."
 
 msgid "Revisions"
 msgstr "Reviziyalar"
 
 msgid "Open folder in Google Drive"
-msgstr "Papkani Google Drive'da ochish"
-
+msgstr "Papkani Google Drive'da oçiş"
 
 msgid "Intermediate file handed over"
-msgstr "Oraliq fayl topshirildi"
-
+msgstr "Oraliq fayl topşirildi"
 
 msgid "Worker PC token"
-msgstr "Ishchi kompyuter tokeni"
+msgstr "Işçi kompyuter tokeni"
 
 msgid "A long random string; put the same value into worker/worker.ini on the worker PC."
-msgstr "Uzun tasodifiy satr; xuddi shuni ishchi kompyuterdagi worker/worker.ini ga yozing."
+msgstr "Uzun tasodifiy satr; xuddi şuni işçi kompyuterdagi worker/worker.ini ga yozing."
 
 msgid "Worker PC: AutoCAD, Word, Excel"
-msgstr "Ishchi kompyuter: AutoCAD, Word, Excel"
+msgstr "Işçi kompyuter: AutoCAD, Word, Excel"
 
 msgid "Offline"
-msgstr "O'chiq"
+msgstr "Öçiq"
 
 msgid "queued: %(q)s, errors: %(e)s"
 msgstr "navbatda: %(q)s, xatolar: %(e)s"
 
 msgid "Setup: worker/README.md"
-msgstr "O'rnatish: worker/README.md"
-
+msgstr "Örnatiş: worker/README.md"
 
 msgid "Agent map"
 msgstr "Agentlar xaritasi"
 
 msgid "Select an agent to see its role."
-msgstr "Vazifasini ko‘rish uchun agentni tanlang."
+msgstr "Vazifasini köriş uçun agentni tanlang."
 
 msgid "Request orchestrator"
-msgstr "So‘rovlar dispetcheri"
+msgstr "Sörovlar dispetçeri"
 
 msgid "Finance and office"
-msgstr "Moliya va xo‘jalik"
+msgstr "Moliya va xöjalik"
 
 msgid "Drawings"
-msgstr "Chizmalar"
+msgstr "Çizmalar"
 
 msgid "Task dispatcher"
-msgstr "Vazifalar dispetcheri"
+msgstr "Vazifalar dispetçeri"
 
 msgid "Collects progress updates and requests intermediate files."
-msgstr "Bajarilish foizini yig‘adi va oraliq faylni so‘raydi."
+msgstr "Bajariliş foizini yiğadi va oraliq faylni söraydi."
 
 msgid "KPI analyst"
-msgstr "KPI tahlilchisi"
+msgstr "KPI tahlilçisi"
 
 msgid "Calculates points and ranks accepted work."
-msgstr "Qabul qilingan vazifalar bo‘yicha ball va reytingni hisoblaydi."
+msgstr "Qabul qilingan vazifalar böyiça ball va reytingni hisoblaydi."
 
 msgid "Treasurer"
-msgstr "G‘aznachi"
+msgstr "Ğaznaçi"
 
 msgid "Prepares project payments for confirmation."
-msgstr "Loyiha to‘lovlarini tasdiqlashga tayyorlaydi."
+msgstr "Loyiha tölovlarini tasdiqlaşga tayyorlaydi."
 
 msgid "Office manager"
-msgstr "Xo‘jalik mudiri"
+msgstr "Xöjalik mudiri"
 
 msgid "Records office expenses and reminds staff about recurring payments."
-msgstr "Ofis xarajatlarini qayd etadi va davriy to‘lovlarni eslatadi."
+msgstr "Ofis xarajatlarini qayd etadi va davriy tölovlarni eslatadi."
 
 msgid "Drawing translator"
-msgstr "Chizmalar tarjimoni"
+msgstr "Çizmalar tarjimoni"
 
 msgid "Translates DWG text and spreadsheet cells."
 msgstr "DWG matnlari va Excel kataklarini tarjima qiladi."
 
 msgid "PDF printer"
-msgstr "PDF chop etuvchi"
+msgstr "PDF çop etuvçi"
 
 msgid "Fills existing stamps and merges drawing layouts into a PDF."
 msgstr ""
-"Mavjud shtamplarni to‘ldiradi va chizma varaqlarini bitta PDFga yig‘adi."
+"Mavjud ştamplarni töldiradi va çizma varaqlarini bitta PDFga yiğadi."
 
 msgid "GOST formatter"
-msgstr "GOST rasmiylashtiruvchisi"
+msgstr "GOST rasmiylaştiruvçisi"
 
 msgid "Applies the approved page setup, title block and fonts to DWG layouts."
-msgstr "DWG varaqlariga tasdiqlangan sahifa sozlamalari, shtamp va shriftlarni qo‘llaydi."
+msgstr "DWG varaqlariga tasdiqlangan sahifa sozlamalari, ştamp va şriftlarni qöllaydi."
 
 msgid "Standards checker"
 msgstr "Normokontrol"
 
 msgid "Checks sheet size, margins and overlapping text."
-msgstr "Varaq o‘lchami, hoshiya va ustma-ust tushgan matnlarni tekshiradi."
+msgstr "Varaq ölçami, hoşiya va ustma-ust tuşgan matnlarni tekşiradi."
 
 msgid "Archivist"
 msgstr "Arxivarius"
@@ -5517,34 +5514,34 @@ msgstr ""
 "Loyiha hujjatlarini topadi va versiyalarni Google Drive’da arxivlaydi."
 
 msgid "Contract secretary"
-msgstr "Kotib-shartnomachi"
+msgstr "Kotib-şartnomaçi"
 
 msgid "Drafts documents and sends PDFs for signature."
 msgstr "Hujjat qoralamalarini tayyorlaydi va PDFni imzoga yuboradi."
 
 msgid "AI calls"
-msgstr "AI chaqiruvlari"
+msgstr "AI çaqiruvlari"
 
 msgid "Daily AI calls"
-msgstr "Kunlar bo‘yicha AI chaqiruvlari"
+msgstr "Kunlar böyiça AI çaqiruvlari"
 
 msgid "Current workload"
 msgstr "Joriy yuklama"
 
 msgid "Worker online"
-msgstr "Ishchi kompyuter ulangan"
+msgstr "Işçi kompyuter ulangan"
 
 msgid "Worker offline"
-msgstr "Ishchi kompyuter oflayn"
+msgstr "Işçi kompyuter oflayn"
 
 msgid "Queued jobs"
-msgstr "Navbatdagi ishlar"
+msgstr "Navbatdagi işlar"
 
 msgid "Running jobs"
-msgstr "Bajarilayotgan ishlar"
+msgstr "Bajarilayotgan işlar"
 
 msgid "Awaiting payment confirmation"
-msgstr "Tasdiq kutayotgan to‘lovlar"
+msgstr "Tasdiq kutayotgan tölovlar"
 
 msgid "Activity log"
 msgstr "Faoliyat jurnali"
@@ -5553,16 +5550,16 @@ msgid "Records"
 msgstr "Yozuvlar"
 
 msgid "Worker jobs"
-msgstr "Ishchi kompyuter ishlari"
+msgstr "Işçi kompyuter işlari"
 
 msgid "Pending payments"
-msgstr "Tasdiqdagi to‘lovlar"
+msgstr "Tasdiqdagi tölovlar"
 
 msgid "Operation"
 msgstr "Amal"
 
 msgid "Requested by"
-msgstr "So‘rovchi"
+msgstr "Sörovçi"
 
 msgid "Success"
 msgstr "Muvaffaqiyatli"
@@ -5571,25 +5568,25 @@ msgid "Error"
 msgstr "Xato"
 
 msgid "Empty response"
-msgstr "Bo‘sh javob"
+msgstr "Böş javob"
 
 msgid "Office expense"
 msgstr "Ofis xarajati"
 
 msgid "Project payment"
-msgstr "Loyiha to‘lovi"
+msgstr "Loyiha tölovi"
 
 msgid "Pages"
 msgstr "Sahifalar"
 
 msgid "No worker jobs yet."
-msgstr "Ishchi kompyuterga hali ish yuborilmagan."
+msgstr "Işçi kompyuterga hali iş yuborilmagan."
 
 msgid "No payments awaiting confirmation."
-msgstr "Tasdiq kutayotgan to‘lovlar yo‘q."
+msgstr "Tasdiq kutayotgan tölovlar yöq."
 
 msgid "DWG → PDF + shtamp"
-msgstr "DWG → PDF va shtamp"
+msgstr "DWG → PDF va ştamp"
 
 msgid "DWG tarjima"
 msgstr "DWG tarjimasi"
@@ -5616,7 +5613,7 @@ msgid "Xato"
 msgstr "Xato"
 
 msgid "Open 3D office"
-msgstr "3D ofisga kirish"
+msgstr "3D ofisga kiriş"
 
 msgid "3D agent office"
 msgstr "Agentlarning 3D ofisi"
@@ -5625,31 +5622,31 @@ msgid "Office floor"
 msgstr "Ofis maketi"
 
 msgid "Select a desk or choose an agent from the list."
-msgstr "Stolga bosing yoki ro‘yxatdan agentni tanlang."
+msgstr "Stolga bosing yoki röyxatdan agentni tanlang."
 
 msgid "Rotate left"
-msgstr "Chapga burish"
+msgstr "Çapga buriş"
 
 msgid "Rotate right"
-msgstr "O‘ngga burish"
+msgstr "Öngga buriş"
 
 msgid "Zoom out"
-msgstr "Uzoqlashtirish"
+msgstr "Uzoqlaştiriş"
 
 msgid "Zoom in"
-msgstr "Yaqinlashtirish"
+msgstr "Yaqinlaştiriş"
 
 msgid "Reset view"
-msgstr "Asl ko‘rinish"
+msgstr "Asl köriniş"
 
 msgid "AI calls in 24 hours"
-msgstr "Oxirgi 24 soatdagi AI chaqiruvlari"
+msgstr "Oxirgi 24 soatdagi AI çaqiruvlari"
 
 msgid "View records"
-msgstr "Yozuvlarni ko‘rish"
+msgstr "Yozuvlarni köriş"
 
 msgid "No active records"
-msgstr "Faol ish qayd etilmagan"
+msgstr "Faol iş qayd etilmagan"
 
 msgid "Waiting"
 msgstr "Kutilmoqda"
@@ -5658,30 +5655,30 @@ msgid "Planned"
 msgstr "Rejada"
 
 msgid "Update unavailable"
-msgstr "Yangilab bo‘lmadi"
+msgstr "Yangilab bölmadi"
 
 msgid "Last update"
-msgstr "Oxirgi yangilanish"
+msgstr "Oxirgi yangilaniş"
 
 #: apps/core/runtime_config.py
 msgid "Speech-to-text"
-msgstr "Nutqni matnga o'girish"
+msgstr "Nutqni matnga ögiriş"
 
 #: apps/core/runtime_config.py
 msgid "Automatic: OpenAI Whisper if its key is set, then Gemini, then local faster-whisper."
-msgstr "Avtomatik: OpenAI kaliti bo'lsa Whisper, keyin Gemini, keyin lokal faster-whisper."
+msgstr "Avtomatik: OpenAI kaliti bölsa Whisper, keyin Gemini, keyin lokal faster-whisper."
 
 #: apps/core/runtime_config.py
 msgid "OpenAI API key (speech-to-text only)"
-msgstr "OpenAI API kaliti (faqat ovozni matnga o'girish)"
+msgstr "OpenAI API kaliti (faqat ovozni matnga ögiriş)"
 
 #: apps/core/runtime_config.py
 msgid "Speech-to-text model"
-msgstr "Nutqni aniqlash modeli"
+msgstr "Nutqni aniqlaş modeli"
 
 #: apps/core/runtime_config.py
 msgid "OpenAI: whisper-1 or gpt-4o-transcribe. Empty: whisper-1."
-msgstr "OpenAI: whisper-1 yoki gpt-4o-transcribe. Bo'sh: whisper-1."
+msgstr "OpenAI: whisper-1 yoki gpt-4o-transcribe. Böş: whisper-1."
 
 #: apps/core/runtime_config.py
 msgid "Local Whisper model"
@@ -5689,7 +5686,7 @@ msgstr "Lokal Whisper modeli"
 
 #: apps/core/runtime_config.py
 msgid "faster-whisper model size: small, medium, large-v3. Empty: small."
-msgstr "faster-whisper modeli o'lchami: small, medium, large-v3. Bo'sh: small."
+msgstr "faster-whisper modeli ölçami: small, medium, large-v3. Böş: small."
 
 #: apps/core/runtime_config.py
 msgid "Finance spreadsheet ID"
@@ -5697,23 +5694,23 @@ msgstr "Moliya jadvali ID"
 
 #: apps/core/runtime_config.py
 msgid "The part of the «Финансы GASTEC 2026» link after /d/. Share it with the service account as Editor. Empty: operations stay only on the platform."
-msgstr "«Финансы GASTEC 2026» havolasidagi /d/ dan keyingi qism. Servis-akkauntga Muharrir huquqi bilan ulashing. Bo'sh: operatsiyalar faqat platformada."
+msgstr "«Финансы GASTEC 2026» havolasidagi /d/ dan keyingi qism. Servis-akkauntga Muharrir huquqi bilan ulaşing. Böş: operatsiyalar faqat platformada."
 
 #: apps/core/runtime_config.py
 msgid "Operations tab"
-msgstr "Operatsiyalar varag'i"
+msgstr "Operatsiyalar varaği"
 
 #: apps/core/runtime_config.py
 msgid "Empty: Операции"
-msgstr "Bo'sh: Операции"
+msgstr "Böş: Операции"
 
 #: apps/core/runtime_config.py
 msgid "People tab"
-msgstr "Odamlar varag'i"
+msgstr "Odamlar varaği"
 
 #: apps/core/runtime_config.py
 msgid "Empty: Люди"
-msgstr "Bo'sh: Люди"
+msgstr "Böş: Люди"
 
 #: apps/core/runtime_config.py
 msgid "Header row"
@@ -5721,7 +5718,7 @@ msgstr "Sarlavha qatori"
 
 #: apps/core/runtime_config.py
 msgid "Empty: 1"
-msgstr "Bo'sh: 1"
+msgstr "Böş: 1"
 
 #: apps/core/runtime_config.py
 msgid "Operation columns (JSON)"
@@ -5729,4 +5726,43 @@ msgstr "Operatsiya ustunlari (JSON)"
 
 #: apps/core/runtime_config.py
 msgid "Field → header. Fields: number, date, project, who, cat, method, uzs, usd, note, contract, status. Only these columns are written; formula columns are not touched."
-msgstr "Maydon → sarlavha. Maydonlar: number, date, project, who, cat, method, uzs, usd, note, contract, status. Faqat shu ustunlarga yoziladi; formulali ustunlarga tegilmaydi."
+msgstr "Maydon → sarlavha. Maydonlar: number, date, project, who, cat, method, uzs, usd, note, contract, status. Faqat şu ustunlarga yoziladi; formulali ustunlarga tegilmaydi."
+
+msgid "All stages"
+msgstr "Barça bosqiçlar"
+
+msgid "Detailed design"
+msgstr "Işçi loyiha"
+
+msgid "Adaptation"
+msgstr "Moslaştiriş"
+
+msgid "Technical specification"
+msgstr "Texnik topşiriq"
+
+msgid "APZ (architectural planning assignment)"
+msgstr "APZ"
+
+msgid "Cadastre"
+msgstr "Kadastr"
+
+msgid "Geology"
+msgstr "Geologiya"
+
+msgid "Topographic survey"
+msgstr "Toposyomka"
+
+msgid "Ecology"
+msgstr "Ekologiya"
+
+msgid "Media"
+msgstr "Media"
+
+msgid "Source data"
+msgstr "Dastlabki ma'lumotlar"
+
+msgid "All documents"
+msgstr "Barça hujjatlar"
+
+msgid "Could not load the history."
+msgstr "Tarixni yuklab bölmadi."

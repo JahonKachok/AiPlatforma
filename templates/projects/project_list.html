@@ -74,8 +74,8 @@
       </select>
 
       {# "Category" is the project stage — the only category axis the model has. #}
-      <select name="stage" class="prj-select" aria-label="{% trans 'All categories' %}">
-        <option value="">{% trans "All categories" %}</option>
+      <select name="stage" class="prj-select" aria-label="{% trans 'All stages' %}">
+        <option value="">{% trans "All stages" %}</option>
         {% for value, label in stages %}
           <option value="{{ value }}" {% if value == stage %}selected{% endif %}>{{ label }}</option>
         {% endfor %}

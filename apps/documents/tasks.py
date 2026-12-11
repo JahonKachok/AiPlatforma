@@ -1,5 +1,9 @@
+import logging
+
 from celery import shared_task
 from django.utils.translation import gettext as _
+
+logger = logging.getLogger(__name__)
 
 
 @shared_task
@@ -97,4 +101,48 @@ def sync_pending_to_drive(limit=200):
     from .mdr import sync_revision
     for version in DocumentVersion.objects.filter(mdr_state="pending", drive_status=DriveStatus.SYNCED).order_by("created_at")[:limit]:
         sync_revision(version)
+    return count
+
+
+@shared_task
+def create_project_folders(project_id):
+    """Yangi loyiha uchun Drive'da dastlabki ma'lumotlar papkalarini ochadi."""
+    import requests
+
+    from apps.projects.models import Project
+
+    from . import drive
+    from .archivist import ensure_source_folders
+
+    project = Project.objects.filter(pk=project_id).first()
+    if project is None or not drive.is_configured():
+        return False
+    try:
+        ensure_source_folders(project)
+    except (drive.DriveError, requests.RequestException):
+        # pull_from_drive keyingi ishga tushishida qayta urinadi.
+        logger.exception("Drive folders for project %s failed", project_id)
+        return False
+    return True
+
+
+@shared_task
+def pull_from_drive():
+    """Faol loyihalarning Drive papkalarini ochadi va yangi fayllarini platformaga oladi."""
+    import requests
+
+    from apps.projects.models import Project
+
+    from . import drive
+    from .archivist import forget_project_folders, pull_source_files
+
+    if not drive.is_configured():
+        return 0
+    count = 0
+    for project in Project.objects.filter(status=Project.Status.ACTIVE).select_related("created_by"):
+        try:
+            count += pull_source_files(project)
+        except (drive.DriveError, requests.RequestException):
+            logger.exception("Drive pull for project %s failed", project.pk)
+            forget_project_folders(project)
     return count

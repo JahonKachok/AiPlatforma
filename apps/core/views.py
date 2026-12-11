@@ -6,46 +6,18 @@ from django.contrib.contenttypes.models import ContentType
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import redirect, render
-from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import content_disposition_header, url_has_allowed_host_and_scheme
-from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 from django.views.static import serve
 
 from apps.accounts.models import User
-from apps.finance.permissions import can_manage_finance
-from apps.documents.models import ApprovalStage, ApprovalStatus, AuditLog, Document, DocumentStatus
+from apps.documents.models import ApprovalStage, AuditLog, Document
 from apps.projects.models import Project
 from apps.projects.permissions import visible_projects_for
-from apps.projects.queries import attach_card_fields, card_queryset
 from apps.tasks.models import Task
 
-SPARK_WEEKS = 8
-DASHBOARD_PROJECTS = 5
-DASHBOARD_TEAM = 6
 DASHBOARD_ACTIVITY = 8
-
-
-def _week_starts(today, weeks=SPARK_WEEKS):
-    """Monday of each of the last `weeks` weeks, oldest first."""
-    this_monday = today - timedelta(days=today.weekday())
-    return [this_monday - timedelta(weeks=offset) for offset in range(weeks - 1, -1, -1)]
-
-
-def _bucket_by_week(dates, week_starts):
-    """Count `dates` into the week buckets. Returns a plain list of ints, which
-    is all the sparkline needs — no interpolation, no invented points."""
-    counts = [0] * len(week_starts)
-    last = len(week_starts) - 1
-    for value in dates:
-        if value is None or value < week_starts[0]:
-            continue
-        for index in range(last, -1, -1):
-            if value >= week_starts[index]:
-                counts[index] += 1
-                break
-    return counts
 
 
 def _visible_audit_log(user, projects):
@@ -101,126 +73,15 @@ def _latest_ai_report(user):
 def dashboard(request):
     user = request.user
     projects = visible_projects_for(user)
-    tasks = Task.objects.filter(project__in=projects)
-    documents = Document.objects.filter(project__in=projects)
-
     now = timezone.now()
-    today = timezone.localdate()
-    week_starts = _week_starts(today)
-    month_ago = today - timedelta(days=30)
-    week_ahead = today + timedelta(days=7)
-
-    open_tasks = tasks.exclude(status__in=[Task.Status.COMPLETED, Task.Status.APPROVED])
-    overdue_tasks = open_tasks.filter(deadline__lt=today)
-    pending_documents = documents.filter(status=DocumentStatus.REVIEW)
-
-    # --- KPI cards -------------------------------------------------------
-    # Every figure, hint and sparkline point below is derived from the rows the
-    # user may see. Where the data cannot support a comparison (there is no
-    # status history in this schema, so "+12% vs last month" is not knowable)
-    # the card shows a second real measure instead of an invented percentage.
-    active_projects = projects.filter(status=Project.Status.ACTIVE)
-    in_progress_tasks = tasks.filter(status=Task.Status.IN_PROGRESS)
-
-    project_weeks = _bucket_by_week(
-        [d.date() for d in projects.values_list("created_at", flat=True) if d],
-        week_starts,
-    )
-    task_weeks = _bucket_by_week(
-        [d.date() for d in tasks.values_list("created_at", flat=True) if d],
-        week_starts,
-    )
-    approval_weeks = _bucket_by_week(
-        [
-            d.date()
-            for d in ApprovalStage.objects.filter(document__in=documents).values_list(
-                "created_at", flat=True
-            )
-            if d
-        ],
-        week_starts,
-    )
-    # For "overdue" the meaningful series is when the deadlines fell, counted
-    # only for tasks that are still open — i.e. the backlog as it built up.
-    overdue_weeks = _bucket_by_week(
-        list(overdue_tasks.values_list("deadline", flat=True)), week_starts,
-    )
-
-    kpi_cards = [
-        {
-            "key": "projects", "tone": "blue",
-            "label": _("Active projects"),
-            "value": active_projects.count(),
-            "hint": _("%(n)s created in 30 days") % {
-                "n": projects.filter(created_at__date__gte=month_ago).count()
-            },
-            "spark": project_weeks,
-            "url": f"{reverse('projects:list')}?status=active",
-        },
-        {
-            "key": "tasks", "tone": "green",
-            "label": _("Tasks in progress"),
-            "value": in_progress_tasks.count(),
-            "hint": _("%(n)s assigned to you") % {
-                "n": in_progress_tasks.filter(assignee=user).count()
-            },
-            "spark": task_weeks,
-            "url": reverse("tasks:board"),
-        },
-        {
-            "key": "approvals", "tone": "amber",
-            "label": _("Pending approvals"),
-            "value": pending_documents.count(),
-            "hint": _("%(n)s waiting for you") % {
-                "n": ApprovalStage.objects.filter(
-                    reviewer=user, status=ApprovalStatus.PENDING, document__in=documents,
-                ).count()
-            },
-            "spark": approval_weeks,
-            "url": reverse("documents:approvals"),
-        },
-        {
-            "key": "overdue", "tone": "red",
-            "label": _("Overdue tasks"),
-            "value": overdue_tasks.count(),
-            "hint": _("%(n)s due this week") % {
-                "n": open_tasks.filter(deadline__gte=today, deadline__lte=week_ahead).count()
-            },
-            "spark": overdue_weeks,
-            "url": f"{reverse('tasks:board')}?view=list",
-        },
-    ]
-
-    # --- Active projects list -------------------------------------------
-    recent_projects = list(
-        card_queryset(active_projects).order_by("-updated_at")[:DASHBOARD_PROJECTS]
-    )
-    attach_card_fields(recent_projects, today=today)
-
-    # --- Team ------------------------------------------------------------
-    # Colleagues on the projects this user can see, not the whole directory —
-    # for admins and managers visible_projects_for() is everything anyway.
-    team = (
-        User.objects.filter(is_active=True, project_memberships__project__in=projects)
-        .exclude(pk=user.pk)
-        .distinct()
-        .prefetch_related("disciplines")[:DASHBOARD_TEAM]
-    )
-
     ai_report = _latest_ai_report(user)
 
     return render(request, "core/dashboard.html", {
-        "kpi_cards": kpi_cards,
-        "recent_projects": recent_projects,
-        "can_view_budget": can_manage_finance(user),
-        "recent_tasks": tasks.select_related("assignee", "project").order_by("-created_at")[:6],
-        "team": team,
         "ai_report": ai_report,
         # "New" means exactly that: produced in the last 24 hours. No badge
         # is shown for an old report.
         "ai_report_is_new": bool(ai_report and ai_report.created_at >= now - timedelta(days=1)),
         "recent_activity": _visible_audit_log(user, projects)[:DASHBOARD_ACTIVITY],
-        "now": now,
     })
 
 

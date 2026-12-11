@@ -1,0 +1,12 @@
+{% load i18n dashboard_extras %}
+<ul class="pd-hist">
+  {% for entry in entries %}
+    <li class="pd-hist-item">
+      <p><b>{{ entry.user|default:_("System") }}</b> <span>{{ entry.action|activity_label }}</span></p>
+      {% for change in entry.changes %}<p class="pd-hist-change">{{ change }}</p>{% endfor %}
+      <time>{{ entry.created_at|date:"d.m.Y H:i" }}</time>
+    </li>
+  {% empty %}
+    <li class="pd-hist-empty">{% trans "No history yet." %}</li>
+  {% endfor %}
+</ul>

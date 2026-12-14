@@ -637,3 +637,35 @@ button.hw-row:hover .hw-name { color: var(--ink); text-decoration: underline; }
 .embed .mx-meta .mx-p { min-width: 2.1rem; }
 @media (max-width: 560px) { .embed .mx-ava { display: none; } .embed .mx-table tbody th.mx-who { padding: .5rem; } }
 @media (prefers-reduced-motion: reduce) { .embed .mx-item, .embed .btn { transition: none; } .embed .mx-item:hover { transform: none; } }
+
+/* ============ 12.12.2026 izohlari ============ */
+/* Filtrlar qator boshidan boshlanadi, «обновлено HH:MM» — o'ng chetda */
+.embed .brand { order: 2; margin-right: 0; margin-left: auto; }
+.embed .filters { order: 1; }
+/* Loyiha sahifasidagi «Состав» / «График» tabi: faqat shu loyiha — yuqori filtrlar va loyiha tanlash kerak emas */
+.in-project .filters, .in-project #cp-project, .in-project #pl-project { display: none !important; }
+/* «+ Задача» — tezkor forma yon tomondan chiqadi */
+.q-drawer-back { position: fixed; inset: 0; z-index: 40; background: rgba(15, 23, 42, .35); }
+.q-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 41; width: min(26rem, 100vw); display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4); overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -18px 0 40px -24px rgba(0, 0, 0, .55); transform: translateX(100%); transition: transform .2s ease; }
+.q-drawer.open { transform: none; }
+.q-drawer-h { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.q-drawer-h h2 { margin: 0; font-size: 16px; }
+.quick.q-col { grid-template-columns: minmax(0, 1fr); }
+.q-drawer > .btn { align-self: flex-start; }
+@media (prefers-reduced-motion: reduce) { .q-drawer { transition: none; } }
+/* «Моя работа»: oynalar ixcham — keng ekranda yonma-yon, bo'sh blok bir qatorda */
+.page.mw { max-width: none; }
+.mw-wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--s3); align-items: start; }
+.mw-wrap > .mw-hello, .mw-wrap > .mw-kpi, .mw-wrap > .card.empty { grid-column: 1 / -1; }
+.mw-wrap > .card { padding: 10px 14px; margin: 0; }
+.mw-wrap > .card .card-h { margin-bottom: 6px; }
+.mw-wrap > .card h2 { font-size: 15px; }
+.mw-dec.is-empty { padding: 6px 14px; }
+.mw-dec.is-empty .card-h { margin: 0; }
+.mw-hello h2 { font-size: 18px; }
+.mw-group { padding: 2px 12px 10px; }
+.mw-group > summary { padding: 8px 0; }
+.mw-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 8px; }
+.mw-card { padding: 8px 10px; gap: 4px; }
+.mw-ctitle { font-size: 14px; }
+.mw-rrow { gap: 8px; }

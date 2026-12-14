@@ -4,7 +4,7 @@
 {% block page_title %}{{ project.name }}{% endblock %}
 {% block page_subtitle %}{% trans "Upload the project's documents." %}{% endblock %}
 {% block extra_head %}
-  <link rel="stylesheet" href="{% static 'css/project-detail.css' %}?v=4">
+  <link rel="stylesheet" href="{% static 'css/project-detail.css' %}?v=6">
 {% endblock %}
 {% block content %}
 {% include "projects/_wizard_steps.html" with active_step=2 %}
@@ -12,6 +12,9 @@
 <div class="card wizard-fade-in max-w-3xl space-y-4 p-6">
   {# Ro'yxat ko'rinishi: har bir hujjat turi — bitta qator; faylni butun qatorga tashlash mumkin. #}
   <p class="pd-src-hint">{% trans "Drag files here or click to choose (you can select several)" %}</p>
+  {% if drive_on %}
+  <p class="pd-src-hint">{% trans "Synced with Google Drive: files uploaded here go to the project folder «Исходные данные/<type>», and files put into those Drive folders appear here within 10 minutes. A file deleted here goes to the Drive trash." %}</p>
+  {% endif %}
   <div class="pd-src-grid pd-src-list" id="wizard-upload-grid" data-compact="1"
        data-msg-upload-error="{% trans 'Upload failed.' %}"
        data-msg-network-error="{% trans 'Network error — please try again.' %}"
@@ -25,6 +28,7 @@
         <div class="pd-src-head">
           <span class="pd-src-name" title="{{ item.label }}">{{ item.label }}</span>
           <span class="pd-src-count"{% if not item.documents %} hidden{% endif %}>{{ item.documents|length }}</span>
+          {% if item.drive_url %}<a class="pd-src-drive" href="{{ item.drive_url }}" target="_blank" rel="noopener" title="{% trans 'Open the folder in Google Drive' %}">Drive</a>{% endif %}
           <label class="pd-src-add" title="{% trans 'Drag files here or click to choose (you can select several)' %}">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
             <span>{% trans "Upload" %}</span>

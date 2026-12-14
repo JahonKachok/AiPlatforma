@@ -85,6 +85,8 @@ BOARD_HINTS = {
     "print": _("Printing and handover"),
     "closed": _("Accepted in the last 30 days"),
 }
+NS_COLUMNS = ("new", "work", "closed")
+NS_FOLD = {"draft": "new", "appr": "work", "smeta": "work", "form": "work", "print": "work"}
 TASK_KINDS = (("", pgettext_lazy("task kind", "All")), ("project", pgettext_lazy("task kind", "Project")),
               ("other", pgettext_lazy("task kind", "Non-standard")))
 TASK_VIEWS = (("kanban", _("Kanban")), ("list", _("List")), ("calendar", _("Calendar")))
@@ -218,17 +220,22 @@ def task_board(request):
         codes = _section_codes(rows)
         visible_ids = set(visible_projects_for(request.user).values_list("pk", flat=True))
         since = date.today() - timedelta(days=CLOSED_DAYS)
-        by_col = {key: [] for key in BOARD_LABELS}
+        # Nostandart vazifalarda loyiha bosqichlari (qoralama, smeta, oformleniye, pechat) yo'q —
+        # faqat «Новая», «В работе», «Закрыто»; oraliq holatlar yaqin ustunga qo'shiladi.
+        keys = NS_COLUMNS if kind == "other" else tuple(BOARD_LABELS)
+        by_col = {key: [] for key in keys}
         for task, wf, status, col in rows:
             if col is None or (col == "closed" and (wf.finished_at or task.updated_at.date()) < since):
                 continue
+            if kind == "other":
+                col = NS_FOLD.get(col, col)
             by_col[col].append({
                 "task": task, "number": wf.number, "note": SUBSTATUS.get(status, ""),
                 "code": codes.get(wf.section, ""), "project_kind": wf.flow == Flow.PROJECT,
                 "can_move": can_move(request.user, task, wf, visible_ids),
                 "can_delete": can_manage_task(request.user, task),
             })
-        context["columns"] = [(key, BOARD_LABELS[key], BOARD_HINTS[key], by_col[key]) for key in BOARD_LABELS]
+        context["columns"] = [(key, BOARD_LABELS[key], BOARD_HINTS[key], by_col[key]) for key in keys]
 
     return render(request, "tasks/task_board.html", context)
 

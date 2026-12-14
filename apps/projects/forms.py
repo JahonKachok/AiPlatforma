@@ -23,7 +23,7 @@ class ProjectForm(StyledFormMixin, forms.ModelForm):
         fields = [
             "name", "image", "description", "client_name",
             "region", "address", "latitude", "longitude",
-            "stage", "status", "start_date", "deadline", "budget", "currency",
+            "stage", "status", "start_date", "deadline", "budget", "currency", "show_on_site",
         ]
         widgets = {
             "start_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),

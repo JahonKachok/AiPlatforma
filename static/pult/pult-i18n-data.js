@@ -1483,5 +1483,15 @@ window.PULT_I18N_DATA = [
   ["Вид", "Köriniş", "View"],
   ["сдать до {0}", "topşiriş muddati {0}", "due by {0}"],
   ["Задач пока нет.", "Hozirça vazifa yöq.", "No tasks yet."],
-  ["Строки — исполнители, столбцы — проекты. В ячейке задачи по порядку сдачи: срок и процент выполнения. Красный срок — просрочено. Нажмите на задачу, чтобы открыть её.", "Qatorlar — ijroçilar, ustunlar — loyihalar. Katakda vazifalar topşiriş tartibida: muddati va bajariliş foizi. Qizil muddat — keçikkan. Oçiş uçun vazifani bosing.", "Rows are assignees, columns are projects. Each cell lists tasks by due date with deadline and progress. A red date is overdue. Click a task to open it."]
+  ["Строки — исполнители, столбцы — проекты. В ячейке задачи по порядку сдачи: срок и процент выполнения. Красный срок — просрочено. Нажмите на задачу, чтобы открыть её.", "Qatorlar — ijroçilar, ustunlar — loyihalar. Katakda vazifalar topşiriş tartibida: muddati va bajariliş foizi. Qizil muddat — keçikkan. Oçiş uçun vazifani bosing.", "Rows are assignees, columns are projects. Each cell lists tasks by due date with deadline and progress. A red date is overdue. Click a task to open it."],
+  ["Полная форма задачи", "Vazifaning töliq şakli", "Full task form"],
+  ["Без срока — статус «Новая».", "Muddatsiz — «Yangi» holati.", "No deadline — status \"New\"."],
+  ["Разделы проектов: оплата и договоры", "Loyiha bölimlari: tölov va şartnomalar", "Project sections: payment and contracts"],
+  ["Любая оплата", "Istalgan tölov", "Any payment"],
+  ["По договору", "Şartnoma böyiça", "By contract"],
+  ["Поиск по разделам", "Bölimlar böyiça qidiruv", "Search sections"],
+  ["Нет разделов по выбранным условиям.", "Tanlangan şartlarga mos bölim yöq.", "No sections match the filters."],
+  ["Исполнителям поставлено задач: {0}. Они уже в разделе «Задачи».", "Ijroçilarga {0} ta vazifa qöyildi. Ular «Vazifalar» bölimida.", "Tasks assigned to performers: {0}. They are already in \"Tasks\"."],
+  ["Исполнитель и стоимость раздела задаются в «Составе проекта» (вкладка проекта). Договоры с исполнителями и задачи создаются автоматически, как только разделу назначен исполнитель.", "Bölim ijroçisi va narxi «Loyiha tarkibi»da (loyiha tabi) beriladi. Ijroçi tayinlanişi bilan vazifa va şartnoma avtomatik yaratiladi.", "The performer and price of a section are set in \"Project composition\" (project tab). Tasks and contracts are created automatically once a performer is assigned."],
+  ["Оплата по договору: кнопка «Оплатить» откроет форму операции с уже выбранным договором. Договоры с исполнителями создаются автоматически из состава проекта, остальные — в админке платформы.", "Şartnoma böyiça tölov: «Tölaş» tugmasi şartnoma tanlangan operatsiya şaklini oçadi. Ijroçilar bilan şartnomalar loyiha tarkibidan avtomatik yaratiladi, qolganlari — platforma admin panelida.", "Contract payment: \"Pay\" opens the operation form with the contract selected. Contracts with performers are created automatically from the project composition, others in the platform admin."],
 ];

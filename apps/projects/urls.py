@@ -63,4 +63,5 @@ urlpatterns = [
         views.project_documents_download_zip, name="documents_download_zip",
     ),
     path("<uuid:pk>/wizard/confirm/", views.project_wizard_confirm, name="wizard_confirm"),
+    path("<uuid:pk>/location/telegram/", views.project_send_location, name="send_location"),
 ]

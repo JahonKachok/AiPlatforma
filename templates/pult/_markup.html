@@ -51,17 +51,6 @@
 
   <section class="page" id="p-tasks" hidden>
     <div class="card">
-      <h2>Быстро поставить задачу</h2>
-      <div class="quick">
-        <label class="q-task">Что сделать<input class="ctl" id="q-task" placeholder="Например: перевести спецификацию ТХ" autocomplete="off"></label>
-        <label>Кому<select class="ctl" id="q-person"></select></label>
-        <label>Проект<select class="ctl" id="q-project"></select></label>
-        <label>Дней<input class="ctl num" id="q-days" type="number" min="0" step="1" placeholder="—"></label>
-        <button type="button" class="btn primary" id="q-save">Поставить</button>
-      </div>
-      <p class="note">Без срока — статус «Новая». Полная форма — «+ Задача».</p>
-    </div>
-    <div class="card">
       <div class="card-h"><h2>Все задачи <span class="note" id="t-count"></span></h2>
         <div class="chips">
           <div class="seg" id="t-view" role="group" aria-label="Вид"><button type="button" data-v="matrix">Матрица</button><button type="button" data-v="list">Список</button></div>
@@ -123,9 +112,7 @@
         <div class="chips">
           <select class="ctl" id="cp-project" aria-label="Проект"></select>
           <button type="button" class="btn primary sm" id="cp-obj">+ Объекты</button>
-          <button type="button" class="btn sm" id="cp-import" title="Перенести объекты и дисциплины, введённые в мастере проекта платформы">Из объектов платформы</button>
           <button type="button" class="btn sm" id="cp-ciph">Правила шифра</button>
-          <button type="button" class="btn sm" id="cp-sync">Задачи и договоры</button>
           <button type="button" class="btn sm" id="cp-move">Перенести в график</button>
           <button type="button" class="btn sm" id="cp-xlsx" hidden>Excel</button>
           <button type="button" class="btn sm" id="cp-pdf" hidden>PDF</button>
@@ -142,7 +129,6 @@
     </div>
     <div class="card">
       <div class="card-h"><h2>Ведомость состава <span class="note" id="cp-list-count"></span></h2></div>
-      <div class="pl-sum" id="cp-fin"></div>
       <div id="cp-rule"></div>
       <div class="scroll"><table id="cp-list"></table></div>
     </div>
@@ -214,6 +200,17 @@
         <div class="chips"><input class="ctl" type="search" id="op-search" placeholder="Поиск" aria-label="Поиск по операциям"><button class="btn primary sm" id="btn-op2">+ Операция</button></div></div>
       <div class="scroll"><table id="op-table"><thead><tr><th class="r">№</th><th>Дата</th><th>Проект</th><th>Кто / контрагент</th><th>Категория</th><th class="r">Сумма, сум</th><th class="r">Сумма, $</th><th class="hide-narrow">Договор</th><th class="hide-narrow">Примечание</th><th class="hide-narrow">Кто внёс</th></tr></thead><tbody></tbody></table></div>
     </div>
+    <div class="card">
+      <div class="card-h"><h2>Разделы проектов: оплата и договоры <span class="note" id="mc-count"></span></h2>
+        <div class="chips">
+          <select class="ctl" id="mc-project" aria-label="Проект"><option value="">Все проекты</option></select>
+          <select class="ctl" id="mc-pay" aria-label="Оплата"><option value="">Любая оплата</option><option value="Договор">По договору</option><option value="Оклад">Оклад</option><option value="none">Без исполнителя</option></select>
+          <input class="ctl" type="search" id="mc-search" placeholder="Поиск" aria-label="Поиск по разделам">
+        </div></div>
+      <div class="pl-sum" id="mc-sum"></div>
+      <div class="scroll" style="max-height: 32rem"><table id="mc-table"></table></div>
+      <p class="note">Исполнитель и стоимость раздела задаются в «Составе проекта» (вкладка проекта). Договоры с исполнителями и задачи создаются автоматически, как только разделу назначен исполнитель.</p>
+    </div>
     <div class="card"><h2>По месяцам</h2><div class="scroll"><table id="month-table"><thead><tr><th>Месяц</th><th class="r">Приход, сум</th><th class="r">Расход, сум</th><th class="r">Приход, $</th><th class="r">Расход, $</th><th class="r">Зарплаты</th><th class="r">Налоги</th><th class="r">Офис</th></tr></thead><tbody></tbody></table></div></div>
   </section>
 
@@ -241,9 +238,23 @@
         <div class="chips"><select class="ctl" id="c-status" aria-label="Статус договора"><option value="Открыт">Открытые</option><option value="">Все</option><option value="Закрыт">Закрытые</option></select>
         <input class="ctl" type="search" id="c-search" placeholder="Поиск" aria-label="Поиск по договорам"></div></div>
       <div class="scroll"><table id="c-table"><thead><tr><th>ID</th><th>Проект</th><th>Сторона</th><th>Имя</th><th>Раздел</th><th>Валюта</th><th class="r">Сумма</th><th class="r">Оплачено</th><th class="r">Остаток</th><th class="r">Остаток, $</th><th>Статус</th><th></th></tr></thead><tbody></tbody></table></div>
-      <p class="note">Оплата по договору: кнопка «Оплатить» откроет форму операции с уже выбранным договором. Договоры с исполнителями создаются из состава проекта («Задачи и договоры»), остальные — в админке платформы.</p>
+      <p class="note">Оплата по договору: кнопка «Оплатить» откроет форму операции с уже выбранным договором. Договоры с исполнителями создаются автоматически из состава проекта, остальные — в админке платформы.</p>
     </div>
   </section>
 </main>
 <div id="modal-root"></div>
+<!-- «+ Задача»: tezkor forma yon tomondan chiqadi (doimiy ko'rinib turmaydi). -->
+<div class="q-drawer-back" id="q-back" hidden></div>
+<aside class="q-drawer" id="q-drawer" aria-label="Быстро поставить задачу" hidden>
+  <div class="q-drawer-h"><h2>Быстро поставить задачу</h2><button type="button" class="btn ghost sm" id="q-close" aria-label="Закрыть">✕</button></div>
+  <div class="quick q-col">
+    <label class="q-task">Что сделать<input class="ctl" id="q-task" placeholder="Например: перевести спецификацию ТХ" autocomplete="off"></label>
+    <label>Кому<select class="ctl" id="q-person"></select></label>
+    <label>Проект<select class="ctl" id="q-project"></select></label>
+    <label>Дней<input class="ctl num" id="q-days" type="number" min="0" step="1" placeholder="—"></label>
+    <button type="button" class="btn primary" id="q-save">Поставить</button>
+  </div>
+  <p class="note">Без срока — статус «Новая».</p>
+  <button type="button" class="btn sm" id="q-full">Полная форма задачи</button>
+</aside>
 <div id="toast-root"></div>

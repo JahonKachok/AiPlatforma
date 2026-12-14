@@ -1,0 +1,44 @@
+{% extends "website/base_site.html" %}
+{% load i18n %}
+{% block title %}{{ project.name }} — {{ content.headline }}{% endblock %}
+{% block body %}
+<section class="ws-section">
+  <div class="ws-wrap ws-two">
+    <div>
+      <p><a href="{% url 'website:home' %}#projects">← {% trans "All projects" %}</a></p>
+      <h1 class="ws-h1">{{ project.name }}</h1>
+      {% if project.get_region_display %}<p class="ws-muted">{{ project.get_region_display }}{% if project.address %}, {{ project.address }}{% endif %}</p>{% endif %}
+      {% if project.description %}<p>{{ project.description|linebreaksbr }}</p>{% endif %}
+
+      {% if status %}
+      {# Holat — faqat shu loyihaga kirish huquqi bor foydalanuvchiga #}
+      <div class="ws-status">
+        <h2>{% trans "Project status" %}</h2>
+        <dl>
+          <div><dt>{% trans "Stage" %}</dt><dd>{{ project.get_stage_display }}</dd></div>
+          <div><dt>{% trans "Status" %}</dt><dd>{{ project.get_status_display }}</dd></div>
+          {% if status.schedule %}
+            <div><dt>{% trans "Completed" %}</dt><dd>{{ status.schedule.done_pct }}%</dd></div>
+            <div><dt>{% trans "End date" %}</dt><dd>{{ status.schedule.finish|date:"d.m.Y" }}</dd></div>
+            {% if status.schedule.deviation %}<div><dt>{% trans "Deviation" %}</dt><dd>{% if status.schedule.deviation > 0 %}+{% endif %}{{ status.schedule.deviation }} {% trans "work days" %}</dd></div>{% endif %}
+          {% elif project.deadline %}
+            <div><dt>{% trans "Deadline" %}</dt><dd>{{ project.deadline|date:"d.m.Y" }}</dd></div>
+          {% endif %}
+        </dl>
+        {% if status.schedule %}<div class="ws-bar"><i style="width: {{ status.schedule.done_pct }}%"></i></div>{% endif %}
+        <a href="{% url 'projects:detail' project.pk %}" class="ws-btn">{% trans "Open in the platform" %}</a>
+      </div>
+      {% elif not user.is_authenticated %}
+      <div class="ws-status ws-status-locked">
+        <p>{% trans "Customers registered on the platform can see the project status." %}</p>
+        <a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}" class="ws-btn">{% trans "Sign in to the platform" %}</a>
+        <a href="{% url 'accounts:register' %}" class="ws-link">{% trans "Register" %}</a>
+      </div>
+      {% endif %}
+    </div>
+    <div>
+      {% if project.image and project.show_on_site %}<img class="ws-cover" src="{% url 'website:project_image' project.pk %}" alt="{{ project.name }}">{% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

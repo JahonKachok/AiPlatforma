@@ -27,6 +27,8 @@ urlpatterns = [
     path("notifications/", include("apps.notifications.urls")),
     path("telegram/", include("apps.telegram_bot.urls")),
     path("ai/", include("apps.ai_agents.urls")),
+    # gastec.uz ochiq sayti (kompaniya taqdimoti, loyihalar); «/» kirmaganlarni shu yerga yuboradi.
+    path("site/", include("apps.website.urls")),
     # Ishchi kompyuter (AutoCAD/Word/Excel) API'si — token bilan, worker/README.md
     path("api/worker/", include("apps.worker.urls")),
     path("", include("apps.core.urls")),

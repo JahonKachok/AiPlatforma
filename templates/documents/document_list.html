@@ -3,15 +3,30 @@
 {% block title %}{% trans "Documents" %}{% endblock %}
 {% block page_title %}{% trans "Documents" %}{% endblock %}
 {% block page_help %}{% trans "Store every project document (drawings, estimates, contracts), keep their versions, and move them through approval." as help_text %}{% with text=help_text %}{% include "partials/static_info.html" %}{% endwith %}{% endblock %}
+{% block extra_head %}
+<style>
+  /* Telegram'ga yuborish bloki: avval oluvchi, keyin tugma — alohida ajratilgan */
+  .doc-tg { border: 1px solid #7dd3fc; background: #f0f9ff; }
+  .dark .doc-tg { border-color: #0369a1; background: rgba(8, 47, 73, 0.4); }
+  .doc-tg-ico { color: #0284c7; }
+  .doc-tg-step { color: #075985; }
+  .dark .doc-tg-ico, .dark .doc-tg-step { color: #7dd3fc; }
+  [data-bulk-bar] button:disabled { opacity: .5; cursor: not-allowed; }
+</style>
+{% endblock %}
 {% block content %}
-<div class="mb-4 flex flex-wrap gap-2 text-sm">
-  <span class="badge badge-default">{% trans "Total" %}: {{ total }}</span>
-  {% for value, label in statuses %}
-    <span class="{{ value|document_status_badge }}">{{ label }}: {{ status_counts|get_item:value|default:0 }}</span>
-  {% endfor %}
+{# «Загрузить» — tepada, holatlar qatorining o'ng chetida. #}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <div class="flex flex-wrap gap-2 text-sm">
+    <span class="badge badge-default">{% trans "Total" %}: {{ total }}</span>
+    {% for value, label in statuses %}
+      <span class="{{ value|document_status_badge }}">{{ label }}: {{ status_counts|get_item:value|default:0 }}</span>
+    {% endfor %}
+  </div>
+  <a href="{% url 'documents:upload' %}" class="btn btn-primary btn-md">{% trans "Upload" %}</a>
 </div>
 
-<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+<div class="mb-4">
   <form method="get" class="flex flex-wrap items-center gap-2">
     <input type="text" name="search" value="{{ filters.search }}" placeholder="{% trans 'Search...' %}" class="field-input w-48">
     <select name="project" onchange="this.form.sub_object && (this.form.sub_object.value = ''); this.form.submit()" class="field-input w-auto" aria-label="{% trans 'Project' %}">
@@ -55,37 +70,37 @@
     </select>
     <button type="submit" class="btn btn-secondary btn-sm">{% trans "Filter" %}</button>
   </form>
-  <div class="flex flex-wrap gap-2">
-    {% if filtered_total %}
-    <a href="{% url 'documents:bulk_download' %}?{% if querystring %}{{ querystring }}&amp;{% endif %}all=1" class="btn btn-secondary btn-md">{% blocktrans count counter=filtered_total %}Download ZIP ({{ counter }} document){% plural %}Download ZIP ({{ counter }} documents){% endblocktrans %}</a>
-    {% endif %}
-    <a href="{% url 'documents:upload' %}" class="btn btn-primary btn-md">{% trans "Upload" %}</a>
-  </div>
 </div>
 
 <form method="post" id="bulk-form">
   {% csrf_token %}
-  <div class="mb-2 flex flex-wrap items-center gap-2">
-    <button type="button" class="btn btn-secondary btn-sm" onclick="submitBulkGet()">{% trans "Download selected" %}</button>
+  {# Tanlanganlar bilan amallar: avval fayllarni belgilang, keyin amalni tanlang. #}
+  <div class="mb-2 flex flex-wrap items-center gap-2" data-bulk-bar>
+    <span class="text-sm text-gray-500 dark:text-gray-400" data-bulk-count data-empty="{% trans 'Select files in the table' %}" data-label="{% trans 'Selected' %}">{% trans "Select files in the table" %}</span>
+    <button type="button" class="btn btn-secondary btn-sm" onclick="submitBulkGet()" data-bulk-need title="{% trans 'One file is downloaded as is, several files as a ZIP' %}">{% trans "Download selected" %}</button>
     {% if recipients %}
-    <span class="flex items-center gap-1">
-      <select name="recipient" id="tg-recipient" class="field-input w-auto py-1 text-sm" aria-label="{% trans 'Recipient' %}">
+    <span class="doc-tg flex flex-wrap items-center gap-2 rounded-lg px-2 py-1">
+      <svg class="doc-tg-ico h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.1l-4.8-1.5c-1-.3-1-1 .2-1.5L20.5 2.9c.9-.3 1.6.2 1.4 1.4z"/></svg>
+      <label for="tg-recipient" class="doc-tg-step text-xs font-medium">{% trans "1. Recipient" %}</label>
+      <select name="recipient" id="tg-recipient" class="field-input w-auto py-1 text-sm">
         {% for u in recipients %}
           <option value="{{ u.pk }}" {% if u.pk == request.user.pk %}selected{% endif %}>{% if u.pk == request.user.pk %}{% trans "Me" %}{% else %}{{ u.get_short_name }}{% endif %}</option>
         {% endfor %}
       </select>
-      <button type="submit" name="send_telegram" value="1" class="btn btn-secondary btn-sm" title="{% trans 'One file is sent as is, several files as a ZIP' %}">{% trans "Send to Telegram" %}</button>
+      <span class="doc-tg-step text-xs font-medium">{% trans "2." %}</span>
+      <button type="submit" name="send_telegram" value="1" class="btn btn-primary btn-sm" data-bulk-need title="{% trans 'One file is sent as is, several files as a ZIP' %}">{% trans "Send to Telegram" %}</button>
     </span>
     {% endif %}
-    <button type="submit" name="delete_selected" value="1" class="btn btn-danger btn-sm" onclick="return confirm('{% trans "Delete selected documents?" %}')">{% trans "Delete selected" %}</button>
+    <button type="submit" name="delete_selected" value="1" class="btn btn-danger btn-sm" data-bulk-need onclick="return confirm('{% trans "Delete selected documents?" %}')">{% trans "Delete selected" %}</button>
   </div>
   <div class="card overflow-x-auto">
     <table class="w-full text-left text-sm">
       <thead class="border-b border-gray-200 text-gray-500 dark:border-gray-700 dark:text-gray-400">
         <tr>
-          <th class="px-3 py-2"><input type="checkbox" onclick="document.querySelectorAll('.doc-checkbox').forEach(c=>c.checked=this.checked)"></th>
+          <th class="px-3 py-2"><input type="checkbox" aria-label="{% trans 'Select all' %}" onclick="document.querySelectorAll('.doc-checkbox').forEach(c=>c.checked=this.checked); updateBulkBar()"></th>
           <th class="px-3 py-2">{% trans "Name" %}</th><th class="px-3 py-2">{% trans "Project" %}</th>
-          <th class="px-3 py-2">{% trans "Object" %} / {% trans "Discipline" %}</th>
+          <th class="px-3 py-2">{% trans "Object" %}</th>
+          <th class="px-3 py-2">{% trans "Discipline" %}</th>
           <th class="px-3 py-2">{% trans "Version" %}</th><th class="px-3 py-2">{% trans "Size" %}</th>
           <th class="px-3 py-2">{% trans "Uploaded by" %}</th><th class="px-3 py-2">{% trans "Status" %}</th>
           <th class="px-3 py-2"></th>
@@ -94,16 +109,20 @@
       <tbody>
         {% for document in page_obj %}
           <tr class="border-b border-gray-100 dark:border-gray-700">
-            <td class="px-3 py-2"><input type="checkbox" class="doc-checkbox" name="selected" value="{{ document.pk }}"></td>
+            <td class="px-3 py-2"><input type="checkbox" class="doc-checkbox" name="selected" value="{{ document.pk }}" onchange="updateBulkBar()"></td>
             <td class="px-3 py-2"><a href="{% url 'documents:detail' document.pk %}" class="text-blue-600 hover:underline dark:text-blue-400">{{ document.name }}</a></td>
             <td class="px-3 py-2">{{ document.project.name }}</td>
+            {% with s=document.section %}
             <td class="px-3 py-2" title="{% trans 'Folder' %}: {{ document|folder_path }}">
-              {% with s=document.section %}{% if s %}
-                {% if s.sub_object %}<span class="text-gray-700 dark:text-gray-300">{% if s.sub_object.parent %}{{ s.sub_object.parent.name }} › {% endif %}{{ s.sub_object.name }}</span>{% endif %}
-                <span class="badge badge-info">{{ s.discipline.code }}</span>
-              {% else %}<span class="text-gray-400 dark:text-gray-500">—</span>{% endif %}{% endwith %}
+              {% if s and s.sub_object %}<span class="text-gray-700 dark:text-gray-300">{% if s.sub_object.parent %}{{ s.sub_object.parent.name }} › {% endif %}{{ s.sub_object.name }}</span>{% else %}<span class="text-gray-400 dark:text-gray-500">—</span>{% endif %}
               {% if document.drive_folder_id %}<a href="{{ document.drive_folder_id|drive_folder_url }}" target="_blank" rel="noopener" class="text-xs text-blue-600 hover:underline dark:text-blue-400">Drive</a>{% endif %}
             </td>
+            <td class="px-3 py-2">
+              {% if s %}<span class="badge badge-info" title="{{ s.discipline.name }}">{{ s.discipline.code }}</span>
+              {% elif document.doc_type|source_type_label %}<span class="text-xs text-gray-500 dark:text-gray-400">{% trans "Source data" %} ·</span> <span class="badge badge-purple">{{ document.doc_type|source_type_label }}</span>
+              {% else %}<span class="text-gray-400 dark:text-gray-500">—</span>{% endif %}
+            </td>
+            {% endwith %}
             <td class="px-3 py-2">v{{ document.version }}</td>
             <td class="px-3 py-2">{{ document.file_size|filesizeformat_short }}</td>
             <td class="px-3 py-2">{{ document.uploaded_by.get_short_name }}</td>
@@ -117,7 +136,7 @@
             </td>
           </tr>
         {% empty %}
-          <tr><td colspan="9" class="px-4 py-6 text-center text-gray-500 dark:text-gray-400">{% trans "No documents found." %}</td></tr>
+          <tr><td colspan="10" class="px-4 py-6 text-center text-gray-500 dark:text-gray-400">{% trans "No documents found." %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -137,8 +156,16 @@
 function submitBulkGet() {
   const ids = Array.from(document.querySelectorAll(".doc-checkbox:checked")).map(c => c.value);
   if (!ids.length) { return; }
+  // Bitta fayl — o'zi yuklanadi, bir nechta — ZIP (server hal qiladi).
   const params = ids.map(id => "id=" + encodeURIComponent(id)).join("&");
   window.location = "{% url 'documents:bulk_download' %}?" + params;
 }
+function updateBulkBar() {
+  const n = document.querySelectorAll(".doc-checkbox:checked").length;
+  const label = document.querySelector("[data-bulk-count]");
+  if (label) { label.textContent = n ? label.dataset.label + ": " + n : label.dataset.empty; }
+  document.querySelectorAll("[data-bulk-need]").forEach(b => { b.disabled = !n; });
+}
+updateBulkBar();
 </script>
 {% endblock %}

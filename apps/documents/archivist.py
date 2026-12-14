@@ -246,3 +246,48 @@ def _import_file(project, doc_type, folder_id, item):
         AuditLog.log(obj=document, action="uploaded", details={"source": "Google Drive"})
     drive.mark_known(item["id"])
     return True
+
+
+
+# --- Ikki tomonlama sinxron: o'chirish va bitta loyihani yangilash ----------
+
+def _queue(task, *args):
+    def send():
+        try:
+            task.delay(*args)
+        except Exception:  # noqa: BLE001 — navbat ishlamasa ham asosiy amal bajarilgan
+            logger.exception("Could not queue %s", getattr(task, "name", task))
+
+    transaction.on_commit(send)
+
+
+def queue_drive_trash(document):
+    """Hujjat o'chirilishidan OLDIN chaqiriladi: uning Drive'dagi barcha
+    reviziyalari savatga tushadi (platforma va Drive bir xil bo'lib qoladi)."""
+    from .tasks import trash_drive_files
+
+    ids = {document.drive_file_id} | set(
+        document.versions.exclude(drive_file_id="").values_list("drive_file_id", flat=True)
+    )
+    ids.discard("")
+    if ids and drive.is_configured():
+        _queue(trash_drive_files, sorted(ids))
+
+
+def queue_project_pull(project):
+    from .tasks import pull_project_from_drive
+
+    if drive.is_configured():
+        _queue(pull_project_from_drive, str(project.pk))
+
+
+def source_folder_links(project):
+    """{doc_type: Drive papka URL} — papkalar allaqachon ochilgan bo'lsa (keshdan, tarmoqsiz)."""
+    if not drive.is_configured():
+        return {}
+    root = drive.root_folder_id()
+    keys = {_path_key(root, [project.name, SOURCE_ROOT, name]): doc_type for doc_type, name in SOURCE_FOLDER_NAMES.items()}
+    return {
+        keys[path]: drive.folder_url(folder_id)
+        for path, folder_id in DriveFolder.objects.filter(path__in=keys).values_list("path", "folder_id")
+    }

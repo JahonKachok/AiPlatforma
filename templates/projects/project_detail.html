@@ -5,7 +5,7 @@
 {% block page_title %}{% endblock %}
 {% block page_subtitle %}{% endblock %}
 {% block extra_head %}
-  <link rel="stylesheet" href="{% static 'css/project-detail.css' %}?v=5">
+  <link rel="stylesheet" href="{% static 'css/project-detail.css' %}?v=6">
   {# base.html always emits the h1/subtitle strip; this page supplies its own. #}
   <style>main > div.mb-4:first-child { display: none; }</style>
   {% if project.latitude is not None and project.longitude is not None %}
@@ -103,190 +103,53 @@
   </div>
 
   {# ============ Tabs (existing client-side switcher, unchanged routing) ============ #}
+  {# Tablar: «Задачи» va «Финансы» bu yerdan olindi (vazifalar — «Задачи» bo'limida,
+     xarajatlar — «Финансы» bo'limida). «Состав» va «График» shu loyihaning o'zi uchun ochiladi. #}
   <div class="ap-tabs" data-tabs>
     <button type="button" data-tab="info" class="ap-tab is-active">{% trans "Overview" %}</button>
-    <button type="button" data-tab="structure" class="ap-tab">{% trans "Objects & sub-objects" %}</button>
-    <button type="button" data-tab="tasks" class="ap-tab">{% trans "Tasks" %}</button>
-    {% if can_view_finance %}<button type="button" data-tab="finance" class="ap-tab">{% trans "Finance" %}</button>{% endif %}
+    {% if "comp" in pult_pages %}<button type="button" data-tab="comp" class="ap-tab">{% trans "Project composition" %}</button>{% endif %}
+    {% if "plan" in pult_pages %}<button type="button" data-tab="plan" class="ap-tab">{% trans "Project schedule" %}</button>{% endif %}
     <button type="button" data-tab="source_files" class="ap-tab">{% trans "Исходные файлы" %}</button>
+    {# Obyektlar endi «Состав проекта»da yuritiladi (u platforma obyektlariga o'zi ko'chiradi);
+       Pult'ga kirishi yo'qlar uchun eski ko'rinish qoladi. #}
+    {% if "comp" not in pult_pages %}<button type="button" data-tab="structure" class="ap-tab">{% trans "Objects & sub-objects" %}</button>{% endif %}
   </div>
 
   {# ============================ OVERVIEW ============================ #}
   <div data-tab-panel="info" class="pd-stack">
 
-    {# ---- Row 1: progress + map ---- #}
-    <div class="pd-grid-top">
-
-      {# ---------- Overall progress ---------- #}
-      <section class="pd-card" id="pd-progress"
-               data-tasks-pct="{{ task_stats.completed_pct }}"
-               data-sections-pct="{% if section_progress is not None %}{{ section_progress }}{% endif %}">
-        <div class="pd-card-head">
-          <h2 class="pd-card-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 019 9"/>
-            </svg>
-            {% trans "Overall progress" %}
-          </h2>
-          <button type="button" class="pd-mode" data-progress-mode
-                  {% if section_progress is None %}disabled title="{% trans 'weights not assigned' %}"{% endif %}
-                  data-label-tasks="{% trans 'By tasks' %}" data-label-sections="{% trans 'By sections' %}"
-                  aria-live="polite">
-            <span data-progress-mode-label>{% trans "By tasks" %}</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-          </button>
-        </div>
-
-        <div class="pd-card-body">
-          <div class="pd-prog-main">
-            <div class="pd-ring">
-              <svg viewBox="0 0 148 148" role="img" aria-label="{% trans 'Overall progress' %}">
-                <circle class="pd-ring-track" cx="74" cy="74" r="64" fill="none" stroke-width="11"/>
-                <circle class="pd-ring-bar" data-ring cx="74" cy="74" r="64" fill="none" stroke-width="11"
-                        stroke-dasharray="402.12" stroke-dashoffset="402.12"/>
-              </svg>
-              <div class="pd-ring-center">
-                <span class="pd-ring-val" data-ring-value>0%</span>
-                <span class="pd-ring-cap" data-ring-caption>{% trans "By tasks" %}</span>
-              </div>
-            </div>
-
-            <dl class="pd-prog-rows">
-              <div class="pd-prog-row">
-                <div class="pd-prog-row-top">
-                  <dt class="pd-prog-label">{% trans "Tasks" %}</dt>
-                  <dd class="pd-prog-nums">
-                    <span class="pd-prog-count">{{ task_stats.total }}</span>
-                    <span class="pd-prog-pct">{{ task_stats.total_pct }}%</span>
-                  </dd>
-                </div>
-                <div class="pd-bar pd-bar-blue"><i data-bar="{{ task_stats.total_pct }}"></i></div>
-              </div>
-              <div class="pd-prog-row">
-                <div class="pd-prog-row-top">
-                  <dt class="pd-prog-label">{% trans "Completed" %}</dt>
-                  <dd class="pd-prog-nums">
-                    <span class="pd-prog-count">{{ task_stats.completed }}</span>
-                    <span class="pd-prog-pct">{{ task_stats.completed_pct }}%</span>
-                  </dd>
-                </div>
-                <div class="pd-bar pd-bar-green"><i data-bar="{{ task_stats.completed_pct }}"></i></div>
-              </div>
-              <div class="pd-prog-row">
-                <div class="pd-prog-row-top">
-                  <dt class="pd-prog-label">{% trans "In progress" %}</dt>
-                  <dd class="pd-prog-nums">
-                    <span class="pd-prog-count">{{ task_stats.in_progress }}</span>
-                    <span class="pd-prog-pct">{{ task_stats.in_progress_pct }}%</span>
-                  </dd>
-                </div>
-                <div class="pd-bar pd-bar-amber"><i data-bar="{{ task_stats.in_progress_pct }}"></i></div>
-              </div>
-              <div class="pd-prog-row">
-                <div class="pd-prog-row-top">
-                  <dt class="pd-prog-label">{% trans "Overdue" %}</dt>
-                  <dd class="pd-prog-nums">
-                    <span class="pd-prog-count">{{ task_stats.overdue }}</span>
-                    <span class="pd-prog-pct">{{ task_stats.overdue_pct }}%</span>
-                  </dd>
-                </div>
-                <div class="pd-bar pd-bar-red"><i data-bar="{{ task_stats.overdue_pct }}"></i></div>
-              </div>
-            </dl>
-          </div>
-
-          {# ---- Mini task cards ---- #}
-          <div class="pd-mini">
-            <div class="pd-mini-card">
-              <span class="pd-mini-ico pd-t-blue">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M8 10h8M8 15h5"/></svg>
-              </span>
-              <span class="pd-mini-text">
-                <span class="pd-mini-label">{% trans "Total tasks" %}</span>
-                <span class="pd-mini-val">{{ task_stats.total }}</span>
-              </span>
-            </div>
-            <div class="pd-mini-card">
-              <span class="pd-mini-ico pd-t-green">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>
-              </span>
-              <span class="pd-mini-text">
-                <span class="pd-mini-label">{% trans "Completed" %}</span>
-                <span class="pd-mini-val">{{ task_stats.completed }}</span>
-              </span>
-            </div>
-            <div class="pd-mini-card">
-              <span class="pd-mini-ico pd-t-amber">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-              </span>
-              <span class="pd-mini-text">
-                <span class="pd-mini-label">{% trans "In progress" %}</span>
-                <span class="pd-mini-val">{{ task_stats.in_progress }}</span>
-              </span>
-            </div>
-            <div class="pd-mini-card">
-              <span class="pd-mini-ico pd-t-red">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.3L2.6 18a1.8 1.8 0 001.6 2.7h15.6A1.8 1.8 0 0021.4 18L13.7 4.3a1.9 1.9 0 00-3.4 0z"/><path d="M12 9.5v4M12 17h.01"/></svg>
-              </span>
-              <span class="pd-mini-text">
-                <span class="pd-mini-label">{% trans "Overdue" %}</span>
-                <span class="pd-mini-val">{{ task_stats.overdue }}</span>
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {# ---------- Map ---------- #}
-      <section class="pd-card">
-        <div class="pd-card-head">
-          <h2 class="pd-card-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20 10.5c0 5.2-8 11-8 11s-8-5.8-8-11a8 8 0 1116 0z"/><circle cx="12" cy="10.2" r="2.8"/>
-            </svg>
-            {% trans "Location on map" %}
-          </h2>
-          {% if project.latitude is not None and project.longitude is not None %}
-            {% localize off %}
-            <a class="pd-map-link" target="_blank" rel="noopener"
-               href="https://www.openstreetmap.org/?mlat={{ project.latitude }}&amp;mlon={{ project.longitude }}#map=16/{{ project.latitude }}/{{ project.longitude }}">
-              {% trans "Open in maps" %}
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8.5 8.5"/><path d="M18 14v5a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 014 19V8a1.5 1.5 0 011.5-1.5H10"/></svg>
-            </a>
-            {% endlocalize %}
+    {# ---------- Grafik ko'rsatkichlari («График проекта» sarlavhasidan) ---------- #}
+    <section class="pd-card pd-sched">
+      <div class="pd-card-head">
+        <h2 class="pd-card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17M8 14h5M8 17h8"/></svg>
+          {% trans "Project schedule" %}
+        </h2>
+        {% if "plan" in pult_pages %}<button type="button" class="pd-map-link" data-tab-go="plan">{% trans "Open" %}</button>{% endif %}
+      </div>
+      <div class="pd-card-body">
+        {% if schedule %}
+        <dl class="pd-kv">
+          <div><dt>{% trans "Start date" %}</dt><dd>{{ schedule.start|date:"d.m.Y" }}</dd></div>
+          <div><dt>{% trans "End date" %}</dt><dd>{{ schedule.finish|date:"d.m.Y" }}</dd></div>
+          <div><dt>{% trans "Duration" %}</dt><dd>{{ schedule.days }} {% trans "work days" %}</dd></div>
+          <div><dt>{% trans "Completed" %}</dt><dd>{{ schedule.done_pct }}%</dd></div>
+          {% if schedule.base_finish %}
+          <div><dt>{% trans "Baseline finish" %}</dt><dd>{{ schedule.base_finish|date:"d.m.Y" }}</dd></div>
+          <div><dt>{% trans "Deviation" %}</dt><dd class="{% if schedule.deviation > 0 %}pd-kv-bad{% elif schedule.deviation < 0 %}pd-kv-ok{% endif %}">{% if schedule.deviation > 0 %}+{{ schedule.deviation }} {% trans "work days" %}{% elif schedule.deviation < 0 %}{{ schedule.deviation }} {% trans "work days" %}{% else %}{% trans "none" %}{% endif %}</dd></div>
           {% endif %}
-        </div>
+          <div><dt>{% trans "Sections" %}</dt><dd>{{ schedule.sections }}</dd></div>
+          <div><dt>{% trans "Overdue" %}</dt><dd class="{% if schedule.overdue %}pd-kv-bad{% endif %}">{{ schedule.overdue }}</dd></div>
+          <div><dt>{% trans "Days left" %}</dt><dd>{{ schedule.left }}</dd></div>
+        </dl>
+        {% else %}
+        <p class="pd-kv-empty">{% trans "The schedule has not been drawn up yet: add sections on the «Project composition» tab and move them to the schedule." %}</p>
+        {% endif %}
+      </div>
+    </section>
 
-        <div class="pd-card-body">
-          {% if project.latitude is not None and project.longitude is not None %}
-            {% localize off %}
-            <div class="pd-map-wrap">
-              <div id="project-overview-map"
-                   data-lat="{{ project.latitude }}" data-lng="{{ project.longitude }}"
-                   data-address="{{ project.address|default:'' }}"></div>
-            </div>
-            {% endlocalize %}
-            {% if project.address %}
-              <p class="pd-map-addr">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.2-8 11-8 11s-8-5.8-8-11a8 8 0 1116 0z"/><circle cx="12" cy="10.2" r="2.8"/></svg>
-                {{ project.address }}
-              </p>
-            {% endif %}
-          {% else %}
-            <div class="pd-empty">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M20 10.5c0 5.2-8 11-8 11s-8-5.8-8-11a8 8 0 1116 0z"/><path d="M4 4l16 16"/>
-              </svg>
-              <p>{% trans "No location was pinned for this project." %}</p>
-              {% if project.address %}<small>{{ project.address }}</small>{% endif %}
-            </div>
-          {% endif %}
-        </div>
-      </section>
-    </div>
-
-    {# ---- Row 2: info + finance + statistics ---- #}
-    <div class="pd-grid-bottom">
+    {# ---- Ixcham qator: ma'lumot + moliya + lokatsiya ---- #}
+    <div class="pd-grid-compact">
 
       {# ---------- Project info ---------- #}
       <section class="pd-card pd-card-hover">
@@ -381,47 +244,62 @@
       </section>
       {% endif %}
 
-      {# ---------- Statistics (same task_stats dict as the progress block) ---------- #}
-      <section class="pd-card pd-card-hover pd-span-2">
+      {# ---------- Lokatsiya (ixcham) + Telegram'ga yuborish ---------- #}
+      <section class="pd-card pd-loc">
         <div class="pd-card-head">
           <h2 class="pd-card-title">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>
+              <path d="M20 10.5c0 5.2-8 11-8 11s-8-5.8-8-11a8 8 0 1116 0z"/><circle cx="12" cy="10.2" r="2.8"/>
             </svg>
-            {% trans "Statistics" %}
+            {% trans "Location" context "project overview" %}
           </h2>
+          {% if project.latitude is not None and project.longitude is not None %}
+            {% localize off %}
+            <a class="pd-map-link" target="_blank" rel="noopener"
+               href="https://www.openstreetmap.org/?mlat={{ project.latitude }}&amp;mlon={{ project.longitude }}#map=16/{{ project.latitude }}/{{ project.longitude }}">
+              {% trans "Open in maps" %}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8.5 8.5"/><path d="M18 14v5a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 014 19V8a1.5 1.5 0 011.5-1.5H10"/></svg>
+            </a>
+            {% endlocalize %}
+          {% endif %}
         </div>
+
         <div class="pd-card-body">
-          <dl class="pd-stats">
-            <div class="pd-stat-row">
-              <dt class="pd-stat-name"><span class="pd-dot pd-dot-blue"></span>{% trans "Tasks" %}</dt>
-              <dd class="pd-stat-nums">
-                <span class="pd-stat-val">{{ task_stats.total }}</span>
-                <span class="pd-stat-pct">{{ task_stats.total_pct }}%</span>
-              </dd>
+          {% if project.latitude is not None and project.longitude is not None %}
+            {% localize off %}
+            <div class="pd-map-wrap">
+              <div id="project-overview-map"
+                   data-lat="{{ project.latitude }}" data-lng="{{ project.longitude }}"
+                   data-address="{{ project.address|default:'' }}"></div>
             </div>
-            <div class="pd-stat-row">
-              <dt class="pd-stat-name"><span class="pd-dot pd-dot-green"></span>{% trans "Completed" %}</dt>
-              <dd class="pd-stat-nums">
-                <span class="pd-stat-val">{{ task_stats.completed }}</span>
-                <span class="pd-stat-pct">{{ task_stats.completed_pct }}%</span>
-              </dd>
+            {% endlocalize %}
+            {% if project.address %}
+              <p class="pd-map-addr">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.2-8 11-8 11s-8-5.8-8-11a8 8 0 1116 0z"/><circle cx="12" cy="10.2" r="2.8"/></svg>
+                {{ project.address }}
+              </p>
+            {% endif %}
+
+            {% if location_recipients %}
+            <form method="post" action="{% url 'projects:send_location' project.pk %}" class="pd-loc-tg">
+              {% csrf_token %}
+              <select name="recipient" class="field-input w-auto py-1 text-xs" aria-label="{% trans 'Recipient' %}">
+                {% for u in location_recipients %}
+                  <option value="{{ u.pk }}" {% if u.pk == request.user.pk %}selected{% endif %}>{% if u.pk == request.user.pk %}{% trans "Me" %}{% else %}{{ u.get_short_name }}{% endif %}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-primary btn-sm">{% trans "Send to Telegram" %}</button>
+            </form>
+            {% endif %}
+          {% else %}
+            <div class="pd-empty">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 10.5c0 5.2-8 11-8 11s-8-5.8-8-11a8 8 0 1116 0z"/><path d="M4 4l16 16"/>
+              </svg>
+              <p>{% trans "No location was pinned for this project." %}</p>
+              {% if project.address %}<small>{{ project.address }}</small>{% endif %}
             </div>
-            <div class="pd-stat-row">
-              <dt class="pd-stat-name"><span class="pd-dot pd-dot-amber"></span>{% trans "In progress" %}</dt>
-              <dd class="pd-stat-nums">
-                <span class="pd-stat-val">{{ task_stats.in_progress }}</span>
-                <span class="pd-stat-pct">{{ task_stats.in_progress_pct }}%</span>
-              </dd>
-            </div>
-            <div class="pd-stat-row">
-              <dt class="pd-stat-name"><span class="pd-dot pd-dot-red"></span>{% trans "Overdue" %}</dt>
-              <dd class="pd-stat-nums">
-                <span class="pd-stat-val">{{ task_stats.overdue }}</span>
-                <span class="pd-stat-pct">{{ task_stats.overdue_pct }}%</span>
-              </dd>
-            </div>
-          </dl>
+          {% endif %}
         </div>
       </section>
     </div>
@@ -538,57 +416,21 @@
     </div>
   </div>
 
-  {# ============================== TASKS ============================== #}
-  <div data-tab-panel="tasks" class="hidden space-y-6">
-    <div class="card p-6">
-      <div class="mb-3 flex items-center justify-between">
-        <h2 class="font-semibold">{% trans "Tasks" %}</h2>
-        <a href="{% url 'tasks:board' %}?project={{ project.pk }}" class="text-sm text-blue-600 hover:underline dark:text-blue-400">{% trans "Open all" %}</a>
-      </div>
-      <ul class="space-y-2 text-sm">
-        {% for task in tasks %}
-          <li class="flex items-center justify-between border-b border-gray-100 py-1 dark:border-gray-700">
-            <span>{{ task.title }}</span>
-            <span class="text-gray-500 dark:text-gray-400">{{ task.assignee|default:"—" }}</span>
-          </li>
-        {% empty %}<li class="text-gray-500 dark:text-gray-400">{% trans "No tasks yet." %}</li>{% endfor %}
-      </ul>
-    </div>
+  {# ==================== СОСТАВ / ГРАФИК (Pult, faqat shu loyiha) ====================
+     iframe tab birinchi ochilganda yuklanadi (project-detail.js: data-src -> src). #}
+  {% if "comp" in pult_pages %}
+  <div data-tab-panel="comp" class="hidden">
+    <iframe data-src="{% url 'pult:app' %}?embed=1&amp;project={{ project.name|urlencode }}#comp" title="{% trans 'Project composition' %}"
+            class="pd-pult-frame"></iframe>
   </div>
-
-  {# ============================= FINANCE ============================= #}
-  {% if can_view_finance %}
-  <div data-tab-panel="finance" class="hidden space-y-6">
-    <div class="card overflow-x-auto p-6">
-      <h2 class="mb-3 font-semibold">{% trans "Finance records" %}</h2>
-      <table class="mb-4 w-full text-left text-sm">
-        <thead class="text-gray-500 dark:text-gray-400">
-          <tr><th class="py-1">{% trans "Description" %}</th><th>{% trans "Type" %}</th><th>{% trans "Amount" %}</th><th>{% trans "Date" %}</th><th>{% trans "Status" %}</th><th></th></tr>
-        </thead>
-        <tbody>
-          {% for record in records %}
-            <tr class="border-t border-gray-100 dark:border-gray-700">
-              <td class="py-1">{{ record.description|default:"—" }}</td>
-              <td>{{ record.get_type_display }}</td>
-              <td>{{ record.amount|money }} {{ record.currency }}</td>
-              <td>{{ record.created_at|date:"d.m.Y H:i" }}</td>
-              <td>{{ record.get_status_display }}</td>
-              <td class="text-right">
-                {% if can_edit %}
-                <a href="{% url 'finance:delete_record' record.pk %}" class="text-xs text-red-500 hover:underline">{% trans "Delete" %}</a>
-                {% endif %}
-              </td>
-            </tr>
-          {% empty %}
-            <tr><td colspan="6" class="py-4 text-center text-gray-500 dark:text-gray-400">{% trans "No records yet." %}</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
+  {% endif %}
+  {% if "plan" in pult_pages %}
+  <div data-tab-panel="plan" class="hidden">
+    <iframe data-src="{% url 'pult:app' %}?embed=1&amp;project={{ project.name|urlencode }}#plan" title="{% trans 'Project schedule' %}"
+            class="pd-pult-frame"></iframe>
   </div>
   {% endif %}
 
-  {# ========================== SOURCE FILES ========================== #}
   <div data-tab-panel="source_files" class="hidden space-y-6">
     <div class="card p-6">
       <div class="mb-3 flex items-center justify-between">
@@ -652,7 +494,7 @@
 </div>
 {% endblock %}
 {% block extra_scripts %}
-  <script src="{% static 'js/project-detail.js' %}" defer></script>
+  <script src="{% static 'js/project-detail.js' %}?v=2" defer></script>
   <script src="{% static 'js/project-history.js' %}" defer></script>
   {% if project.latitude is not None and project.longitude is not None %}
   {% include "partials/leaflet_assets.html" %}

@@ -63,3 +63,25 @@ def send_document(chat_id, fileobj, filename, caption=""):
         logger.exception("Failed to send Telegram document to %s", chat_id)
         return False
     return True
+
+
+def send_location(chat_id, latitude, longitude, caption=""):
+    """Xaritadagi nuqtani (Telegram «location») va undan keyin izoh matnini
+    yuboradi. True — yuborildi; bot sozlanmagan yoki xato bo'lsa False."""
+    bot = _bot()
+    if bot is None:
+        logger.debug("Telegram bot not configured; skipping location to %s", chat_id)
+        return False
+    import asyncio
+
+    async def _send():
+        if caption:
+            await bot.send_message(chat_id=chat_id, text=caption[:4096])
+        await bot.send_location(chat_id=chat_id, latitude=float(latitude), longitude=float(longitude))
+
+    try:
+        asyncio.run(_send())
+    except Exception:
+        logger.exception("Failed to send Telegram location to %s", chat_id)
+        return False
+    return True

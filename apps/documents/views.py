@@ -19,7 +19,7 @@ from .forms import (
     ApprovalReviewForm, ApprovalStageFormSet, ApprovalSubmissionForm, DocumentUploadForm, DocumentVersionForm,
 )
 from .models import ApprovalStage, ApprovalStatus, AuditLog, Document, DocumentStatus, DocumentVersion
-from .archivist import add_revision, find_same_file, open_file
+from .archivist import add_revision, find_same_file, open_file, queue_drive_trash
 from .services import SOURCE_DOC_TYPES, SOURCE_FOLDER_NAMES, build_zip, file_basename, zip_filename
 from .services import resolve_gip_reviewer as _resolve_gip_reviewer
 from .tasks import send_documents_to_telegram
@@ -104,6 +104,7 @@ def document_list(request):
                 if _can_modify(request.user, document)
             ]
             for document in selected:
+                queue_drive_trash(document)
                 if document.file:
                     document.file.delete(save=False)
                 document.delete()
@@ -251,6 +252,10 @@ def document_bulk_download(request):
             "section__sub_object__parent", "section__discipline",
         )
     documents = list(documents)
+    with_file = [document for document in documents if document.file]
+    if not request.GET.get("all") and len(with_file) == 1:
+        # Bitta fayl tanlangan — ZIP emas, faylning o'zi.
+        return document_download(request, with_file[0].pk)
     archive, added = build_zip(documents)
     for document in added:
         AuditLog.log(obj=document, action="bulk_download", user=request.user)
@@ -264,6 +269,7 @@ def document_delete(request, pk):
     if not _can_modify(request.user, document):
         raise PermissionDenied
     if request.method == "POST":
+        queue_drive_trash(document)
         if document.file:
             document.file.delete(save=False)
         document.delete()

@@ -9,6 +9,9 @@
   // The tab is fixed by the URL; going to another tab opens that page's platform URL.
   const EMBED = new URLSearchParams(location.search).has('embed');
   const EMBED_TAB = location.hash.slice(1);
+  // ?project=<nom> — loyiha sahifasining «Состав»/«График» tabi: faqat shu loyiha,
+  // yuqoridagi filtrlar (проект, сотрудник, «смотреть как») kerak emas.
+  const EMBED_PROJECT = (EMBED && new URLSearchParams(location.search).get('project')) || '';
   // ?dash=1 — «Главная» platformaning asosiy ekranida (templates/core/dashboard.html): faqat vidjetlar,
   // iframe balandligi ichidagiga moslanadi, vazifa o'z sahifasida ochiladi (oynalar bunday iframe'ga sig'maydi).
   const DASH = document.documentElement.classList.contains('dash');
@@ -85,8 +88,9 @@
   S.kpiMonth = (() => { const n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0'); })();
   try { const t = localStorage.getItem('gx-tab'); if (t && !EMBED) S.tab = t; const g = localStorage.getItem('gx-group'); if (g) S.gGroup = g; const z = localStorage.getItem('gx-zoom'); if (z) S.pl.zoom = z; if (localStorage.getItem('gx-owners') === '0') S.pl.owners = false; const km = localStorage.getItem('gx-kbmode'); if (km) S.kbMode = km; } catch (e) { /* storage unavailable */ }
   const h = location.hash.slice(1); if (h) S.tab = h;
+  if (EMBED_PROJECT) { S.filters.project = EMBED_PROJECT; S.pl.project = EMBED_PROJECT; document.documentElement.classList.add('in-project'); }
   // goTabWith(): boshqa sahifaga filtr bilan o'tish (har sahifa alohida iframe, holat sessionStorage'da)
-  try { const g = JSON.parse(sessionStorage.getItem('gx-goto') || 'null'); if (g && g.tab === S.tab) { sessionStorage.removeItem('gx-goto'); S.filters = { project: str(g.project), person: str(g.person) }; if (g.project) S.pl.project = str(g.project); } } catch (e) { /* storage unavailable */ }
+  try { const g = JSON.parse(sessionStorage.getItem('gx-goto') || 'null'); if (g && g.tab === S.tab && !EMBED_PROJECT) { sessionStorage.removeItem('gx-goto'); S.filters = { project: str(g.project), person: str(g.person) }; if (g.project) S.pl.project = str(g.project); } } catch (e) { /* storage unavailable */ }
 
   // ---------- server payload into S.d (the same shapes the sheets used to give)
   function parseAll() {
@@ -229,7 +233,7 @@
     }
     $$('.tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === S.tab)));
     $$('main > .page').forEach((p) => { p.hidden = p.id !== 'p-' + S.tab; });
-    const fn = { work: renderWork, home: renderHome, req: () => REQ?.renderReq(), tasks: renderTasks, kanban: renderKanban, gantt: renderGantt, comp: renderComp, plan: renderPlan, team: renderTeam, kpi: renderKpi, money: renderMoney, contracts: renderContracts }[S.tab];
+    const fn = { work: renderWork, home: renderHome, req: () => REQ?.renderReq(), tasks: renderTasks, kanban: renderKanban, gantt: renderGantt, comp: renderComp, plan: renderPlan, team: renderTeam, kpi: renderKpi, money: () => { renderMoney(); renderMoneyComp(); }, contracts: renderContracts }[S.tab];
     if (fn) fn();
   }
   function renderBanner() {
@@ -249,7 +253,10 @@
     fill($('#f-project'), projs.map((n) => new Option(n, n)), 'Все проекты', S.filters.project);
     const ppl = [...new Set([...teamPeople().map((p) => p.name), ...(S.d.tasks || []).map((t) => t.assignee).filter(Boolean)])].sort((a, b) => a.localeCompare(b, 'ru'));
     fill($('#f-person'), ppl.map((n) => new Option(n, n)), 'Все сотрудники', S.filters.person);
-    $('#f-person').hidden = !isMgr(); $('#btn-op').hidden = !canFinance(); $('#btn-task').hidden = !isMgr(); $('#f-reset').hidden = !isMgr();
+    // Platforma ichida: «+ Операция» — faqat «Финансы»da (o'z tugmasi bor), «Обновить» kerak emas
+    // (ma'lumot har daqiqada va oynaga qaytganda o'zi yangilanadi), «Состав»/«График»da vazifa berilmaydi.
+    $('#f-person').hidden = !isMgr(); $('#btn-op').hidden = !canFinance() || EMBED; $('#btn-refresh').hidden = EMBED;
+    $('#btn-task').hidden = !isMgr() || (EMBED && ['comp', 'plan', 'money', 'contracts'].includes(S.tab)); $('#f-reset').hidden = !isMgr();
     const fa = $('#f-as'); const realBoss = S.me && (S.me.owner || S.me.role === 'Руководитель');
     fa.hidden = !realBoss || !(S.d.access || []).length;
     if (realBoss && document.activeElement !== fa) {
@@ -829,6 +836,47 @@
   }
 
   // ---------- MONEY
+  // «Финансы»: состав bo'limlari bo'yicha оплата / стоимость / договор (avval «Ведомость состава»da edi)
+  function renderMoneyComp() {
+    const t = $('#mc-table'); if (!t) return;
+    const plan = S.d.plan || []; const people = S.d.people || [];
+    const conById = new Map((S.d.contracts || []).map((c) => [c.id, c]));
+    const ps = $('#mc-project'); const secsAll = plan.filter((r) => r.kind === 'Раздел');
+    const projs = [...new Set(secsAll.map((r) => r.project))].sort((a, b) => a.localeCompare(b, 'ru'));
+    if (document.activeElement !== ps) { const v = ps.value || S.filters.project || ''; ps.replaceChildren(new Option('Все проекты', ''), ...projs.map((p) => new Option(p, p))); ps.value = projs.includes(v) ? v : ''; }
+    const pay = $('#mc-pay').value; const q = $('#mc-search').value.trim().toLowerCase();
+    const objOf = (s) => plan.find((x) => x.project === s.project && x.kind === 'Объект' && str(x.wbs) && str(s.wbs).startsWith(str(x.wbs) + '.'));
+    const rows = secsAll.filter((k) => !ps.value || k.project === ps.value)
+      .map((k) => ({ k, pay: k.owner ? payOf(k, people) : '', o: objOf(k), con: k.contract ? conById.get(k.contract) : null }))
+      .filter((x) => !pay || (pay === 'none' ? !x.k.owner : x.pay === pay))
+      .filter((x) => !q || [x.k.project, x.k.code, x.k.name, x.k.owner, x.o?.name, x.k.contract].some((v) => str(v).toLowerCase().includes(q)))
+      .sort((a, b) => a.k.project.localeCompare(b.k.project, 'ru') || wbsCmp(a.k.wbs, b.k.wbs));
+    const hd = el('thead'); const hr = el('tr'); ['Проект', 'Объект', 'Раздел', 'Исполнитель', 'Оплата', 'Стоимость', 'Договор', 'Оплачено', 'Остаток'].forEach((h, i) => hr.append(el('th', i >= 5 && i !== 6 ? 'r' : null, h))); hd.append(hr);
+    const tb = el('tbody');
+    rows.forEach(({ k, pay: p, o, con }) => {
+      const tr = el('tr');
+      const pc = el('td'); if (p) pc.append(el('span', 'pill ' + (p === 'Договор' ? 'warn' : ''), p === 'Договор' ? 'договор' : 'оклад')); else { pc.textContent = '—'; pc.style.color = 'var(--faint)'; }
+      const prc = el('td', 'num r'); if (p === 'Договор') { if (isNum(k.price) && k.price > 0) prc.textContent = fMoney(k.price, curOf(k)); else { prc.textContent = 'нет цены'; prc.style.color = 'var(--bad)'; } }
+      const cc = el('td', 'num', con ? con.id : k.contract || '');
+      const paid = el('td', 'num r', con ? fMoney(con.paid || 0, curOf(con)) : ''); const rest = el('td', 'num r', con ? fMoney(con.rest || 0, curOf(con)) : ''); if (con && (con.rest || 0) < 0) rest.style.color = 'var(--bad)';
+      tr.append(el('td', null, k.project), el('td', null, o ? o.name || '' : '—'), el('td', null, `${k.code ? k.code + '. ' : ''}${k.name || ''}`), el('td', null, k.owner || '—'), pc, prc, cc, paid, rest);
+      tb.append(tr);
+    });
+    if (!rows.length) emptyRow(tb, 9, 'Нет разделов по выбранным условиям.');
+    t.replaceChildren(hd, tb);
+    $('#mc-count').textContent = rows.length ? `${rows.length} ${plural(rows.length, 'раздел', 'раздела', 'разделов')}` : '';
+    const sum = $('#mc-sum'); sum.replaceChildren();
+    if (rows.length) {
+      const byCur = { USD: 0, 'сум': 0 }; let nPay = 0, nSal = 0, nNo = 0, nNoPrice = 0;
+      rows.forEach(({ k, pay: p }) => { if (!k.owner) { nNo++; return; } if (p === 'Оклад') { nSal++; return; } nPay++; if (isNum(k.price) && k.price > 0) byCur[curOf(k)] += k.price; else nNoPrice++; });
+      const cons = [...new Set(rows.map((x) => x.con).filter(Boolean))];
+      const usd = (c, v) => (curOf(c) === 'USD' ? v : S.d.rate ? v / S.d.rate : 0);
+      const item = (kk, v, cls) => { const x = el('span', 'pl-kv'); x.append(el('span', null, kk + ' '), el('b', cls || null, v)); return x; };
+      sum.append(item('По договорам', [byCur.USD ? fUsd(byCur.USD) : '', byCur['сум'] ? fNum(byCur['сум']) + ' сум' : ''].filter(Boolean).join(' + ') || '—'), item('разделов', fNum(nPay)), item('Договоров', fNum(cons.length)), item('оплачено', fUsd(d3.sum(cons, (c) => usd(c, c.paid || 0)))), item('остаток', fUsd(d3.sum(cons, (c) => usd(c, c.rest || 0)))), item('В окладе', fNum(nSal)));
+      if (nNo) sum.append(item('Без исполнителя', fNum(nNo), 'warn'));
+      if (nNoPrice) sum.append(item('Без стоимости', fNum(nNoPrice), 'bad'));
+    }
+  }
   function renderMoney() {
     const mt = $('#money-tiles');
     if (S.d.home) {
@@ -1142,12 +1190,22 @@
     });
   }
 
-  // ---------- quick add
+  // ---------- quick add: «+ Задача» yon tomondan chiqadigan panelni ochadi
+  function openQuick() {
+    fillTaskSelects($('#q-person'), $('#q-project'));
+    if (S.filters.project && !$('#q-project').value) $('#q-project').value = S.filters.project;
+    $('#q-back').hidden = false; $('#q-drawer').hidden = false;
+    requestAnimationFrame(() => { $('#q-drawer').classList.add('open'); $('#q-task').focus(); });
+  }
+  function closeQuick() {
+    $('#q-drawer').classList.remove('open'); $('#q-back').hidden = true;
+    setTimeout(() => { if (!$('#q-drawer').classList.contains('open')) $('#q-drawer').hidden = true; }, 200);
+  }
   $('#q-save').addEventListener('click', async () => {
     const task = $('#q-task').value.trim(), assignee = $('#q-person').value, project = $('#q-project').value, days = $('#q-days').value;
     if (!task) return toast('Напишите, что нужно сделать.'); if (!assignee) return toast('Выберите, кому.'); if (!project) return toast('Выберите проект.');
     const b = $('#q-save'); b.disabled = true; b.textContent = 'Ставлю…';
-    try { await addTask({ task, assignee, project, type: '', priority: 2, days: days === '' ? null : Number(days), start: iso(today()), hours: null, amount: null, status: days === '' ? 'Новая' : 'В работе', comment: '', section: null }); toast('Задача поставлена: ' + assignee); $('#q-task').value = ''; $('#q-days').value = ''; refreshAll(); }
+    try { await addTask({ task, assignee, project, type: '', priority: 2, days: days === '' ? null : Number(days), start: iso(today()), hours: null, amount: null, status: days === '' ? 'Новая' : 'В работе', comment: '', section: null }); toast('Задача поставлена: ' + assignee); $('#q-task').value = ''; $('#q-days').value = ''; closeQuick(); refreshAll(); }
     catch (e) { toast(e && e.userText ? e.userText : errText(e)); }
     finally { b.disabled = false; b.textContent = 'Поставить'; }
   });
@@ -1335,7 +1393,8 @@
   }
   function renderPlan() {
     const sel = $('#pl-project'); const planRows = S.d.plan || []; const projs = planProjects();
-    if (!S.pl.project || !projs.includes(S.pl.project)) S.pl.project = (S.filters.project && projs.includes(S.filters.project)) ? S.filters.project : (planRows[0]?.project || projs[0] || '');
+    if (EMBED_PROJECT) S.pl.project = EMBED_PROJECT;
+    else if (!S.pl.project || !projs.includes(S.pl.project)) S.pl.project = (S.filters.project && projs.includes(S.filters.project)) ? S.filters.project : (planRows[0]?.project || projs[0] || '');
     if (document.activeElement !== sel) { const cnt = d3.rollup(planRows, (v) => v.length, (r) => r.project); sel.replaceChildren(...projs.map((p) => new Option(cnt.get(p) ? `${p} · ${cnt.get(p)}` : p, p))); sel.value = S.pl.project; }
     $$('#pl-zoom button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.z === S.pl.zoom)));
     $('#pl-owners').checked = S.pl.owners; $('#pl-crit').checked = S.pl.crit; $('#pl-basechk').checked = S.pl.base; $('#pl-links').checked = S.pl.links;
@@ -1548,11 +1607,32 @@
     const fresh = await apiFetch(API.plan);
     let rows = fresh.rows.map((r) => ({ ...r }));
     const ctx = { nextId: fresh.nextId };
+    // qaysi loyihalarda ijrochi / to'lov / narx o'zgardi — keyin ular uchun vazifa va shartnomalar avtomatik
+    const sig = (list) => { const m = new Map(); list.filter((r) => r.kind !== 'Объект').forEach((r) => { m.set(r.project, (m.get(r.project) || '') + `|${r.id}:${str(r.owner)}:${str(r.pay)}:${r.price ?? ''}:${str(r.cur)}:${str(r.code)}:${str(r.name)}`); }); return m; };
+    const before = sig(rows);
     rows = mutate(rows, ctx) || rows;
+    const after = sig(rows);
+    const touched = [...new Set([...before.keys(), ...after.keys()])].filter((p) => before.get(p) !== after.get(p));
     new Set(rows.map((r) => r.project)).forEach((p) => { const rule = (ctx.rules && ctx.rules.get(p)) || S.d.ciph?.get(p); if (rule) assignCiphers(rows, p, false, rule); });
     const sch = schedule(planSubset(rows), S.d.cal, S.d.tasks || []);
     const out = rows.map((r) => { const x = sch.byId.get(r.id); const o = { id: r.id, project: r.project }; PF.slice(2).forEach((k) => { o[k] = cellOut(k, k === 'cs' ? x?.Sd : k === 'cf' ? x?.Fd : r[k]); }); return o; });
     await apiFetch(API.plan, { rows: out, version: fresh.version });
+    if (touched.length) autoSync(touched);
+  }
+  // Состав'da ijrochi belgilanganda vazifa «Задачи»ga o'zi tushadi (avval «Задачи и договоры» tugmasi edi).
+  // Fonda ishlaydi; huquqi bo'lmasa yoki xato bo'lsa — jim, keyingi o'zgarishda yana urinadi.
+  let syncing = Promise.resolve();
+  function autoSync(projs) {
+    syncing = syncing.then(async () => {
+      let made = 0;
+      for (const proj of projs) {
+        const P = await applySync(proj, () => {}).catch(() => null);
+        if (P) made += P.taskNew.length;
+      }
+      if (made) toast(`Исполнителям поставлено задач: ${made}. Они уже в разделе «Задачи».`);
+      refreshAll();
+    }).catch(() => {});
+    return syncing;
   }
   function nextWbs(rows, parentWbs) {
     const pw = str(parentWbs);
@@ -2118,7 +2198,8 @@
   }
   function projSelect(sel) {
     const planRows = S.d.plan || []; const projs = planProjects();
-    if (!S.pl.project || !projs.includes(S.pl.project)) S.pl.project = (S.filters.project && projs.includes(S.filters.project)) ? S.filters.project : (planRows[0]?.project || projs[0] || '');
+    if (EMBED_PROJECT) S.pl.project = EMBED_PROJECT;
+    else if (!S.pl.project || !projs.includes(S.pl.project)) S.pl.project = (S.filters.project && projs.includes(S.filters.project)) ? S.filters.project : (planRows[0]?.project || projs[0] || '');
     if (document.activeElement !== sel) { const cnt = d3.rollup(planRows, (v) => v.length, (r) => r.project); sel.replaceChildren(...projs.map((p) => new Option(cnt.get(p) ? `${p} · ${cnt.get(p)}` : p, p))); sel.value = S.pl.project; }
   }
 
@@ -2131,17 +2212,17 @@
     const pending = C.rows.filter((r) => r.kind === 'Раздел' && r.inPlan === 'Нет').length;
     $('#cp-move').textContent = pending ? `Перенести в график · ${pending}` : 'Перенести в график';
     $('#cp-move').disabled = !pending; $('#cp-move').classList.toggle('primary', !!pending);
-    const SP = liveSync(proj); const sn = SP ? SP.count + (SP.count ? 0 : SP.secChanges.length) : 0;
-    $('#cp-sync').textContent = sn ? `Задачи и договоры · ${sn}` : 'Задачи и договоры'; $('#cp-sync').classList.toggle('primary', !!sn && !pending);
     ['#cp-xlsx', '#cp-pdf'].forEach((s) => { $(s).hidden = !C.groups.length || !S.dl; });
+    // ijrochisi bor, lekin vazifasi hali yo'q bo'limlar (avvalgi «Задачи и договоры» qo'lda bosilmagan) — bir marta avtomatik
+    if (isMgr() && proj && !S.cp.synced) S.cp.synced = new Set();
+    if (isMgr() && proj && !S.cp.synced.has(proj)) { const SP = liveSync(proj); if (SP && SP.taskNew.length) { S.cp.synced.add(proj); autoSync([proj]); } }
     const nSec = d3.sum(C.groups, (g) => g.kids.length);
     $('#cp-count').textContent = C.groups.length ? `${C.groups.length} ${plural(C.groups.length, 'объект', 'объекта', 'объектов')} · ${nSec} ${plural(nSec, 'раздел', 'раздела', 'разделов')}${pending ? ` · ${pending} ещё не в графике` : ''}` : '';
     if (!C.groups.length) {
       const e = el('div', 'pl-empty');
       e.append(el('h3', null, `Состав проекта «${proj || '—'}» пока пуст`), el('p', 'note', 'Добавьте объекты (здания и сооружения: офис, столовая, КПП, склад…) и отметьте у каждого дисциплины: АР, КЖ, ОВ, ЭС… Для каждой дисциплины можно указать исполнителя. Когда состав готов, перенесите его в график: сроки и типовые связи расставятся сами.'));
       const b = el('button', 'btn primary', '+ Объекты'); b.type = 'button'; b.addEventListener('click', () => openObject(null));
-      const bi = el('button', 'btn', 'Взять из объектов платформы'); bi.type = 'button'; bi.addEventListener('click', (ev) => importPlatformObjects(ev.currentTarget));
-      const bb = el('div', 'chips'); bb.append(b, bi); e.append(bb);
+      const bb = el('div', 'chips'); bb.append(b); e.append(bb);
       box.replaceChildren(e); $('#cp-list').replaceChildren(); $('#cp-rule').replaceChildren(); return;
     }
     const tbl = el('table', 'cp-table'); const thead = el('thead'); const hr = el('tr');
@@ -2592,7 +2673,7 @@
     if (!rule || !str(rule.client)) { const b = el('div', 'banner'); b.append(el('span', null, rule ? `Правило шифра проекта «${proj}» в старом формате: укажите код заказчика, чтобы шифр был ИСПОЛНИТЕЛЬ_ЗАКАЗЧИК_ДОГОВОР_ОБЪЕКТ_ДИСЦИПЛИНА_001.` : `Для проекта «${proj}» ещё не заданы правила шифра (исполнитель, заказчик, договор). Пока их нет, разделы остаются без шифра.`)); const x = el('button', 'btn sm', 'Задать правила'); x.type = 'button'; x.addEventListener('click', () => openCipher(proj)); b.append(x); rb.append(b); }
     else { const p = el('p', 'note'); p.append(document.createTextNode('Шифр: '), el('span', 'mono', `${str(rule.prefix)}_${str(rule.client)}_${str(rule.code)}_объект_дисциплина_${'0'.repeat(Math.max(1, (rule.digits || 3) - 1))}1`), document.createTextNode('. Номер идёт по порядку внутри одинакового начала шифра.')); rb.append(p); }
     const t = $('#cp-list'); const own = S.pl.owners; const people = S.d.people || [];
-    const hd = el('thead'); const hr = el('tr'); ['№', 'Обозначение', 'Наименование', 'Объект', ...(own ? ['Исполнитель'] : []), 'Оплата', 'Стоимость', 'Договор', 'Этап', 'В графике'].forEach((h) => hr.append(el('th', null, h))); hd.append(hr);
+    const hd = el('thead'); const hr = el('tr'); ['№', 'Обозначение', 'Наименование', 'Объект', ...(own ? ['Исполнитель'] : []), 'Этап', 'В графике'].forEach((h) => hr.append(el('th', null, h))); hd.append(hr);
     const conById = new Map((S.d.contracts || []).map((c) => [c.id, c])); const taskById = new Map((S.d.tasks || []).map((x) => [x.id, x]));
     const tb = el('tbody'); let n = 0, missing = 0;
     C.groups.forEach((g, i) => {
@@ -2601,9 +2682,7 @@
         const code = el('td', 'mono'); code.textContent = k.doc || '—';
         if (!k.doc) { missing++; code.style.color = 'var(--faint)'; if (rule && !str(lib.get(k.code)?.lat)) code.title = `У дисциплины ${k.code} нет латинского кода (админка: «Discipline configs»)`; }
         tr.append(el('td', 'num', `${i + 1}.${j + 1}`), code, el('td', null, `${k.code ? k.code + '. ' : ''}${k.name || ''}`), el('td', null, `${g.o.name || ''}${g.o.code ? ' (' + g.o.code + ')' : ''}`), ...(own ? [el('td', null, k.owner || '—')] : []));
-        const pay = k.owner ? payOf(k, people) : ''; const pc = el('td'); if (pay) pc.append(el('span', 'pill ' + (pay === 'Договор' ? 'warn' : ''), pay === 'Договор' ? 'договор' : 'оклад')); tr.append(pc);
-        const prc = el('td', 'num r'); if (pay === 'Договор') { if (isNum(k.price) && k.price > 0) prc.textContent = fMoney(k.price, curOf(k)); else { prc.textContent = 'нет цены'; prc.style.color = 'var(--bad)'; } } tr.append(prc);
-        const cc = el('td', 'num'); const con = k.contract ? conById.get(k.contract) : null; if (con) { cc.textContent = `${con.id} · ост. ${fMoney(con.rest || 0, curOf(con))}`; if ((con.rest || 0) < 0) cc.style.color = 'var(--bad)'; } else if (k.contract) cc.textContent = k.contract; tr.append(cc);
+        // Оплата / Стоимость / Договор — «Финансы» bo'limida (renderMoneyComp)
         const tc = el('td'); const ks = secState(k); const kc = PK_COLS.find((c) => c.key === ks.col); void taskById;
         if (ks.cur || ks.closed || ks.pending) tc.append(el('span', 'pill ' + (ks.closed ? 'ok' : ks.pending ? 'warn' : 'ink'), `${kc.title}${ks.cur ? ' · ' + (ks.cur.assignee || '—') : ks.pending ? ' · назначить' : ''} · ${Math.round(ks.pct * 100)}%`));
         else if (k.owner) { tc.textContent = 'задача не создана'; tc.style.color = 'var(--faint)'; } tr.append(tc);
@@ -2611,18 +2690,7 @@
       });
     });
     t.replaceChildren(hd, tb);
-    // finance summary of the composition
-    const all = C.groups.flatMap((g) => g.kids); const fin = $('#cp-fin'); fin.replaceChildren();
-    if (all.length) {
-      const byCur = { USD: 0, 'сум': 0 }; let nPay = 0, nSal = 0, nNo = 0, nNoPrice = 0;
-      all.forEach((k) => { if (!k.owner) { nNo++; return; } const p = payOf(k, people); if (p === 'Оклад') { nSal++; return; } nPay++; if (isNum(k.price) && k.price > 0) byCur[curOf(k)] += k.price; else nNoPrice++; });
-      const cons = [...new Set(all.map((k) => k.contract).filter(Boolean))].map((id) => conById.get(id)).filter(Boolean);
-      const usd = (c, v) => (curOf(c) === 'USD' ? v : S.d.rate ? v / S.d.rate : 0);
-      const item = (kk, v, cls) => { const x = el('span', 'pl-kv'); x.append(el('span', null, kk + ' '), el('b', cls || null, v)); return x; };
-      fin.append(item('По договорам', [byCur.USD ? fUsd(byCur.USD) : '', byCur['сум'] ? fNum(byCur['сум']) + ' сум' : ''].filter(Boolean).join(' + ') || '—'), item('разделов', fNum(nPay)), item('Договоров', fNum(cons.length)), item('оплачено', fUsd(d3.sum(cons, (c) => usd(c, c.paid || 0)))), item('остаток', fUsd(d3.sum(cons, (c) => usd(c, c.rest || 0)))), item('В окладе', fNum(nSal)));
-      if (nNo) fin.append(item('Без исполнителя', fNum(nNo), 'warn'));
-      if (nNoPrice) fin.append(item('Без стоимости', fNum(nNoPrice), 'bad'));
-    }
+    void conById; void people;
     $('#cp-list-count').textContent = n ? `${n} ${plural(n, 'документ', 'документа', 'документов')}${missing ? ` · без шифра ${missing}` : ''}` : '';
   }
   function openCipher(proj) {
@@ -3400,7 +3468,7 @@
   function decisionsBlock() {
     const items = pendingDecisions(); const card = el('section', 'card mw-dec');
     const h = el('div', 'card-h'); h.append(el('h2', null, 'Ждут вашего решения'), el('span', 'pill ' + (items.length ? 'warn' : 'ok'), String(items.length))); card.append(h);
-    if (!items.length) { card.append(el('p', 'note', 'Сейчас ничего не ждёт вашего решения.')); return card; }
+    if (!items.length) { card.classList.add('is-empty'); h.title = 'Сейчас ничего не ждёт вашего решения.'; return card; }
     const ul = el('div', 'mw-dlist');
     items.forEach((it) => {
       const row = el('div', 'mw-drow'); const txt = el('div', 'mw-dtxt'); const acts = el('div', 'mw-dacts');
@@ -3568,6 +3636,8 @@
   function goTab(t) {
     // «Канбан разделов» перенесён в «Задачи» (Проектные / Нестандартные)
     if (t === 'kanban' && LINKS.kanban) { window.top.location.href = LINKS.kanban; return; }
+    // loyiha sahifasida «Состав» <-> «График» — o'sha sahifaning tablari almashadi
+    if (EMBED_PROJECT && (t === 'comp' || t === 'plan') && window.parent !== window) { window.parent.postMessage({ pultTab: t }, location.origin); return; }
     if (EMBED) { if (LINKS[t] && t !== S.tab) window.top.location.href = LINKS[t]; return; }
     S.tab = t; try { localStorage.setItem('gx-tab', t); } catch (e) { /* ignore */ } render(); window.scrollTo({ top: 0 }); }
   function goTabWith(t, f) {
@@ -3582,7 +3652,11 @@
   $('#f-person').addEventListener('change', (e) => { S.filters.person = e.target.value; render(); });
   $('#f-reset').addEventListener('click', () => { S.filters = { project: '', person: '' }; render(); });
   $('#btn-refresh').addEventListener('click', () => { refreshAll(); toast('Обновляю…'); });
-  $('#btn-task').addEventListener('click', () => openTask(null, {}));
+  $('#btn-task').addEventListener('click', () => (EMBED ? openQuick() : openTask(null, {})));
+  $('#q-close').addEventListener('click', () => closeQuick()); $('#q-back').addEventListener('click', () => closeQuick());
+  $('#q-full').addEventListener('click', () => { closeQuick(); openTask(null, {}); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#q-drawer').hidden) closeQuick(); });
+  ['#mc-project', '#mc-pay'].forEach((id) => $(id).addEventListener('change', renderMoneyComp)); $('#mc-search').addEventListener('input', renderMoneyComp);
   $('#btn-op').addEventListener('click', () => openOp({}));
   $('#btn-op2').addEventListener('click', () => openOp({}));
   $('#t-search').addEventListener('input', renderTasks); $('#t-status').addEventListener('change', renderTasks);
@@ -3603,9 +3677,7 @@
   $('#kb-old').addEventListener('change', (e) => { S.kb.oldDone = e.target.checked; renderKanban(); });
   $('#cp-project').addEventListener('change', (e) => { S.pl.project = e.target.value; S.pl.keepScroll = false; renderComp(); });
   $('#cp-obj').addEventListener('click', () => openObject(null));
-  $('#cp-import').addEventListener('click', (e) => importPlatformObjects(e.currentTarget));
   $('#cp-ciph').addEventListener('click', () => openCipher(S.pl.project));
-  $('#cp-sync').addEventListener('click', () => openSync(S.pl.project));
   $('#cp-move').addEventListener('click', () => openTransfer(S.pl.project));
   $('#cp-xlsx').addEventListener('click', (e) => exportCompXlsx(e.currentTarget));
   $('#cp-pdf').addEventListener('click', (e) => askCompPdf(e.currentTarget));

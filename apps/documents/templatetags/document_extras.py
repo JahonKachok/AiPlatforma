@@ -70,3 +70,11 @@ def drive_file_url(file_id):
     from apps.documents.drive import file_url
 
     return file_url(file_id) if file_id else ""
+
+
+@register.filter
+def source_type_label(doc_type):
+    """Dastlabki ma'lumot turi nomi (Геология, АПЗ, ...) yoki bo'sh satr."""
+    from apps.documents.services import SOURCE_DOC_TYPES
+
+    return dict(SOURCE_DOC_TYPES).get(doc_type or "", "")

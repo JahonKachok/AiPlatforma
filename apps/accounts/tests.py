@@ -39,9 +39,10 @@ class AuthFlowTests(TestCase):
         self.assertEqual(self.user.login_journal.filter(status="failed").count(), 1)
 
     def test_dashboard_requires_login(self):
+        # Kirmagan mehmon platforma o'rniga kompaniya saytini ko'radi (u yerdan «Войти»).
         response = self.client.get(reverse("core:dashboard"))
         self.assertEqual(response.status_code, 302)
-        self.assertIn(reverse("accounts:login"), response.url)
+        self.assertEqual(response.url, reverse("website:home"))
 
     def test_two_factor_login_requires_challenge(self):
         secret = pyotp.random_base32()

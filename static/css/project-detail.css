@@ -509,3 +509,27 @@
 .pd-hist-item time { font-size: 0.75rem; }
 .pd-hist-empty { padding: 1.5rem 0; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .pd-history { transition: none; } }
+
+/* ---------- Обзор: ixcham ko'rinish (12.12.2026 izohlari) ---------- */
+.pd-grid-compact { display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+@media (min-width: 768px) { .pd-grid-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .pd-grid-compact { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pd-grid-compact .pd-card, .pd-sched { padding: 0.75rem 0.875rem; }
+.pd-grid-compact .pd-card-head, .pd-sched .pd-card-head { margin-bottom: 0.5rem; }
+.pd-sched .pd-map-link { background: none; border: 0; cursor: pointer; font: inherit; }
+.pd-kv { display: flex; flex-wrap: wrap; gap: 0.375rem 1.25rem; margin: 0; font-size: 0.8125rem; }
+.pd-kv > div { display: flex; gap: 0.375rem; align-items: baseline; }
+.pd-kv dt { color: var(--pd-muted); }
+.pd-kv dd { margin: 0; font-weight: 650; color: var(--pd-text); font-variant-numeric: tabular-nums; }
+.pd-kv .pd-kv-bad { color: var(--pd-crit); }
+.pd-kv .pd-kv-ok { color: var(--pd-ok); }
+.pd-kv-empty { margin: 0; font-size: 0.8125rem; color: var(--pd-muted); }
+/* Lokatsiya — kichik xarita */
+.pd-loc .pd-map-wrap { min-height: 9rem; flex: none; }
+.pd-loc #project-overview-map { min-height: 9rem; height: 9rem; }
+.pd-loc .pd-empty { padding: 0.75rem 0; }
+.pd-loc-tg { display: flex; flex-wrap: wrap; gap: 0.375rem; align-items: center; margin-top: 0.5rem; }
+/* «Состав» / «График» tablari — Pult iframe */
+.pd-pult-frame { display: block; width: 100%; height: calc(100vh - 13rem); min-height: 34rem; border: 0; }
+.pd-src-drive { font-size: 0.75rem; font-weight: 600; color: var(--pd-accent); text-decoration: none; }
+.pd-src-drive:hover { text-decoration: underline; }

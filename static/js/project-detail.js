@@ -109,3 +109,32 @@
     requestAnimationFrame(function () { requestAnimationFrame(render); });
   }
 })();
+
+/* «Состав проекта» / «График проекта» tablari: Pult iframe'i tab birinchi
+   ochilganda yuklanadi (sahifa tez ochilsin). «Открыть» tugmalari kerakli
+   tabga o'tkazadi. */
+(function () {
+  "use strict";
+  function load(name) {
+    var panel = document.querySelector('[data-tab-panel="' + name + '"]');
+    var frame = panel && panel.querySelector("iframe[data-src]");
+    if (frame && !frame.getAttribute("src")) frame.setAttribute("src", frame.getAttribute("data-src"));
+  }
+  document.querySelectorAll("[data-tabs] [data-tab]").forEach(function (b) {
+    b.addEventListener("click", function () { load(b.getAttribute("data-tab")); });
+  });
+  document.querySelectorAll("[data-tab-go]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var tab = document.querySelector('[data-tabs] [data-tab="' + b.getAttribute("data-tab-go") + '"]');
+      if (tab) tab.click();
+    });
+  });
+  var fromHash = (location.hash || "").replace("#tab-", "");
+  if (fromHash) load(fromHash);
+  // iframe ichidagi «Открыть состав» / «Перенести в график» — shu sahifaning tabini almashtiradi
+  window.addEventListener("message", function (event) {
+    if (event.origin !== location.origin || !event.data || !event.data.pultTab) return;
+    var tab = document.querySelector('[data-tabs] [data-tab="' + event.data.pultTab + '"]');
+    if (tab) tab.click();
+  });
+})();

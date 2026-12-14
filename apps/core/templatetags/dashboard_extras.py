@@ -45,6 +45,9 @@ _ACTION_LABELS = {
     "approval_revision": _("sent it back for revision"),
     "generate_from_template": _("generated a document"),
     "wizard_completed": _("completed the setup"),
+    "file_deleted": _("deleted a file"),
+    "location_sent": _("sent the location to Telegram"),
+    "confirmation_requested": _("requested confirmation"),
 }
 
 

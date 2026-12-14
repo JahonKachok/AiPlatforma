@@ -5,7 +5,7 @@ schedule); server qatorlarni saqlaydi, kim qaysi loyihani o'zgartira olishini
 tekshiradi va bir vaqtda ikki kishi yozib yubormasligini kuzatadi.
 """
 import re
-from datetime import date
+from datetime import date, timedelta
 
 from django.db import transaction
 from django.db.models import Max
@@ -702,3 +702,70 @@ def apply_sync(user, data, finance_allowed):
         row.save()
     _bump_version()
     return counts
+
+
+# ---------------------------------------------------------------- loyiha sahifasi uchun grafik xulosasi
+
+def _working_days(cal, start, end):
+    """[start, end] oralig'idagi ish kunlari soni (ikkalasi ham kiradi)."""
+    if start is None or end is None or end < start:
+        return 0
+    n, day = 0, start
+    while day <= end:
+        if cal.is_work(day):
+            n += 1
+        day += timedelta(days=1)
+    return n
+
+
+def schedule_summary(project, rows=None, done_by_number=None, cal=None, on=None):
+    """«График проекта» sarlavhasidagi ko'rsatkichlar (pult.js projStats) —
+    loyiha sahifasining «Обзор» tabi va loyihalar kartochkasi uchun.
+
+    Brauzer hisoblagan sanalar (calc_start/calc_finish) bazada saqlanadi,
+    shuning uchun bu yerda faqat yig'iladi. Bajarilish — bo'lim foizi
+    (yo'q bo'lsa, unga bog'langan vazifaning foizi), davomiylik bo'yicha
+    o'rtacha. Grafik bo'lmasa — None."""
+    from .services import WorkCalendar
+
+    on = on or date.today()
+    rows = list(project.pult_plan_rows.all()) if rows is None else rows
+    rows = [r for r in rows if r.kind not in ("Объект", "Этап") and r.in_plan != "Нет" and r.calc_start and r.calc_finish]
+    wbs = [r.wbs for r in rows if r.wbs]
+    leaves = [r for r in rows if not (r.wbs and any(w.startswith(r.wbs + ".") for w in wbs))]
+    if not leaves:
+        return None
+    if done_by_number is None:
+        numbers = [r.task for r in leaves if r.task]
+        done_by_number = dict(TaskWorkflow.objects.filter(number__in=numbers).values_list("number", "done"))
+    cal = cal or WorkCalendar()
+
+    def pct(r):
+        if r.closed:
+            return 1.0
+        if r.pct is not None:
+            return max(0.0, min(1.0, r.pct))
+        return max(0.0, min(1.0, done_by_number.get(r.task) or 0.0))
+
+    sections = [r for r in leaves if r.kind != "Веха"]
+    weights = [(max(r.dur or 0, 0) or 1, pct(r)) for r in sections] or [(1, pct(r)) for r in leaves]
+    total = sum(w for w, _p in weights)
+    done = sum(w * p for w, p in weights) / total if total else 0.0
+    start = min(r.calc_start for r in leaves)
+    finish = max(r.calc_finish for r in leaves)
+    bases = [r.base_finish for r in leaves if r.base_finish]
+    base = max(bases) if bases else None
+    deviation = None
+    if base is not None:
+        one = timedelta(days=1)
+        if finish > base:
+            deviation = _working_days(cal, base + one, finish)
+        else:
+            deviation = -_working_days(cal, finish + one, base)
+    overdue = sum(1 for r in sections if r.calc_finish < on and pct(r) < 0.999)
+    return {
+        "start": start, "finish": finish, "days": _working_days(cal, start, finish),
+        "done_pct": round(done * 100), "base_finish": base, "deviation": deviation,
+        "sections": len(sections), "overdue": overdue,
+        "left": _working_days(cal, on, finish) if finish >= on else 0,
+    }

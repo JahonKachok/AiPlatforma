@@ -69,8 +69,10 @@ def _latest_ai_report(user):
         return None
 
 
-@login_required
 def dashboard(request):
+    # Kirmagan mehmon «/» da kompaniya saytini ko'radi (gastec.uz), u yerdan platformaga kiradi.
+    if not request.user.is_authenticated:
+        return redirect("website:home")
     user = request.user
     projects = visible_projects_for(user)
     now = timezone.now()

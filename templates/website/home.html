@@ -1,0 +1,71 @@
+{% extends "website/base_site.html" %}
+{% load i18n %}
+{% block body %}
+<section class="ws-hero">
+  <div class="ws-wrap">
+    <h1>{{ content.headline }}</h1>
+    {% if content.tagline %}<p class="ws-lead">{{ content.tagline }}</p>{% endif %}
+    <div class="ws-hero-actions">
+      <a href="#projects" class="ws-btn ws-btn-light">{% trans "Our projects" %}</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'core:dashboard' %}" class="ws-btn ws-btn-ghost">{% trans "Open the platform" %}</a>
+      {% else %}
+        <a href="{% url 'accounts:login' %}" class="ws-btn ws-btn-ghost">{% trans "Sign in to the platform" %}</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% if my_projects %}
+{# Kirgan foydalanuvchi (masalan, Заказчик) — o'z loyihalarining holati #}
+<section class="ws-section ws-mine">
+  <div class="ws-wrap">
+    <h2>{% trans "My projects" %}</h2>
+    <div class="ws-grid">
+      {% for p in my_projects %}
+        <a class="ws-card ws-card-row" href="{% url 'website:project' p.pk %}">
+          <strong>{{ p.name }}</strong>
+          <span class="ws-chip">{{ p.get_stage_display }}</span>
+          <span class="ws-chip ws-chip-{{ p.status }}">{{ p.get_status_display }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="ws-section" id="about">
+  <div class="ws-wrap ws-two">
+    <div>
+      <h2>{% trans "About the company" %}</h2>
+      {% if content.about %}{{ content.about|linebreaks }}{% else %}<p class="ws-muted">{% trans "The company description is filled in by the administrator: admin panel → Website content." %}</p>{% endif %}
+    </div>
+    <div id="services">
+      <h2>{% trans "Services" %}</h2>
+      <ul class="ws-list">{% for s in services %}<li>{{ s }}</li>{% endfor %}</ul>
+    </div>
+  </div>
+</section>
+
+<section class="ws-section ws-alt" id="projects">
+  <div class="ws-wrap">
+    <h2>{% trans "Projects" %}</h2>
+    {% if projects %}
+    <div class="ws-grid">
+      {% for p in projects %}
+        <a class="ws-card" href="{% url 'website:project' p.pk %}">
+          <div class="ws-card-img">{% if p.image %}<img src="{% url 'website:project_image' p.pk %}" alt="{{ p.name }}" loading="lazy">{% else %}<span>GASTEC</span>{% endif %}</div>
+          <div class="ws-card-body">
+            <h3>{{ p.name }}</h3>
+            {% if p.get_region_display %}<p class="ws-muted">{{ p.get_region_display }}</p>{% endif %}
+            {% if p.description %}<p>{{ p.description|truncatechars:140 }}</p>{% endif %}
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+    {% else %}
+      <p class="ws-muted">{% trans "Projects appear here once «Show on the website» is ticked in the project form." %}</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,62 @@
+/* gastec.uz ochiq sayti (apps/website). Platforma Tailwind'idan mustaqil. */
+:root { --ws-navy: #0b3c5d; --ws-accent: #1d6fa5; --ws-text: #0f172a; --ws-muted: #64748b; --ws-line: #e5e7eb; --ws-bg: #f4f7fe; }
+* { box-sizing: border-box; }
+body.ws { margin: 0; font-family: "Inter", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ws-text); background: #fff; line-height: 1.55; }
+.ws a { color: var(--ws-accent); }
+.ws-wrap { max-width: 72rem; margin: 0 auto; padding: 0 1.25rem; }
+.ws-top { position: sticky; top: 0; z-index: 10; background: rgba(255, 255, 255, .94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--ws-line); }
+.ws-top-in { display: flex; align-items: center; gap: 1.5rem; height: 4rem; }
+.ws-brand img { height: 2rem; display: block; }
+.ws-nav { display: flex; gap: 1.25rem; margin-left: auto; }
+.ws-nav a { color: var(--ws-text); text-decoration: none; font-weight: 500; font-size: .9375rem; }
+.ws-nav a:hover { color: var(--ws-accent); }
+.ws-btn { display: inline-flex; align-items: center; justify-content: center; padding: .6rem 1.1rem; border-radius: .625rem; background: linear-gradient(135deg, var(--ws-navy), var(--ws-accent)); color: #fff !important; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.ws-btn:hover { filter: brightness(1.08); }
+.ws-btn-light { background: #fff; color: var(--ws-navy) !important; }
+.ws-btn-ghost { background: transparent; border: 1px solid rgba(255, 255, 255, .6); }
+.ws-hero { background: linear-gradient(135deg, #082a42, var(--ws-navy) 45%, var(--ws-accent)); color: #fff; padding: 5.5rem 0 5rem; }
+.ws-hero h1 { margin: 0 0 1rem; font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.1; letter-spacing: -.02em; }
+.ws-lead { max-width: 40rem; font-size: 1.15rem; opacity: .9; margin: 0 0 2rem; }
+.ws-hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.ws-section { padding: 3.5rem 0; }
+.ws-alt { background: var(--ws-bg); }
+.ws-section h2 { margin: 0 0 1.25rem; font-size: 1.6rem; letter-spacing: -.01em; }
+.ws-h1 { font-size: 2rem; margin: .25rem 0 .5rem; }
+.ws-two { display: grid; gap: 2.5rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 860px) { .ws-two { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+.ws-list { margin: 0; padding: 0; list-style: none; display: grid; gap: .5rem; }
+.ws-list li { padding: .6rem .85rem; border: 1px solid var(--ws-line); border-radius: .625rem; background: #fff; }
+.ws-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.ws-card { display: flex; flex-direction: column; border: 1px solid var(--ws-line); border-radius: 1rem; background: #fff; overflow: hidden; color: inherit !important; text-decoration: none; transition: transform .15s ease, box-shadow .15s ease; }
+.ws-card:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -20px rgba(15, 23, 42, .5); }
+.ws-card-img { aspect-ratio: 16 / 9; background: linear-gradient(135deg, var(--ws-navy), var(--ws-accent)); display: flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, .7); font-weight: 700; letter-spacing: .2em; }
+.ws-card-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ws-card-body { padding: .9rem 1rem 1.1rem; }
+.ws-card-body h3 { margin: 0 0 .25rem; font-size: 1.05rem; }
+.ws-card-body p { margin: .25rem 0 0; font-size: .9rem; }
+.ws-card-row { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .85rem 1rem; }
+.ws-card-row strong { flex-basis: 100%; }
+.ws-chip { font-size: .75rem; font-weight: 600; padding: .15rem .55rem; border-radius: 999px; background: #e0eef8; color: var(--ws-navy); }
+.ws-chip-active { background: #dcfce7; color: #166534; }
+.ws-chip-on_hold { background: #fef3c7; color: #92400e; }
+.ws-muted { color: var(--ws-muted); }
+.ws-mine { padding-bottom: 0; }
+.ws-status { margin-top: 1.5rem; padding: 1.25rem; border: 1px solid var(--ws-line); border-radius: 1rem; background: var(--ws-bg); }
+.ws-status h2 { font-size: 1.2rem; margin: 0 0 .75rem; }
+.ws-status dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .75rem; margin: 0 0 1rem; }
+.ws-status dt { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--ws-muted); }
+.ws-status dd { margin: 0; font-weight: 650; }
+.ws-status-locked p { margin-top: 0; }
+.ws-link { margin-left: .75rem; font-weight: 600; }
+.ws-bar { height: .5rem; border-radius: 999px; background: #dbe4f0; overflow: hidden; margin-bottom: 1rem; }
+.ws-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--ws-navy), var(--ws-accent)); }
+.ws-cover { width: 100%; border-radius: 1rem; display: block; }
+.ws-foot { background: #0a1a2e; color: #c7d2e2; padding: 2.5rem 0; }
+.ws-foot a { color: #fff; }
+.ws-foot-in { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .ws-foot-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.ws-foot-logo { height: 2rem; }
+.ws-contacts { margin: 0; display: grid; gap: .5rem; }
+.ws-contacts dt { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; opacity: .7; }
+.ws-contacts dd { margin: 0; }
+@media (max-width: 760px) { .ws-nav { display: none; } .ws-top-in { justify-content: space-between; } }

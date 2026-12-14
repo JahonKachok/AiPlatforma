@@ -146,3 +146,43 @@ def pull_from_drive():
             logger.exception("Drive pull for project %s failed", project.pk)
             forget_project_folders(project)
     return count
+
+
+@shared_task
+def trash_drive_files(file_ids):
+    """Platformada o'chirilgan hujjatlarning Drive nusxalarini savatga tashlaydi."""
+    import requests
+
+    from . import drive
+
+    if not drive.is_configured():
+        return 0
+    count = 0
+    for file_id in file_ids:
+        try:
+            drive.trash(file_id)
+            count += 1
+        except (drive.DriveError, requests.RequestException):
+            logger.warning("Drive trash failed for %s", file_id)
+    return count
+
+
+@shared_task
+def pull_project_from_drive(project_id):
+    """Bitta loyiha: Drive papkalariga qo'lda tashlangan yangi fayllarni oladi."""
+    import requests
+
+    from apps.projects.models import Project
+
+    from . import drive
+    from .archivist import forget_project_folders, pull_source_files
+
+    project = Project.objects.filter(pk=project_id).select_related("created_by").first()
+    if project is None or not drive.is_configured():
+        return 0
+    try:
+        return pull_source_files(project)
+    except (drive.DriveError, requests.RequestException):
+        logger.exception("Drive pull for project %s failed", project_id)
+        forget_project_folders(project)
+        return 0

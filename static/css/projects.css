@@ -1054,3 +1054,4 @@
   .pf-foot { flex-direction: column-reverse; }
   .pf-foot .btn { width: 100%; justify-content: center; }
 }
+.prj-fact-value.prj-fact-bad { color: #ef4444; }

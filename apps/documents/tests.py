@@ -230,8 +230,15 @@ class LocationZipTelegramTests(TestCase):
 
     def test_zip_never_includes_invisible_documents(self):
         self.client.force_login(self.user)
+        response = self.client.get(reverse("documents:bulk_download"), {"id": [self.hidden.pk, self.kj_pdf.pk, self.dwg.pk]})
+        self.assertEqual(self._zip_names(response), ["Zavod/Bino 1/Blok A/AR/plan 1-qavat.dwg", "Zavod/Bino 1/KJ/fund.pdf"])
+
+    def test_one_selected_file_is_downloaded_as_is(self):
+        # Bitta fayl tanlansa — ZIP emas, faylning o'zi; ko'rinmaydigani hisobga olinmaydi.
+        self.client.force_login(self.user)
         response = self.client.get(reverse("documents:bulk_download"), {"id": [self.hidden.pk, self.kj_pdf.pk]})
-        self.assertEqual(self._zip_names(response), ["Zavod/Bino 1/KJ/fund.pdf"])
+        self.assertNotEqual(response["Content-Type"], "application/zip")
+        self.assertIn("fund.pdf", response["Content-Disposition"])
 
     def test_same_name_in_one_folder_is_not_overwritten(self):
         dup = self._doc("Plan copy", "plan 1-qavat.dwg", self.sec_ar)

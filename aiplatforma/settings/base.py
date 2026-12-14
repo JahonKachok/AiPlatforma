@@ -47,6 +47,7 @@ LOCAL_APPS = [
     "apps.ai_agents",
     "apps.pult",
     "apps.worker",
+    "apps.website",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS

@@ -5769,3 +5769,145 @@ msgstr "Все документы"
 
 msgid "Could not load the history."
 msgstr "Не удалось загрузить историю."
+
+msgid "deleted a file"
+msgstr "удалил файл"
+
+msgid "requested confirmation"
+msgstr "запросил подтверждение"
+
+msgid "sent the location to Telegram"
+msgstr "отправил локацию в Telegram"
+
+msgid "Select files in the table"
+msgstr "Отметьте файлы в таблице"
+
+msgid "Selected"
+msgstr "Выбрано"
+
+msgid "One file is downloaded as is, several files as a ZIP"
+msgstr "Один файл скачивается как есть, несколько — в ZIP"
+
+msgid "1. Recipient"
+msgstr "1. Кому"
+
+msgid "2."
+msgstr "2."
+
+msgid "Select all"
+msgstr "Выбрать все"
+
+msgid "Deviation"
+msgstr "Отклонение"
+
+msgid "days"
+msgstr "дн."
+
+msgid "none"
+msgstr "нет"
+
+msgid "People working"
+msgstr "Работают"
+
+msgid "End date"
+msgstr "Дата окончания"
+
+msgid "work days"
+msgstr "раб. дн."
+
+msgid "Baseline finish"
+msgstr "По базовому плану"
+
+msgid "Sections"
+msgstr "Разделов"
+
+msgid "Days left"
+msgstr "Осталось раб. дней"
+
+msgid "The schedule has not been drawn up yet: add sections on the «Project composition» tab and move them to the schedule."
+msgstr "График ещё не составлен: добавьте разделы на вкладке «Состав проекта» и перенесите их в график."
+
+msgid "The location was sent to %(name)s in Telegram."
+msgstr "Локация отправлена в Telegram: %(name)s."
+
+msgid "Telegram did not accept the message. Check the bot settings."
+msgstr "Telegram не принял сообщение. Проверьте настройки бота."
+
+msgid "Synced with Google Drive: files uploaded here go to the project folder «Исходные данные/<type>», and files put into those Drive folders appear here within 10 minutes. A file deleted here goes to the Drive trash."
+msgstr "Синхронно с Google Диском: загруженный здесь файл попадает в папку проекта «Исходные данные/<тип>», а файл, положенный в эти папки на Диске, появится здесь в течение 10 минут. Удалённый здесь файл уходит в корзину Диска."
+
+msgid "Open the folder in Google Drive"
+msgstr "Открыть папку в Google Диске"
+
+msgctxt "project overview"
+msgid "Location"
+msgstr "Локация"
+
+msgid "Website"
+msgstr "Сайт"
+
+msgid "About"
+msgstr "О компании"
+
+msgid "Services"
+msgstr "Услуги"
+
+msgid "Contacts"
+msgstr "Контакты"
+
+msgid "Open the platform"
+msgstr "Открыть платформу"
+
+msgid "Sign in to the platform"
+msgstr "Войти в платформу"
+
+msgid "Our projects"
+msgstr "Наши проекты"
+
+msgid "My projects"
+msgstr "Мои проекты"
+
+msgid "About the company"
+msgstr "О компании"
+
+msgid "The company description is filled in by the administrator: admin panel → Website content."
+msgstr "Описание компании заполняет администратор: админка → Website content."
+
+msgid "Projects appear here once «Show on the website» is ticked in the project form."
+msgstr "Проекты появятся здесь, когда в форме проекта отмечено «Показывать на сайте»."
+
+msgid "Project status"
+msgstr "Статус проекта"
+
+msgid "Open in the platform"
+msgstr "Открыть в платформе"
+
+msgid "Customers registered on the platform can see the project status."
+msgstr "Заказчики, зарегистрированные на платформе, видят статус проекта."
+
+msgid "Company website"
+msgstr "Сайт компании"
+
+msgid "Show on the website"
+msgstr "Показывать на сайте"
+
+msgid "The project's name, photo and description appear on the company website (gastec.uz)."
+msgstr "Название, фото и описание проекта показываются на сайте компании (gastec.uz)."
+
+msgid "Headline"
+msgstr "Заголовок"
+
+msgid "Tagline"
+msgstr "Слоган"
+
+msgid "Website content"
+msgstr "Содержимое сайта"
+
+msgid "One service per line. Empty — the platform's disciplines are listed."
+msgstr "По одной услуге в строке. Пусто — выводятся дисциплины платформы."
+
+msgid "For example: @gastec_uz"
+msgstr "Например: @gastec_uz"
+
+msgid "Telegram"
+msgstr "Telegram"

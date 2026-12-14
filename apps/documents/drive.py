@@ -158,6 +158,11 @@ def download(file_id: str):
     return out
 
 
+def trash(file_id: str) -> None:
+    """Faylni Drive savatiga o'tkazadi (30 kun ichida tiklash mumkin)."""
+    _check(_session().patch(f"{API}/files/{file_id}", params={"fields": "id", **_ALL}, json={"trashed": True}, timeout=TIMEOUT))
+
+
 def file_url(file_id: str) -> str:
     return f"https://drive.google.com/file/d/{file_id}/view"
 

@@ -16,7 +16,9 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.accounts.models import Discipline, User
 from apps.core.json_utils import script_json
-from apps.documents.archivist import open_file, queue_project_folders
+from apps.documents.archivist import (
+    open_file, queue_drive_trash, queue_project_folders, queue_project_pull, source_folder_links,
+)
 from apps.documents.models import AuditLog, Document, DocumentVersion
 from apps.documents.services import SOURCE_DOC_TYPES
 from apps.finance.forms import FinancialRecordForm
@@ -32,7 +34,7 @@ from .forms import (
 )
 from .models import Project, ProjectMember, SubObject, SubObjectDiscipline
 from .permissions import can_confirm_project, can_create_project, can_edit_project, visible_projects_for
-from .queries import attach_card_fields, card_queryset
+from .queries import attach_card_fields, attach_schedule_fields, card_queryset
 from .services import ensure_discipline_task
 from .uz_regions import REGION_CENTERS
 
@@ -107,7 +109,7 @@ REGION_CENTERS_JSON = script_json(REGION_CENTERS)
 
 TRACKED_FIELDS = [
     "name", "description", "client_name", "client_contact", "region", "district", "address",
-    "stage", "status", "start_date", "deadline", "budget", "paid_amount",
+    "stage", "status", "start_date", "deadline", "budget", "paid_amount", "show_on_site",
 ]
 
 
@@ -150,6 +152,7 @@ def project_list(request):
 
     today = date.today()
     attach_card_fields(page_obj, today=today)
+    attach_schedule_fields(page_obj, today=today)
 
     total = visible.count()
     active = visible.filter(status=Project.Status.ACTIVE).count()
@@ -324,6 +327,12 @@ def project_detail(request, pk):
         for key, label in get_wizard_doc_types()
     ]
 
+    # «Состав» va «График» Pult'dan iframe'da ochiladi — faqat ruxsati borlarga.
+    from apps.pult.nav import allowed_pages
+    from apps.pult.plan import schedule_summary
+
+    pult_pages = set(allowed_pages(request.user))
+
     return render(request, "projects/project_detail.html", {
         "project": project,
         "tasks": tasks,
@@ -345,6 +354,9 @@ def project_detail(request, pk):
         "member_form": ProjectMemberForm(),
         "record_form": FinancialRecordForm(),
         "source_files_checklist": source_files_checklist,
+        "schedule": schedule_summary(project),
+        "pult_pages": pult_pages,
+        "location_recipients": _telegram_recipients(),
     })
 
 
@@ -385,12 +397,22 @@ def project_delete(request, pk):
     return render(request, "projects/project_confirm_delete.html", {"project": project})
 
 
+# Loyiha tarixida ko'rinadigan fayl amallari.
+HISTORY_DOCUMENT_ACTIONS = (
+    "uploaded", "new_version", "status_changed", "quick_approved",
+    "approval_approved", "approval_rejected", "approval_revision",
+)
+
+
 def _history_changes(details):
     """Jurnal tafsilotini o'qiladigan qatorlarga aylantiradi: «Byudjet: 1 → 2»."""
     if not isinstance(details, dict):
         return [str(details)] if details else []
     rows = []
     for key, value in details.items():
+        if key == "file":
+            rows.append(str(value))
+            continue
         try:
             label = Project._meta.get_field(key).verbose_name
         except FieldDoesNotExist:
@@ -409,12 +431,20 @@ def project_history(request, pk):
     if project not in visible_projects_for(request.user):
         raise PermissionDenied
     from django.contrib.contenttypes.models import ContentType
+    # Loyihaning o'z yozuvlari + uning fayllari bilan bo'lgan o'zgarishlar
+    # (yuklash, yangi versiya, tasdiqlash). Yuklab olishlar tarixni to'ldirib yubormasin.
+    documents = {str(pk): name for pk, name in project.documents.values_list("pk", "name")}
     entries = AuditLog.objects.filter(
-        content_type=ContentType.objects.get_for_model(Project), object_id=str(project.pk)
+        Q(content_type=ContentType.objects.get_for_model(Project), object_id=str(project.pk))
+        | Q(content_type=ContentType.objects.get_for_model(Document), object_id__in=list(documents),
+            action__in=HISTORY_DOCUMENT_ACTIONS)
     ).select_related("user")[:200]
     entries = list(entries)
     for entry in entries:
-        entry.changes = _history_changes(entry.details)
+        if entry.object_id in documents and entry.object_id != str(project.pk):
+            entry.changes = [documents[entry.object_id]]
+        else:
+            entry.changes = _history_changes(entry.details)
     # ?panel=1 — loyiha sahifasidagi yon panel uchun faqat ro'yxatning o'zi.
     template = "projects/_history_list.html" if request.GET.get("panel") else "projects/project_history.html"
     return render(request, template, {"project": project, "entries": entries})
@@ -714,13 +744,23 @@ def project_wizard_documents(request, pk):
     documents_by_type = {}
     for doc in Document.objects.filter(project=project, doc_type__in=doc_type_keys).order_by("-created_at"):
         documents_by_type.setdefault(doc.doc_type, []).append(doc)
+    # Ikki tomonlama sinxron: platformaga yuklangan fayl Drive'dagi shu turdagi papkaga
+    # tushadi (signal), Drive papkasiga qo'yilgani esa sahifa ochilganda olib kelinadi.
+    queue_project_pull(project)
+    folders = source_folder_links(project)
     checklist = [
-        {"key": key, "label": label, "documents": documents_by_type.get(key, [])}
+        {"key": key, "label": label, "documents": documents_by_type.get(key, []), "drive_url": folders.get(key, "")}
         for key, label in get_wizard_doc_types()
     ]
     return render(request, "projects/project_wizard_documents.html", {
-        "project": project, "checklist": checklist,
+        "project": project, "checklist": checklist, "drive_on": bool(folders) or _drive_configured(),
     })
+
+
+def _drive_configured():
+    from apps.documents import drive
+
+    return drive.is_configured()
 
 
 @login_required
@@ -807,6 +847,8 @@ def project_wizard_document_delete(request, pk, doc_id):
     document = get_object_or_404(Document, pk=doc_id, project=project)
     if document.file:
         document.file.delete(save=False)
+    AuditLog.log(obj=project, action="file_deleted", user=request.user, details={"file": document.name})
+    queue_drive_trash(document)
     document.delete()
     return JsonResponse({"ok": True})
 
@@ -871,3 +913,35 @@ def _safe_notify(user, ntype, title, message, link=None):
         notify_user(user, ntype, title, message, link=link)
     except Exception:  # noqa: BLE001
         logger.exception("Notification to %s failed", user.pk)
+
+
+def _telegram_recipients():
+    return (
+        User.objects.filter(is_active=True).exclude(telegram_chat_id__isnull=True).exclude(telegram_chat_id="")
+        .order_by("full_name")
+    )
+
+
+@login_required
+def project_send_location(request, pk):
+    """Loyiha lokatsiyasini tanlangan xodimning Telegram'iga yuboradi."""
+    from apps.telegram_bot.services import send_location
+
+    project = get_object_or_404(Project, pk=pk)
+    if request.method != "POST" or project not in visible_projects_for(request.user):
+        raise PermissionDenied
+    back = reverse("projects:detail", args=[project.pk])
+    if project.latitude is None or project.longitude is None:
+        messages.error(request, _("No location was pinned for this project."))
+        return redirect(back)
+    recipient = _telegram_recipients().filter(pk=request.POST.get("recipient") or request.user.pk).first()
+    if recipient is None:
+        messages.error(request, _("The recipient has not linked Telegram."))
+        return redirect(back)
+    caption = f"📍 {project.name}" + (f"\n{project.address}" if project.address else "")
+    if send_location(recipient.telegram_chat_id, project.latitude, project.longitude, caption):
+        AuditLog.log(obj=project, action="location_sent", user=request.user, details={"to": recipient.get_short_name()})
+        messages.success(request, _("The location was sent to %(name)s in Telegram.") % {"name": recipient.get_short_name()})
+    else:
+        messages.error(request, _("Telegram did not accept the message. Check the bot settings."))
+    return redirect(back)

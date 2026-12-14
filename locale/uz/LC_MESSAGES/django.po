@@ -5766,3 +5766,145 @@ msgstr "Barça hujjatlar"
 
 msgid "Could not load the history."
 msgstr "Tarixni yuklab bölmadi."
+
+msgid "deleted a file"
+msgstr "faylni öçirdi"
+
+msgid "requested confirmation"
+msgstr "tasdiq söradi"
+
+msgid "sent the location to Telegram"
+msgstr "joylaşuvni Telegram'ga yubordi"
+
+msgid "Select files in the table"
+msgstr "Jadvaldan fayllarni belgilang"
+
+msgid "Selected"
+msgstr "Tanlangan"
+
+msgid "One file is downloaded as is, several files as a ZIP"
+msgstr "Bitta fayl özi yuklanadi, bir neçtasi — ZIP qilib"
+
+msgid "1. Recipient"
+msgstr "1. Kimga"
+
+msgid "2."
+msgstr "2."
+
+msgid "Select all"
+msgstr "Hammasini belgilaş"
+
+msgid "Deviation"
+msgstr "Oğiş"
+
+msgid "days"
+msgstr "kun"
+
+msgid "none"
+msgstr "yöq"
+
+msgid "People working"
+msgstr "Işlayapti"
+
+msgid "End date"
+msgstr "Tugaş sanasi"
+
+msgid "work days"
+msgstr "iş kuni"
+
+msgid "Baseline finish"
+msgstr "Bazaviy reja böyiça tugaşi"
+
+msgid "Sections"
+msgstr "Bölimlar"
+
+msgid "Days left"
+msgstr "Qolgan iş kunlari"
+
+msgid "The schedule has not been drawn up yet: add sections on the «Project composition» tab and move them to the schedule."
+msgstr "Jadval hali tuzilmagan: «Loyiha tarkibi» tabida bölimlarni qöşing va ularni jadvalga ötkazing."
+
+msgid "The location was sent to %(name)s in Telegram."
+msgstr "Joylaşuv Telegram'da %(name)s ga yuborildi."
+
+msgid "Telegram did not accept the message. Check the bot settings."
+msgstr "Telegram xabarni qabul qilmadi. Bot sozlamalarini tekşiring."
+
+msgid "Synced with Google Drive: files uploaded here go to the project folder «Исходные данные/<type>», and files put into those Drive folders appear here within 10 minutes. A file deleted here goes to the Drive trash."
+msgstr "Google Drive bilan sinxron: bu yerga yuklangan fayl loyihaning «Исходные данные/<tur>» papkasiga tuşadi, Drive'dagi şu papkalarga qöyilgan fayl esa 10 daqiqa ičida şu yerda paydo böladi. Bu yerda öçirilgan fayl Drive savatiga tuşadi."
+
+msgid "Open the folder in Google Drive"
+msgstr "Papkani Google Drive'da oçiş"
+
+msgctxt "project overview"
+msgid "Location"
+msgstr "Lokatsiya"
+
+msgid "Website"
+msgstr "Sayt"
+
+msgid "About"
+msgstr "Kompaniya haqida"
+
+msgid "Services"
+msgstr "Xizmatlar"
+
+msgid "Contacts"
+msgstr "Kontaktlar"
+
+msgid "Open the platform"
+msgstr "Platformani oçiş"
+
+msgid "Sign in to the platform"
+msgstr "Platformaga kiriş"
+
+msgid "Our projects"
+msgstr "Loyihalarimiz"
+
+msgid "My projects"
+msgstr "Mening loyihalarim"
+
+msgid "About the company"
+msgstr "Kompaniya haqida"
+
+msgid "The company description is filled in by the administrator: admin panel → Website content."
+msgstr "Kompaniya tavsifini administrator töldiradi: admin panel → Website content."
+
+msgid "Projects appear here once «Show on the website» is ticked in the project form."
+msgstr "Loyiha formasida «Saytda körsatiş» belgilansa, loyiha şu yerda çiqadi."
+
+msgid "Project status"
+msgstr "Loyiha holati"
+
+msgid "Open in the platform"
+msgstr "Platformada oçiş"
+
+msgid "Customers registered on the platform can see the project status."
+msgstr "Platformada röyxatdan ötgan buyurtmaçilar loyiha holatini köra oladi."
+
+msgid "Company website"
+msgstr "Kompaniya sayti"
+
+msgid "Show on the website"
+msgstr "Saytda körsatiş"
+
+msgid "The project's name, photo and description appear on the company website (gastec.uz)."
+msgstr "Loyiha nomi, rasmi va tavsifi kompaniya saytida (gastec.uz) çiqadi."
+
+msgid "Headline"
+msgstr "Sarlavha"
+
+msgid "Tagline"
+msgstr "Şior"
+
+msgid "Website content"
+msgstr "Sayt matnlari"
+
+msgid "One service per line. Empty — the platform's disciplines are listed."
+msgstr "Har qatorda bitta xizmat. Böş bölsa — platforma fanlari körsatiladi."
+
+msgid "For example: @gastec_uz"
+msgstr "Masalan: @gastec_uz"
+
+msgid "Telegram"
+msgstr "Telegram"

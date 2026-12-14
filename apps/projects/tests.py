@@ -754,3 +754,48 @@ class WizardConfirmTests(TestCase):
         self.assertFalse(self.project.awaiting_confirmation)
         self.assertEqual(self.project.confirmed_by, self.manager)
         self.assertTrue(Notification.objects.filter(user=self.gip).exists())
+
+
+class ProjectPageNotesTests(TestCase):
+    """12.12.2026 izohlari: tarixda fayllar, «Обзор»da grafik, kartochkada bajarilish."""
+
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            email="notes@example.com", password="pw12345!", full_name="Admin", role=User.Role.ADMIN,
+        )
+        self.project = Project.objects.create(name="Notes project", created_by=self.admin)
+        self.client.force_login(self.admin)
+
+    def test_file_upload_and_delete_show_in_history(self):
+        upload = reverse("projects:wizard_document_upload", args=[self.project.pk])
+        self.client.post(upload, {"doc_type": "geology", "file": [SimpleUploadedFile("geo.pdf", b"a", content_type="application/pdf")]})
+        doc = Document.objects.get(project=self.project)
+        self.client.post(reverse("projects:wizard_document_delete", args=[self.project.pk, doc.pk]))
+        response = self.client.get(reverse("projects:history", args=[self.project.pk]) + "?panel=1")
+        actions = [e.action for e in response.context["entries"]]
+        self.assertIn("file_deleted", actions)
+        self.assertContains(response, "geo.pdf")
+
+    def test_overview_shows_schedule_and_tabs(self):
+        from datetime import date, timedelta
+
+        from apps.pult.models import PlanRow
+
+        start = date.today() - timedelta(days=10)
+        PlanRow.objects.create(id=901, project=self.project, wbs="1", name="Bino", kind="Объект")
+        PlanRow.objects.create(
+            id=902, project=self.project, wbs="1.1", code="AR", name="AR", kind="Раздел", dur=10, pct=0.5,
+            calc_start=start, calc_finish=start + timedelta(days=5), base_finish=start + timedelta(days=3),
+        )
+        response = self.client.get(reverse("projects:detail", args=[self.project.pk]))
+        schedule = response.context["schedule"]
+        self.assertEqual(schedule["done_pct"], 50)
+        self.assertEqual(schedule["sections"], 1)
+        self.assertEqual(schedule["overdue"], 1)
+        self.assertGreater(schedule["deviation"], 0)
+        self.assertContains(response, 'data-tab="comp"')
+        self.assertNotContains(response, 'data-tab="finance"')
+
+        page = self.client.get(reverse("projects:list"))
+        card = next(p for p in page.context["page_obj"] if p.pk == self.project.pk)
+        self.assertEqual(card.done_pct, 50)

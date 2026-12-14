@@ -58,3 +58,42 @@ def attach_card_fields(projects, today=None):
             and project.status == Project.Status.ACTIVE
         )
     return projects
+
+
+def attach_schedule_fields(projects, today=None):
+    """Kartochka uchun: grafik bo'yicha bajarilish (%), bazaviy rejadan og'ish
+    (ish kunlari) va loyihada hozir ishlayotgan odamlar soni.
+
+    Grafik bo'lmasa bajarilish vazifalardan olinadi (yopilganlar ulushi)."""
+    from apps.pult.models import PlanRow, TaskWorkflow
+    from apps.pult.plan import schedule_summary
+    from apps.pult.services import WorkCalendar
+    from apps.tasks.models import Task
+
+    projects = list(projects)
+    if not projects:
+        return projects
+    ids = [p.pk for p in projects]
+    rows_by_project = {}
+    for row in PlanRow.objects.filter(project_id__in=ids):
+        rows_by_project.setdefault(row.project_id, []).append(row)
+    numbers = [r.task for rows in rows_by_project.values() for r in rows if r.task]
+    done = dict(TaskWorkflow.objects.filter(number__in=numbers).values_list("number", "done"))
+    cal = WorkCalendar()
+    closed = (Task.Status.APPROVED, Task.Status.COMPLETED)
+    tasks_by_project = {}
+    for project_id, status, assignee_id in Task.objects.filter(project_id__in=ids).values_list(
+        "project_id", "status", "assignee_id"
+    ):
+        tasks_by_project.setdefault(project_id, []).append((status, assignee_id))
+    for project in projects:
+        summary = schedule_summary(project, rows_by_project.get(project.pk, []), done, cal, today)
+        tasks = tasks_by_project.get(project.pk, [])
+        if summary:
+            project.done_pct = summary["done_pct"]
+            project.deviation_days = summary["deviation"]
+        else:
+            project.done_pct = round(100 * sum(1 for st, _a in tasks if st in closed) / len(tasks)) if tasks else None
+            project.deviation_days = None
+        project.people_working = len({a for st, a in tasks if a and st not in closed})
+    return projects

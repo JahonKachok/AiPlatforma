@@ -26,6 +26,11 @@ SECTIONS = {
     "home": ("reports", "reports/summary/", _("Operational summary")),
 }
 
+# Tablar qatorida ko'rsatilmaydigan bo'limlar: «Состав» va «График» har bir
+# loyihaning o'z sahifasida (loyiha tablari) ochiladi, «Проекты»da bitta tab qoladi.
+# URL'lari ishlayveradi (eski havolalar uchun).
+HIDDEN_TABS = {"comp", "plan"}
+
 # Guruhning platformadagi asosiy sahifasi (tablar qatorida birinchi turadi).
 # «inquiries» guruhida asosiy sahifa yo'q: menyu to'g'ridan-to'g'ri Pult sahifasini ochadi.
 GROUP_HOME = {

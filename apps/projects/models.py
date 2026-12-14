@@ -56,6 +56,11 @@ class Project(models.Model):
         validators=[MaxFileSizeValidator(8), AllowedExtensionsValidator(PROJECT_IMAGE_EXTENSIONS)],
         help_text=_("Cover photo or render shown on the project card."),
     )
+    # gastec.uz saytida (apps/website) taqdimot sifatida ko'rsatilsinmi
+    show_on_site = models.BooleanField(
+        default=False, verbose_name=_("Show on the website"),
+        help_text=_("The project's name, photo and description appear on the company website (gastec.uz)."),
+    )
     client_name = models.CharField(max_length=255, blank=True, null=True, verbose_name=_("Customer"))
     client_contact = models.CharField(max_length=255, blank=True, null=True, verbose_name=_("Client contact"))
     client_type = models.CharField(

@@ -64,12 +64,20 @@ def _filtered_documents(request):
     filters = {k: g.get(k, "") for k in ("project", "sub_object", "discipline", "kind", "status", "doc_type", "search")}
     if filters["project"]:
         documents = documents.filter(project_id=filters["project"])
-    if filters["sub_object"]:
+    source_codes = list(SOURCE_FOLDER_NAMES)
+    if filters["sub_object"] == "source":
+        # «Исходные данные» obyektlar ro'yxatida turadi — dastlabki ma'lumotlarning hammasi.
+        documents = documents.filter(doc_type__in=source_codes)
+    elif filters["sub_object"]:
         # Obyekt tanlansa — uning pod-obyektlaridagi hujjatlar ham.
         documents = documents.filter(
             Q(section__sub_object_id=filters["sub_object"]) | Q(section__sub_object__parent_id=filters["sub_object"])
         )
-    if filters["discipline"]:
+    if filters["discipline"].startswith("src:"):
+        # Dastlabki ma'lumot turlari (АПЗ, Геология...) disciplinalar ro'yxatida turadi.
+        code = filters["discipline"][4:]
+        documents = documents.filter(doc_type=code) if code in source_codes else documents.none()
+    elif filters["discipline"]:
         documents = documents.filter(section__discipline_id=filters["discipline"])
     if filters["kind"] in FILE_KINDS:
         documents = documents.filter(file__iregex=FILE_KINDS[filters["kind"]][1])
@@ -132,11 +140,11 @@ def document_list(request):
     query = request.GET.copy()
     query.pop("page", None)
 
-    sub_objects = SubObject.objects.none()
+    # «Все объекты» filtri doim ko'rinadi: loyiha tanlanmasa — barcha ko'rinadigan loyihalar obyektlari.
+    sub_objects = SubObject.objects.filter(project__in=visible_projects_for(request.user))
     if filters["project"]:
-        sub_objects = SubObject.objects.filter(
-            project_id=filters["project"], project__in=visible_projects_for(request.user),
-        ).select_related("parent").order_by("parent__name", "name")
+        sub_objects = sub_objects.filter(project_id=filters["project"])
+    sub_objects = sub_objects.select_related("parent", "project").order_by("project__name", "parent__name", "name")
 
     return render(request, "documents/document_list.html", {
         "page_obj": page_obj,

@@ -10,25 +10,41 @@ from apps.core.validators import AllowedExtensionsValidator, MaxFileSizeValidato
 _INVALID_PATH_CHARS = re.compile(r'[\\/:*?"<>|]')
 
 
-def sanitize_path_segment(value):
+def sanitize_path_segment(value, max_len=None):
     cleaned = _INVALID_PATH_CHARS.sub("", str(value)).strip(" .")
+    if max_len and len(cleaned) > max_len:
+        # Uzun nomlar fayl yo'lini FileField.max_length'dan oshirib yubormasin.
+        cleaned = cleaned[:max_len].rstrip(" .")
     return cleaned or "folder"
+
+
+def _short_filename(filename, max_len=60):
+    """Fayl nomini kengaytmasini saqlab qisqartiradi.
+
+    Yo'l qismlari cheklangan: Windows'da to'liq yo'l (MEDIA_ROOT bilan) 260 belgidan oshmasin."""
+    filename = _INVALID_PATH_CHARS.sub("_", filename.rsplit("/", 1)[-1].rsplit("\\", 1)[-1])
+    if len(filename) <= max_len:
+        return filename
+    stem, dot, ext = filename.rpartition(".")
+    if not dot or len(ext) > 10:
+        return filename[:max_len]
+    return f"{stem[:max_len - len(ext) - 1].rstrip(' .')}.{ext}"
 
 
 def task_upload_dir(task):
     """Проекты/<project>/Задачи/<sub_object>_<task>_<assignee>_<short id>/"""
     sub_object = task.section.sub_object if task.section_id else None
-    subobject_part = sanitize_path_segment(sub_object.name) if sub_object else "Umumiy"
-    title_part = sanitize_path_segment(task.title)
-    assignee_part = sanitize_path_segment(task.assignee.full_name) if task.assignee_id else "Biriktirilmagan"
+    subobject_part = sanitize_path_segment(sub_object.name, 20) if sub_object else "Umumiy"
+    title_part = sanitize_path_segment(task.title, 40)
+    assignee_part = sanitize_path_segment(task.assignee.full_name, 20) if task.assignee_id else "Biriktirilmagan"
     short_id = str(task.id).split("-")[0]
     task_folder = f"{subobject_part}_{title_part}_{assignee_part}_{short_id}"
-    project_part = sanitize_path_segment(task.project.name)
+    project_part = sanitize_path_segment(task.project.name, 40)
     return f"Проекты/{project_part}/Задачи/{task_folder}"
 
 
 def task_attachment_upload_to(instance, filename):
-    return f"{task_upload_dir(instance.task)}/{filename}"
+    return f"{task_upload_dir(instance.task)}/{_short_filename(filename)}"
 
 
 class Task(models.Model):
@@ -106,6 +122,7 @@ class TaskAttachment(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     file = models.FileField(
         upload_to=task_attachment_upload_to,
+        max_length=500,
         validators=[MaxFileSizeValidator(25), AllowedExtensionsValidator()],
     )
     filename = models.CharField(max_length=255)

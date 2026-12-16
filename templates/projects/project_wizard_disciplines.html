@@ -108,8 +108,8 @@
     {% csrf_token %}
     <a href="{% url 'projects:wizard_subobjects' project.pk %}" class="btn btn-secondary btn-md">{% trans "Back" %}</a>
     {% if assignments %}
-      {# Submits the weights form above (via form=) so any unsaved weight/progress edits
-         aren't silently discarded when continuing to the next wizard step. #}
+      {% comment %} Submits the weights form above (via form=) so any unsaved weight/progress edits
+         aren't silently discarded when continuing to the next wizard step. {% endcomment %}
       <button type="submit" form="discipline-weights-form" class="btn btn-primary btn-md">{% trans "Save and continue" %}</button>
     {% else %}
       <button type="submit" class="btn btn-primary btn-md">{% trans "Save and continue" %}</button>

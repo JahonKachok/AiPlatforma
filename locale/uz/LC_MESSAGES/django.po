@@ -5316,7 +5316,7 @@ msgid "Open with filters"
 msgstr "Filtrlar bilan oçiş"
 
 msgid "All disciplines"
-msgstr "Barça intizomlar"
+msgstr "Barça sohalar"
 
 msgid "File type"
 msgstr "Fayl turi"
@@ -5908,3 +5908,6 @@ msgstr "Masalan: @gastec_uz"
 
 msgid "Telegram"
 msgstr "Telegram"
+
+msgid "Attach files"
+msgstr "Fayl biriktiriş"

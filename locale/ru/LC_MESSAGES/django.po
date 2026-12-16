@@ -128,14 +128,14 @@ msgid ""
 "The disciplines (specializations) the employee can work in — select all that "
 "apply."
 msgstr ""
-"Направления (специализации), в которых может работать сотрудник — отметьте "
+"Дисциплины (специализации), в которых может работать сотрудник — отметьте "
 "все подходящие."
 
 #: .\apps\accounts\forms.py:144 .\apps\accounts\forms.py:174
 msgid ""
 "If the employee's discipline isn't listed above, specify it here (optional)."
 msgstr ""
-"Если направление сотрудника не указано выше, укажите его здесь "
+"Если дисциплина сотрудника не указана выше, укажите её здесь "
 "(необязательно)."
 
 #: .\apps\accounts\forms.py:176
@@ -152,7 +152,7 @@ msgstr "Короткий уникальный код, например: AR, KR."
 
 #: .\apps\accounts\forms.py:186
 msgid "The discipline's full name."
-msgstr "Полное название направления."
+msgstr "Полное название дисциплины."
 
 #: .\apps\accounts\models.py:58
 msgid "Admin"
@@ -200,11 +200,11 @@ msgstr "Клиент"
 #: .\templates\projects\project_wizard_disciplines.html:3
 #: .\templates\projects\project_wizard_disciplines.html:43
 msgid "Disciplines"
-msgstr "Дисциплина"
+msgstr "Дисциплины"
 
 #: .\apps\accounts\models.py:73
 msgid "Other discipline"
-msgstr "Другое направление"
+msgstr "Другая дисциплина"
 
 #: .\apps\accounts\views.py:107 .\apps\accounts\views.py:160
 msgid "Too many failed sign-in attempts. Please try again in a few minutes."
@@ -257,17 +257,17 @@ msgstr "Пользователь обновлён."
 
 #: .\apps\accounts\views.py:371
 msgid "Discipline created."
-msgstr "Направление создано."
+msgstr "Дисциплина создана."
 
 #: .\apps\accounts\views.py:381
 msgid "Discipline deleted."
-msgstr "Направление удалено."
+msgstr "Дисциплина удалена."
 
 #: .\apps\accounts\views.py:385
 msgid ""
 "This discipline is used by one or more sub-objects and cannot be deleted."
 msgstr ""
-"Это направление используется в одном или нескольких подобъектах и не может "
+"Эта дисциплина используется в одном или нескольких подобъектах и не может "
 "быть удалено."
 
 #: .\apps\ai_agents\views.py:35
@@ -668,7 +668,7 @@ msgid ""
 "You don't have a discipline assigned on this object, so it can't be "
 "submitted."
 msgstr ""
-"На этом объекте вам не назначено направление, поэтому отправить нельзя."
+"На этом объекте вам не назначена дисциплина, поэтому отправить нельзя."
 
 #: .\apps\documents\views.py:255
 msgid "This object has no GIP assigned to review submissions."
@@ -1583,7 +1583,7 @@ msgid ""
 "The specialist responsible for this discipline (filtered to matching "
 "specialists)."
 msgstr ""
-"Специалист, ответственный за это направление (отфильтровано по подходящим "
+"Специалист, ответственный за эту дисциплину (отфильтровано по подходящим "
 "специалистам)."
 
 #: .\apps\projects\forms.py:176
@@ -1600,7 +1600,7 @@ msgstr "К какому объекту относится этот подобъ�
 
 #: .\apps\projects\forms.py:199
 msgid "The work discipline (specialization) this sub-object covers."
-msgstr "Направление работ (специализация), которое охватывает этот подобъект."
+msgstr "Дисциплина (специализация), которую охватывает этот подобъект."
 
 #: .\apps\projects\forms.py:201
 msgid "The chief architect (GIP) responsible for the sub-object (optional)."
@@ -1860,7 +1860,7 @@ msgstr "Подобъект"
 #: .\templates\projects\_subobject_disciplines.html:44
 #: .\templates\projects\project_wizard_disciplines.html:55
 msgid "Discipline"
-msgstr "Направление"
+msgstr "Дисциплина"
 
 #: .\apps\projects\models.py:253 .\templates\documents\document_detail.html:60
 #: .\templates\projects\project_history.html:9
@@ -2067,7 +2067,7 @@ msgstr "Вы назначены на %(discipline)s в объекте %(sub_obje
 
 #: .\apps\projects\views.py:472
 msgid "Disciplines saved."
-msgstr "Направления сохранены."
+msgstr "Дисциплины сохранены."
 
 #: .\apps\projects\views.py:511 .\apps\projects\views.py:526
 msgid "Name is required."
@@ -2093,15 +2093,15 @@ msgstr "Раздел сохранён."
 
 #: .\apps\projects\views.py:607
 msgid "Select at least one discipline."
-msgstr "Выберите хотя бы одно направление."
+msgstr "Выберите хотя бы одну дисциплину."
 
 #: .\apps\projects\views.py:611
 msgid "Disciplines added."
-msgstr "Направления добавлены."
+msgstr "Дисциплины добавлены."
 
 #: .\apps\projects\views.py:624
 msgid "Discipline removed."
-msgstr "Направление удалено."
+msgstr "Дисциплина удалена."
 
 #: .\apps\projects\views.py:642
 msgid "Weights and progress saved."
@@ -2652,7 +2652,7 @@ msgstr "Пользователи не найдены."
 
 #: .\templates\accounts\user_list.html:65
 msgid "New discipline"
-msgstr "Новое направление"
+msgstr "Новая дисциплина"
 
 #: .\templates\accounts\user_list.html:69
 #: .\templates\organization\department_list.html:21
@@ -2666,7 +2666,7 @@ msgstr "Код"
 
 #: .\templates\accounts\user_list.html:86
 msgid "Delete this discipline?"
-msgstr "Удалить это направление?"
+msgstr "Удалить эту дисциплину?"
 
 #: .\templates\accounts\user_list.html:88 .\templates\core\backup_list.html:22
 #: .\templates\document_templates\template_confirm_delete.html:10
@@ -2697,7 +2697,7 @@ msgstr "Удалить"
 
 #: .\templates\accounts\user_list.html:94
 msgid "No disciplines yet."
-msgstr "Пока нет направлений."
+msgstr "Пока нет дисциплин."
 
 #: .\templates\ai_agents\dashboard.html:3
 #: .\templates\ai_agents\dashboard.html:4
@@ -3885,15 +3885,15 @@ msgstr "Не назначено"
 #: .\templates\projects\_subobject_disciplines.html:33
 #: .\templates\projects\project_wizard_disciplines.html:83
 msgid "No disciplines assigned yet."
-msgstr "Направления ещё не назначены."
+msgstr "Дисциплины ещё не назначены."
 
 #: .\templates\projects\_subobject_disciplines.html:46
 msgid "Select a discipline..."
-msgstr "Выберите направление..."
+msgstr "Выберите дисциплину..."
 
 #: .\templates\projects\_subobject_disciplines.html:55
 msgid "Select a discipline first"
-msgstr "Сначала выберите направление"
+msgstr "Сначала выберите дисциплину"
 
 #: .\templates\projects\_subobject_disciplines.html:58
 msgid "Assign to this object"
@@ -3979,7 +3979,7 @@ msgstr "+ Добавить подобъект"
 
 #: .\templates\projects\project_detail.html:106
 msgid "Disciplines directly on this object:"
-msgstr "Направления непосредственно на этом объекте:"
+msgstr "Дисциплины непосредственно на этом объекте:"
 
 #: .\templates\projects\project_detail.html:113
 msgid "No objects yet."
@@ -3995,11 +3995,11 @@ msgstr "Подобъекты без объекта"
 
 #: .\templates\projects\project_detail.html:142
 msgid "Employees in this discipline:"
-msgstr "Сотрудники по этому направлению:"
+msgstr "Сотрудники по этой дисциплине:"
 
 #: .\templates\projects\project_detail.html:149
 msgid "No employees found for this discipline."
-msgstr "Сотрудники по этому направлению не найдены."
+msgstr "Сотрудники по этой дисциплине не найдены."
 
 #: .\templates\projects\project_detail.html:154
 msgid "None."
@@ -4146,7 +4146,7 @@ msgstr "Сохранить веса"
 
 #: .\templates\projects\project_wizard_disciplines.html:91
 msgid "Add disciplines"
-msgstr "Добавить направления"
+msgstr "Добавить дисциплины"
 
 #: .\templates\projects\project_wizard_disciplines.html:97
 msgid "Hold Ctrl (Cmd on Mac) to select several."
@@ -4927,10 +4927,10 @@ msgid "Discipline %(code)s already exists as %(existing)s."
 msgstr "Дисциплина %(code)s уже есть как %(existing)s."
 
 msgid "Discipline updated."
-msgstr "Направление обновлено."
+msgstr "Дисциплина обновлена."
 
 msgid "This discipline is used in a project composition, its code cannot be changed."
-msgstr "Направление используется в составе проекта, его код нельзя изменить."
+msgstr "Дисциплина используется в составе проекта, её код нельзя изменить."
 
 msgid "Cards"
 msgstr "Карточки"
@@ -5911,3 +5911,6 @@ msgstr "Например: @gastec_uz"
 
 msgid "Telegram"
 msgstr "Telegram"
+
+msgid "Attach files"
+msgstr "Прикрепить файлы"

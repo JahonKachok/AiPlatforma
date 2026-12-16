@@ -182,7 +182,7 @@
       <h3 class="font-semibold">{{ a.label }}</h3>
       <button type="button" class="btn btn-secondary btn-sm" data-modal-close aria-label="{% trans 'Close' %}">&times;</button>
     </div>
-    <form method="post" action="{% url 'tasks:pult_action' task.pk %}" class="space-y-4 px-4 py-4">
+    <form method="post" action="{% url 'tasks:pult_action' task.pk %}" class="space-y-4 px-4 py-4"{% if a.attach %} enctype="multipart/form-data"{% endif %}>
       {% csrf_token %}
       <input type="hidden" name="action" value="{{ a.key }}">
       <input type="hidden" name="expect_status" value="{{ card.status }}">
@@ -195,6 +195,18 @@
             <label class="field-label" for="act-{{ a.key }}-{{ name }}">{{ label }}{% if required %} <span class="text-red-500">*</span>{% endif %}</label>
             {% if kind == "textarea" %}
               <textarea name="{{ name }}" id="act-{{ a.key }}-{{ name }}" rows="3" class="field-input w-full" {% if required %}required{% endif %}>{% if name == "tz" %}{{ card.wf.tz }}{% endif %}</textarea>
+              {% if a.attach and forloop.first %}
+                {# 📎 — fayl biriktirish: tanlangan fayllar vazifa ilovalariga tushadi #}
+                <div class="td-attach">
+                  <label class="td-attach-btn" title="{% trans 'Attach files' %}">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                    <span>{% trans "Attach files" %}</span>
+                    <input type="file" name="files" multiple
+                           onchange="this.closest('.td-attach').querySelector('.td-attach-names').textContent = Array.from(this.files).map(function (f) { return f.name; }).join(', ')">
+                  </label>
+                  <span class="td-attach-names td-muted"></span>
+                </div>
+              {% endif %}
             {% else %}
               <input type="number" min="1" step="1" name="{{ name }}" id="act-{{ a.key }}-{{ name }}" class="field-input w-full" value="{% if card.wf.days %}{{ card.wf.days }}{% endif %}" {% if required %}required{% endif %}>
             {% endif %}

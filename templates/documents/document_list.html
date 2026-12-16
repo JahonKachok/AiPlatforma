@@ -12,6 +12,8 @@
   .doc-tg-step { color: #075985; }
   .dark .doc-tg-ico, .dark .doc-tg-step { color: #7dd3fc; }
   [data-bulk-bar] button:disabled { opacity: .5; cursor: not-allowed; }
+  .doc-drive { color: #059669; }
+  .dark .doc-drive { color: #34d399; }
 </style>
 {% endblock %}
 {% block content %}
@@ -29,32 +31,38 @@
 <div class="mb-4">
   <form method="get" class="flex flex-wrap items-center gap-2">
     <input type="text" name="search" value="{{ filters.search }}" placeholder="{% trans 'Search...' %}" class="field-input w-48">
-    <select name="project" onchange="this.form.sub_object && (this.form.sub_object.value = ''); this.form.submit()" class="field-input w-auto" aria-label="{% trans 'Project' %}">
+    <select name="project" onchange="this.form.sub_object.value = ''; this.form.submit()" class="field-input w-auto" aria-label="{% trans 'Project' %}">
       <option value="">{% trans "All projects" %}</option>
       {% for project in projects %}
         <option value="{{ project.pk }}" {% if filters.project == project.pk|stringformat:"s" %}selected{% endif %}>{{ project.name }}</option>
       {% endfor %}
     </select>
-    {% if sub_objects %}
+    {% comment %} Filtr nomlari jadval ustunlari bilan bir xil: Объект → Дисциплина. «Исходные данные» — obyektlar
+       ro'yxatida, uning turlari (АПЗ, Геология...) — disciplinalar ichida. {% endcomment %}
     <select name="sub_object" onchange="this.form.submit()" class="field-input w-auto" aria-label="{% trans 'Object' %}">
       <option value="">{% trans "All objects" %}</option>
-      {% for so in sub_objects %}
-        <option value="{{ so.pk }}" {% if filters.sub_object == so.pk|stringformat:"s" %}selected{% endif %}>{% if so.parent %}{{ so.parent.name }} › {% endif %}{{ so.name }}</option>
+      <option value="source" {% if filters.sub_object == "source" %}selected{% endif %}>{% trans "Source data" %}</option>
+      {% regroup sub_objects by project as so_groups %}
+      {% for group in so_groups %}
+        <optgroup label="{{ group.grouper.name }}">
+          {% for so in group.list %}
+            <option value="{{ so.pk }}" {% if filters.sub_object == so.pk|stringformat:"s" %}selected{% endif %}>{% if so.parent %}{{ so.parent.name }} › {% endif %}{{ so.name }}</option>
+          {% endfor %}
+        </optgroup>
       {% endfor %}
     </select>
-    {% endif %}
     <select name="discipline" onchange="this.form.submit()" class="field-input w-auto" aria-label="{% trans 'Discipline' %}">
       <option value="">{% trans "All disciplines" %}</option>
       {% for d in disciplines %}
         <option value="{{ d.pk }}" {% if filters.discipline == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.code }} · {{ d.name }}</option>
       {% endfor %}
-    </select>
-    <select name="doc_type" onchange="this.form.submit()" class="field-input w-auto" aria-label="{% trans 'Source data' %}">
-      <option value="">{% trans "All documents" %}</option>
-      <option value="source" {% if filters.doc_type == "source" %}selected{% endif %}>{% trans "Source data" %}</option>
-      {% for value, label in source_types %}
-        <option value="{{ value }}" {% if value == filters.doc_type %}selected{% endif %}>— {{ label }}</option>
-      {% endfor %}
+      <optgroup label="{% trans 'Source data' %}">
+        {% for value, label in source_types %}
+          {% with key="src:"|add:value %}
+          <option value="{{ key }}" {% if filters.discipline == key %}selected{% endif %}>{{ label }}</option>
+          {% endwith %}
+        {% endfor %}
+      </optgroup>
     </select>
     <select name="kind" onchange="this.form.submit()" class="field-input w-auto" aria-label="{% trans 'File type' %}">
       <option value="">{% trans "All file types" %}</option>
@@ -114,12 +122,13 @@
             <td class="px-3 py-2">{{ document.project.name }}</td>
             {% with s=document.section %}
             <td class="px-3 py-2" title="{% trans 'Folder' %}: {{ document|folder_path }}">
-              {% if s and s.sub_object %}<span class="text-gray-700 dark:text-gray-300">{% if s.sub_object.parent %}{{ s.sub_object.parent.name }} › {% endif %}{{ s.sub_object.name }}</span>{% else %}<span class="text-gray-400 dark:text-gray-500">—</span>{% endif %}
-              {% if document.drive_folder_id %}<a href="{{ document.drive_folder_id|drive_folder_url }}" target="_blank" rel="noopener" class="text-xs text-blue-600 hover:underline dark:text-blue-400">Drive</a>{% endif %}
+              {% if s and s.sub_object %}<span class="text-gray-700 dark:text-gray-300">{% if s.sub_object.parent %}{{ s.sub_object.parent.name }} › {% endif %}{{ s.sub_object.name }}</span>
+              {% elif document.doc_type|source_type_label %}<span class="text-gray-700 dark:text-gray-300">{% trans "Source data" %}</span>
+              {% else %}<span class="text-gray-400 dark:text-gray-500">—</span>{% endif %}
             </td>
             <td class="px-3 py-2">
               {% if s %}<span class="badge badge-info" title="{{ s.discipline.name }}">{{ s.discipline.code }}</span>
-              {% elif document.doc_type|source_type_label %}<span class="text-xs text-gray-500 dark:text-gray-400">{% trans "Source data" %} ·</span> <span class="badge badge-purple">{{ document.doc_type|source_type_label }}</span>
+              {% elif document.doc_type|source_type_label %}<span class="badge badge-purple">{{ document.doc_type|source_type_label }}</span>
               {% else %}<span class="text-gray-400 dark:text-gray-500">—</span>{% endif %}
             </td>
             {% endwith %}
@@ -128,6 +137,8 @@
             <td class="px-3 py-2">{{ document.uploaded_by.get_short_name }}</td>
             <td class="px-3 py-2"><span class="{{ document.status|document_status_badge }}">{{ document.get_status_display }}</span></td>
             <td class="whitespace-nowrap px-3 py-2 text-right">
+              {# Drive — hujjat turgan papkani Google Drive'da ochadi (sinxronlangandan keyin paydo bo'ladi) #}
+              {% if document.drive_folder_id %}<a href="{{ document.drive_folder_id|drive_folder_url }}" target="_blank" rel="noopener" class="doc-drive mr-2 text-xs hover:underline" title="{% trans 'Open the folder in Google Drive' %}">📁 Drive</a>{% endif %}
               {% if document.file %}
                 <a href="{% url 'documents:download' document.pk %}" class="text-xs text-blue-600 hover:underline dark:text-blue-400">{% trans "Download" %}</a>
               {% else %}

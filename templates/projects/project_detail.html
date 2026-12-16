@@ -103,15 +103,15 @@
   </div>
 
   {# ============ Tabs (existing client-side switcher, unchanged routing) ============ #}
-  {# Tablar: «Задачи» va «Финансы» bu yerdan olindi (vazifalar — «Задачи» bo'limida,
-     xarajatlar — «Финансы» bo'limida). «Состав» va «График» shu loyihaning o'zi uchun ochiladi. #}
+  {% comment %} Tablar: «Задачи» va «Финансы» bu yerdan olindi (vazifalar — «Задачи» bo'limida,
+     xarajatlar — «Финансы» bo'limida). «Состав» va «График» shu loyihaning o'zi uchun ochiladi. {% endcomment %}
   <div class="ap-tabs" data-tabs>
     <button type="button" data-tab="info" class="ap-tab is-active">{% trans "Overview" %}</button>
     {% if "comp" in pult_pages %}<button type="button" data-tab="comp" class="ap-tab">{% trans "Project composition" %}</button>{% endif %}
     {% if "plan" in pult_pages %}<button type="button" data-tab="plan" class="ap-tab">{% trans "Project schedule" %}</button>{% endif %}
     <button type="button" data-tab="source_files" class="ap-tab">{% trans "Исходные файлы" %}</button>
-    {# Obyektlar endi «Состав проекта»da yuritiladi (u platforma obyektlariga o'zi ko'chiradi);
-       Pult'ga kirishi yo'qlar uchun eski ko'rinish qoladi. #}
+    {% comment %} Obyektlar endi «Состав проекта»da yuritiladi (u platforma obyektlariga o'zi ko'chiradi);
+       Pult'ga kirishi yo'qlar uchun eski ko'rinish qoladi. {% endcomment %}
     {% if "comp" not in pult_pages %}<button type="button" data-tab="structure" class="ap-tab">{% trans "Objects & sub-objects" %}</button>{% endif %}
   </div>
 
@@ -132,14 +132,12 @@
         <dl class="pd-kv">
           <div><dt>{% trans "Start date" %}</dt><dd>{{ schedule.start|date:"d.m.Y" }}</dd></div>
           <div><dt>{% trans "End date" %}</dt><dd>{{ schedule.finish|date:"d.m.Y" }}</dd></div>
-          <div><dt>{% trans "Duration" %}</dt><dd>{{ schedule.days }} {% trans "work days" %}</dd></div>
           <div><dt>{% trans "Completed" %}</dt><dd>{{ schedule.done_pct }}%</dd></div>
           {% if schedule.base_finish %}
           <div><dt>{% trans "Baseline finish" %}</dt><dd>{{ schedule.base_finish|date:"d.m.Y" }}</dd></div>
           <div><dt>{% trans "Deviation" %}</dt><dd class="{% if schedule.deviation > 0 %}pd-kv-bad{% elif schedule.deviation < 0 %}pd-kv-ok{% endif %}">{% if schedule.deviation > 0 %}+{{ schedule.deviation }} {% trans "work days" %}{% elif schedule.deviation < 0 %}{{ schedule.deviation }} {% trans "work days" %}{% else %}{% trans "none" %}{% endif %}</dd></div>
           {% endif %}
           <div><dt>{% trans "Sections" %}</dt><dd>{{ schedule.sections }}</dd></div>
-          <div><dt>{% trans "Overdue" %}</dt><dd class="{% if schedule.overdue %}pd-kv-bad{% endif %}">{{ schedule.overdue }}</dd></div>
           <div><dt>{% trans "Days left" %}</dt><dd>{{ schedule.left }}</dd></div>
         </dl>
         {% else %}
@@ -416,8 +414,8 @@
     </div>
   </div>
 
-  {# ==================== СОСТАВ / ГРАФИК (Pult, faqat shu loyiha) ====================
-     iframe tab birinchi ochilganda yuklanadi (project-detail.js: data-src -> src). #}
+  {% comment %} ==================== СОСТАВ / ГРАФИК (Pult, faqat shu loyiha) ====================
+     iframe tab birinchi ochilganda yuklanadi (project-detail.js: data-src -> src). {% endcomment %}
   {% if "comp" in pult_pages %}
   <div data-tab-panel="comp" class="hidden">
     <iframe data-src="{% url 'pult:app' %}?embed=1&amp;project={{ project.name|urlencode }}#comp" title="{% trans 'Project composition' %}"

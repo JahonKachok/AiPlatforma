@@ -141,6 +141,28 @@ input[type="radio"]:checked::before { transform: scale(1); }
   border-color: var(--ap-primary) !important;
   box-shadow: 0 0 0 3px var(--ap-ring) !important;
 }
+/* Fayl tanlash maydoni matn maydonlaridan ajralib tursin: shtrixli chegara va boshqa fon */
+input[type="file"].field-input, input[type="file"].field-file {
+  border: 1px dashed #93c5fd !important;
+  background-color: #eff6ff !important;
+  color: #1e40af;
+  cursor: pointer;
+}
+.dark input[type="file"].field-input, .dark input[type="file"].field-file {
+  border-color: #3b82f6 !important;
+  background-color: rgba(30, 58, 138, 0.35) !important;
+  color: #bfdbfe;
+}
+input[type="file"].field-input::file-selector-button, input[type="file"].field-file::file-selector-button {
+  margin-right: 0.625rem;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--ap-primary);
+  color: #fff;
+  font-weight: 500;
+  cursor: pointer;
+}
 
 /* ============ Cards ============ */
 .card {
@@ -613,6 +635,12 @@ aside nav a[class*="bg-blue-50"]::before {
 .td-file { display: inline-flex; align-items: center; gap: 0.25rem; }
 .td-upload { display: inline-flex; align-items: center; gap: 0.5rem; margin-left: auto; }
 .td-upload input[type="file"] { width: auto; max-width: 16rem; padding: 0.25rem 0.5rem; font-size: 0.75rem; }
+/* ТЗ oynasi: tavsif ostida 📎 fayl biriktirish */
+.td-attach { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.375rem; }
+.td-attach-btn { position: relative; display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.25rem 0.625rem; border: 1px dashed #93c5fd; border-radius: 0.5rem; background: #eff6ff; color: #1d4ed8; font-size: 0.8125rem; cursor: pointer; }
+.td-attach-btn:hover { background: #dbeafe; }
+.dark .td-attach-btn { border-color: #3b82f6; background: rgba(30, 58, 138, 0.35); color: #bfdbfe; }
+.td-attach-btn input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 /* Pult kartochkasi: holat, keyingi qadam, muddat, harakatlar (apps/tasks/pult_card.py) */
 .td-pult, .td-report { display: flex; flex-direction: column; gap: 0.625rem; padding: 0.875rem 1rem; }
 .td-chips { display: flex; flex-wrap: wrap; gap: 0.375rem; align-items: center; }

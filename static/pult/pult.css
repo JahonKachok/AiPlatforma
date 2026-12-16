@@ -225,7 +225,12 @@ textarea.ctl { min-height: 4.5rem; resize: vertical; }
 .cp-sw-in { background: var(--ink-soft); border: 1px solid var(--ink); }
 .cp-sw-out { border: 1px dashed var(--muted); }
 .ob-list { max-height: 20rem; }
-.ob-row { display: grid; grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1fr) 6rem 6.5rem; gap: 8px; align-items: center; padding-block: 3px; font-size: 13px; }
+/* «Финансы» → разделы: стоимость по ГПХ вводится прямо в таблице */
+.mc-price { display: inline-flex; gap: 4px; align-items: center; }
+.mc-price input { width: 6.5rem; padding: 2px 6px; text-align: right; }
+.mc-price select { padding: 2px 4px; }
+.mc-price input.is-empty { border-color: var(--bad); }
+.ob-row { display: grid; grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1fr) 6.5rem; gap: 8px; align-items: center; padding-block: 3px; font-size: 13px; }
 .ob-lab { color: var(--fg) !important; flex-direction: row !important; font-size: 13px !important; display: block !important; }
 .ob-lab b { font-family: var(--f-num); font-weight: 600; }
 .ob-row .ctl { padding: 3px 8px; }

@@ -273,3 +273,40 @@ class TaskDetailPultFlowTests(TestCase):
         html = self.client.get(self.detail).content.decode()
         self.assertNotIn("review-submit-modal", html)
         self.assertNotIn(reverse("tasks:send_for_approval", args=[self.task.pk]), html)
+
+
+class TaskAttachmentLongNameTests(TestCase):
+    """Uzun loyiha/vazifa/fayl nomlari bilan ham fayl yuklanadi (SuspiciousFileOperation bo'lmaydi)."""
+
+    def setUp(self):
+        import shutil
+        import tempfile
+
+        from django.test import override_settings
+
+        media = tempfile.mkdtemp(prefix="tasks-test-")
+        self.addCleanup(shutil.rmtree, media, ignore_errors=True)
+        override = override_settings(MEDIA_ROOT=media)
+        override.enable()
+        self.addCleanup(override.disable)
+        self.user = User.objects.create_user(email="long@example.com", password="pw12345!", full_name="Jahongir Beshimov Uzun Ism", role=User.Role.MANAGER)
+        self.project = Project.objects.create(name="Sardor Elmirzayev " * 4, created_by=self.user)
+        ProjectMember.objects.create(project=self.project, user=self.user)
+        self.task = Task.objects.create(
+            title="ИИ — Инженерные изыскания (геодезия, геология) " * 3,
+            project=self.project, assignee=self.user, creator=self.user,
+        )
+
+    def test_long_names_upload(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        from .models import TaskAttachment
+
+        self.client.force_login(self.user)
+        name = "Очень длинное имя файла технического задания " * 4 + ".xlsx"
+        self.client.post(reverse("tasks:upload_attachment", args=[self.task.pk]),
+                         {"file": SimpleUploadedFile(name, b"data")})
+        attachment = TaskAttachment.objects.get(task=self.task)
+        self.assertLessEqual(len(attachment.file.name), 500)
+        self.assertTrue(attachment.file.name.endswith(".xlsx"))
+        self.assertEqual(attachment.filename, name)

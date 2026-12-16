@@ -323,6 +323,25 @@ def task_detail(request, pk):
     })
 
 
+def _save_attachment(request, task, upload):
+    """Bitta faylni vazifa ilovasi sifatida saqlaydi; xato bo'lsa xabar chiqaradi."""
+    if not upload:
+        return None
+    form = TaskAttachmentForm(data={}, files={"file": upload})
+    if not form.is_valid():
+        for errors in form.errors.values():
+            for error in errors:
+                messages.error(request, f"{upload.name}: {error}")
+        return None
+    attachment = form.save(commit=False)
+    attachment.task = task
+    attachment.user = request.user
+    attachment.filename = upload.name[:255]
+    attachment.file_size = upload.size
+    attachment.save()
+    return attachment
+
+
 # Pult harakati formasidan keladigan maydonlar (pult_card._actions bilan bir xil).
 PULT_PARAMS = ("days", "note", "what", "q", "tz", "why", "a")
 
@@ -343,6 +362,11 @@ def task_pult_action(request, pk):
             messages.success(request, _("Report sent."))
         else:
             params = {k: request.POST.get(k, "") for k in PULT_PARAMS}
+            # 📎 bilan biriktirilgan fayllar — vazifa ilovalariga; nomlari ТЗ matniga qo'shiladi.
+            saved = [a for a in (_save_attachment(request, task, f) for f in request.FILES.getlist("files")) if a]
+            if saved and action == "issue_tz":
+                names = "\n".join(f"📎 {a.filename}" for a in saved)
+                params["tz"] = f"{params['tz'].strip()}\n{names}".strip()
             params["src"] = request.POST.get("src") == "on"
             params["expect_status"] = request.POST.get("expect_status") or None
             _task, wf = run_action(request.user, wf.number, action, params)
@@ -518,14 +542,7 @@ def task_comment_delete(request, pk, comment_id):
 def task_attachment_upload(request, pk):
     task = get_object_or_404(_visible_tasks(request.user), pk=pk)
     if request.method == "POST":
-        form = TaskAttachmentForm(request.POST, request.FILES)
-        if form.is_valid():
-            attachment = form.save(commit=False)
-            attachment.task = task
-            attachment.user = request.user
-            attachment.filename = attachment.file.name
-            attachment.file_size = attachment.file.size
-            attachment.save()
+        _save_attachment(request, task, request.FILES.get("file"))
     return redirect("tasks:detail", pk=pk)
 
 

@@ -221,6 +221,20 @@ class LocationZipTelegramTests(TestCase):
         page = self.client.get(url, {"kind": "dwg"})
         self.assertEqual([d.pk for d in page.context["page_obj"]], [self.dwg.pk])
 
+    def test_source_data_sits_in_objects_and_its_types_in_disciplines(self):
+        # «Исходные данные» — obyektlar filtrida, uning turlari (Геология...) — disciplinalar filtrida.
+        geo = Document.objects.create(name="Geo", project=self.project, uploaded_by=self.user, doc_type="geology",
+                                      file=SimpleUploadedFile("geo.pdf", b"g"), file_size=1)
+        self.client.force_login(self.user)
+        url = reverse("documents:list")
+        page = self.client.get(url, {"sub_object": "source"})
+        self.assertEqual([d.pk for d in page.context["page_obj"]], [geo.pk])
+        page = self.client.get(url, {"discipline": "src:geology"})
+        self.assertEqual([d.pk for d in page.context["page_obj"]], [geo.pk])
+        self.assertEqual(self.client.get(url, {"discipline": "src:bogus"}).context["filtered_total"], 0)
+        # Obyektlar filtri loyiha tanlanmasa ham ko'rinadi.
+        self.assertContains(self.client.get(url), 'name="sub_object"')
+
     def test_zip_of_filtered_list_keeps_folders_and_names(self):
         self.client.force_login(self.user)
         response = self.client.get(reverse("documents:bulk_download"), {"all": "1", "discipline": self.ar.pk})

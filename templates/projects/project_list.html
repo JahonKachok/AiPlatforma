@@ -4,7 +4,7 @@
 {% block page_title %}{% trans "Projects" %}{% endblock %}
 {% block page_help %}{% trans "Manage all construction projects: follow their stages, budgets, and deadlines, and create new ones." as help_text %}{% with text=help_text %}{% include "partials/static_info.html" %}{% endwith %}{% endblock %}
 {% block extra_head %}
-  <link rel="stylesheet" href="{% static 'css/projects.css' %}?v=7">
+  <link rel="stylesheet" href="{% static 'css/projects.css' %}?v=8">
 {% endblock %}
 {% block content %}
 {% pult_tabs "projects" %}
@@ -136,7 +136,8 @@
               <div class="prj-head">
                 <div class="prj-head-text">
                   <h3 class="prj-title">{{ project.name }}</h3>
-                  {% if project.client_name %}<p class="prj-sub">{{ project.client_name }}</p>{% endif %}
+                  {# Bosqich — tepada, nom ostida; pastda 4 ta ko'rsatkich qoladi #}
+                  <p class="prj-sub"><span class="prj-stage">{{ project.get_stage_display }}</span>{% if project.client_name %} · {{ project.client_name }}{% endif %}</p>
                 </div>
                 {% if project.progress_value is not None %}
                   <div class="prj-ring" style="--ring-pct: {{ project.progress_value }};"
@@ -157,10 +158,6 @@
                   <p class="prj-fact-value">{{ project.paid_amount|millions }} / {{ project.budget|millions }} {% trans "mln" %}</p>
                 </div>
                 {% endif %}
-                <div>
-                  <p class="prj-fact-label">{% trans "Stage" %}</p>
-                  <p class="prj-fact-value">{{ project.get_stage_display }}</p>
-                </div>
                 <div>
                   <p class="prj-fact-label">{% trans "Completed" %}</p>
                   <p class="prj-fact-value">{% if project.done_pct is not None %}{{ project.done_pct }}%{% else %}—{% endif %}</p>
@@ -260,12 +257,25 @@
             </div>
           </div>
           <div class="prj-row-side">
+            {# Jadval ko'rinishida ham kartochkadagi ko'rsatkichlar: byudjet, bajarilgan, og'ish, ishlayotganlar #}
             {% if can_view_budget %}
-            <div>
+            <div class="prj-row-fact">
               <p class="prj-fact-label">{% trans "Budget" %}</p>
               <p class="prj-fact-value">{{ project.paid_amount|millions }} / {{ project.budget|millions }} {% trans "mln" %}</p>
             </div>
             {% endif %}
+            <div class="prj-row-fact">
+              <p class="prj-fact-label">{% trans "Completed" %}</p>
+              <p class="prj-fact-value">{% if project.done_pct is not None %}{{ project.done_pct }}%{% else %}—{% endif %}</p>
+            </div>
+            <div class="prj-row-fact">
+              <p class="prj-fact-label">{% trans "Deviation" %}</p>
+              <p class="prj-fact-value{% if project.deviation_days > 0 %} prj-fact-bad{% endif %}">{% if project.deviation_days is None %}—{% elif project.deviation_days > 0 %}+{{ project.deviation_days }} {% trans "days" %}{% elif project.deviation_days < 0 %}{{ project.deviation_days }} {% trans "days" %}{% else %}{% trans "none" %}{% endif %}</p>
+            </div>
+            <div class="prj-row-fact">
+              <p class="prj-fact-label">{% trans "People working" %}</p>
+              <p class="prj-fact-value">{{ project.people_working|default:0 }}</p>
+            </div>
             {% if project.progress_value is not None %}
               <div class="prj-ring" style="--ring-size: 2.5rem; --ring-pct: {{ project.progress_value }};">
                 <span>{{ project.progress_value }}%</span>

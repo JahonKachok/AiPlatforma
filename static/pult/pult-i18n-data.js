@@ -3,6 +3,9 @@
  * Pult'ga yangi ruscha matn qo'shilsa, shu yerga qatorini qo'shing; aks holda u uz/en rejimida ruscha ko'rinadi.
  * Mexanizm: pult-i18n.js. */
 window.PULT_I18N_DATA = [
+  ["ГПХ", "FHŞ", "GPC"],
+  ["в окладе", "oyliqda", "in salary"],
+  ["{0}: стоимость сохранена", "{0}: narx saqlandi", "{0}: cost saved"],
   ["В работе", "Işda", "In progress"],
   ["Есть вопрос", "Savol bor", "Has a question"],
   ["На доработке", "Qayta işlaşda", "In rework"],
@@ -1492,6 +1495,6 @@ window.PULT_I18N_DATA = [
   ["Поиск по разделам", "Bölimlar böyiça qidiruv", "Search sections"],
   ["Нет разделов по выбранным условиям.", "Tanlangan şartlarga mos bölim yöq.", "No sections match the filters."],
   ["Исполнителям поставлено задач: {0}. Они уже в разделе «Задачи».", "Ijroçilarga {0} ta vazifa qöyildi. Ular «Vazifalar» bölimida.", "Tasks assigned to performers: {0}. They are already in \"Tasks\"."],
-  ["Исполнитель и стоимость раздела задаются в «Составе проекта» (вкладка проекта). Договоры с исполнителями и задачи создаются автоматически, как только разделу назначен исполнитель.", "Bölim ijroçisi va narxi «Loyiha tarkibi»da (loyiha tabi) beriladi. Ijroçi tayinlanişi bilan vazifa va şartnoma avtomatik yaratiladi.", "The performer and price of a section are set in \"Project composition\" (project tab). Tasks and contracts are created automatically once a performer is assigned."],
+  ["Дисциплины и исполнители задаются в «Составе проекта». Стоимость раздела по ГПХ вводится здесь, в столбце «Стоимость»; разделы исполнителей на окладе отдельно не оплачиваются. Договоры с исполнителями создаются автоматически.", "Sohalar va ijroçilar «Loyiha tarkibi»da belgilanadi. FHŞ böyiça bölim narxi şu yerda, «Narxi» ustunida kiritiladi; oyliqdagi ijroçilar bölimlari alohida tölanmaydi. Ijroçilar bilan şartnomalar avtomatik tuziladi.", "Disciplines and assignees are set in «Project composition». The cost of a GPC section is entered here, in the «Cost» column; sections of salaried assignees are not paid separately. Contracts with assignees are created automatically."],
   ["Оплата по договору: кнопка «Оплатить» откроет форму операции с уже выбранным договором. Договоры с исполнителями создаются автоматически из состава проекта, остальные — в админке платформы.", "Şartnoma böyiça tölov: «Tölaş» tugmasi şartnoma tanlangan operatsiya şaklini oçadi. Ijroçilar bilan şartnomalar loyiha tarkibidan avtomatik yaratiladi, qolganlari — platforma admin panelida.", "Contract payment: \"Pay\" opens the operation form with the contract selected. Contracts with performers are created automatically from the project composition, others in the platform admin."],
 ];

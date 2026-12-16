@@ -855,8 +855,11 @@
     const tb = el('tbody');
     rows.forEach(({ k, pay: p, o, con }) => {
       const tr = el('tr');
-      const pc = el('td'); if (p) pc.append(el('span', 'pill ' + (p === 'Договор' ? 'warn' : ''), p === 'Договор' ? 'договор' : 'оклад')); else { pc.textContent = '—'; pc.style.color = 'var(--faint)'; }
-      const prc = el('td', 'num r'); if (p === 'Договор') { if (isNum(k.price) && k.price > 0) prc.textContent = fMoney(k.price, curOf(k)); else { prc.textContent = 'нет цены'; prc.style.color = 'var(--bad)'; } }
+      const pc = el('td'); if (p) pc.append(el('span', 'pill ' + (p === 'Договор' ? 'warn' : ''), p === 'Договор' ? 'ГПХ' : 'оклад')); else { pc.textContent = '—'; pc.style.color = 'var(--faint)'; }
+      const prc = el('td', 'num r');
+      if (p === 'Договор' && S.mcp) prc.append(moneyPriceEditor(k));
+      else if (p === 'Договор') { if (isNum(k.price) && k.price > 0) prc.textContent = fMoney(k.price, curOf(k)); else { prc.textContent = 'нет цены'; prc.style.color = 'var(--bad)'; } }
+      else if (p === 'Оклад') { prc.textContent = 'в окладе'; prc.style.color = 'var(--faint)'; }
       const cc = el('td', 'num', con ? con.id : k.contract || '');
       const paid = el('td', 'num r', con ? fMoney(con.paid || 0, curOf(con)) : ''); const rest = el('td', 'num r', con ? fMoney(con.rest || 0, curOf(con)) : ''); if (con && (con.rest || 0) < 0) rest.style.color = 'var(--bad)';
       tr.append(el('td', null, k.project), el('td', null, o ? o.name || '' : '—'), el('td', null, `${k.code ? k.code + '. ' : ''}${k.name || ''}`), el('td', null, k.owner || '—'), pc, prc, cc, paid, rest);
@@ -876,6 +879,31 @@
       if (nNo) sum.append(item('Без исполнителя', fNum(nNo), 'warn'));
       if (nNoPrice) sum.append(item('Без стоимости', fNum(nNoPrice), 'bad'));
     }
+  }
+  // «Финансы»: стоимость раздела по ГПХ вводится прямо в таблице (в «Составе проекта» её больше нет)
+  function moneyPriceEditor(k) {
+    const box = el('span', 'mc-price');
+    const fP = input('mc-p-' + k.id, 'number', isNum(k.price) ? k.price : '', { min: 0, step: 50, placeholder: 'стоимость' });
+    const fC = select('mc-c-' + k.id, ['USD', 'сум'], k.cur === 'сум' ? 'сум' : 'USD');
+    fP.setAttribute('aria-label', 'Стоимость'); fC.setAttribute('aria-label', 'Валюта');
+    if (!(isNum(k.price) && k.price > 0)) fP.classList.add('is-empty');
+    let busy = false;
+    const store = async () => {
+      if (busy) return;
+      const price = fP.value === '' ? null : Math.max(0, Number(fP.value)); const cur = fC.value;
+      if (price === (isNum(k.price) ? k.price : null) && (price == null || cur === curOf(k))) return;
+      busy = true; fP.disabled = fC.disabled = true;
+      try {
+        await savePlan((rows) => {
+          const o = rows.find((x) => x.id === k.id); if (!o) throw userErr('Этот раздел уже удалён. Обновите страницу.');
+          o.price = price; o.cur = price != null ? cur : ''; return rows;
+        });
+        toast(`${k.code || 'Раздел'}: стоимость сохранена`); refreshAll();
+      } catch (e) { toast(e && e.userText ? e.userText : errText(e)); fP.disabled = fC.disabled = false; }
+      finally { busy = false; }
+    };
+    fP.addEventListener('change', store); fC.addEventListener('change', () => { if (fP.value !== '') store(); });
+    box.append(fP, fC); return box;
   }
   function renderMoney() {
     const mt = $('#money-tiles');
@@ -2386,19 +2414,17 @@
       const bBulk = el('button', 'btn', 'Назначить отмеченным'); bBulk.type = 'button';
       bulk.style.gridTemplateColumns = 'minmax(0,1fr) auto'; bulk.append(field('Исполнитель сразу на все', fBulk), bBulk);
       form.append(bulk, dl);
-      const cur0 = kids.find((k) => isNum(k.price))?.cur === 'сум' ? 'сум' : 'USD';
-      const fOCur = select('ob-cur', ['USD', 'сум'], cur0); form.append(field('Валюта стоимостей', fOCur));
+      // стоимость и валюта здесь не вводятся: их заполняют в «Финансах» (раздел «Стоимость разделов»)
       const list = el('div', 'tp-list full ob-list'); const lines = new Map();
       C.cols.forEach((c) => {
         const ex = kids.find((k) => k.code === c.code);
         const row = el('div', 'ob-row'); const cb = el('input'); cb.type = 'checkbox'; cb.id = 'ob-c-' + c.code; cb.checked = !!ex;
         const lab = el('label', 'ob-lab'); lab.htmlFor = cb.id; lab.append(el('b', null, c.code), document.createTextNode(' ' + c.name));
         const own = input('ob-o-' + c.code, 'text', ex?.owner || '', { list: 'ob-people', autocomplete: 'off', placeholder: 'исполнитель' });
-        const pr = input('ob-p-' + c.code, 'number', isNum(ex?.price) ? ex.price : '', { min: 0, step: 50, placeholder: 'стоимость' });
         const st = el('span', 'note');
-        const hint = () => { const o = own.value.trim(); const pay = o ? payOf({ owner: o, pay: ex?.pay }, S.d.people || []) : ''; st.textContent = [ex ? (ex.inPlan === 'Нет' ? 'в составе' : 'в графике') : '', pay === 'Оклад' ? 'оклад' : pay === 'Договор' ? 'договор' : ''].filter(Boolean).join(' · '); pr.disabled = pay === 'Оклад'; };
-        own.addEventListener('input', () => { if (own.value.trim()) cb.checked = true; hint(); }); pr.addEventListener('input', () => { if (pr.value) cb.checked = true; }); hint();
-        row.append(cb, lab, own, pr, st); list.append(row); lines.set(c.code, { c, cb, own, pr, ex });
+        const hint = () => { const o = own.value.trim(); const pay = o ? payOf({ owner: o, pay: ex?.pay }, S.d.people || []) : ''; st.textContent = [ex ? (ex.inPlan === 'Нет' ? 'в составе' : 'в графике') : '', pay === 'Оклад' ? 'оклад' : pay === 'Договор' ? 'ГПХ' : ''].filter(Boolean).join(' · '); };
+        own.addEventListener('input', () => { if (own.value.trim()) cb.checked = true; hint(); }); hint();
+        row.append(cb, lab, own, st); list.append(row); lines.set(c.code, { c, cb, own, ex });
       });
       const ctl = el('div', 'chips full'); const all = el('button', 'btn sm', 'Отметить все'); all.type = 'button'; const none = el('button', 'btn sm', 'Снять все'); none.type = 'button';
       all.addEventListener('click', () => lines.forEach((l) => { l.cb.checked = true; })); none.addEventListener('click', () => lines.forEach((l) => { l.cb.checked = false; }));
@@ -2444,9 +2470,9 @@
             targets.forEach((o) => {
               chosen.forEach((l) => {
                 const ex = rows.find((x) => x.project === proj && parentWbs(x.wbs) === str(o.wbs) && x.code === l.c.code);
-                const price = l.pr.value === '' ? null : Math.max(0, Number(l.pr.value));
-                if (ex) { ex.owner = l.own.value.trim(); ex.price = price; if (price != null) ex.cur = fOCur.value; return; }
-                rows.push({ id: ctx.nextId++, project: proj, wbs: nextWbs(pr(), o.wbs), code: l.c.code, name: l.c.name, kind: 'Раздел', owner: l.own.value.trim(), dur: isNum(l.c.dur) ? l.c.dur : null, preds: '', client: 'Да', inPlan: 'Нет', comment: '', price, cur: price != null ? fOCur.value : '' });
+                // стоимость (price/cur) не трогаем — её ведут в «Финансах»
+                if (ex) { ex.owner = l.own.value.trim(); return; }
+                rows.push({ id: ctx.nextId++, project: proj, wbs: nextWbs(pr(), o.wbs), code: l.c.code, name: l.c.name, kind: 'Раздел', owner: l.own.value.trim(), dur: isNum(l.c.dur) ? l.c.dur : null, preds: '', client: 'Да', inPlan: 'Нет', comment: '', price: null, cur: '' });
               });
             });
             if (obj && removed.length) return removeIds(rows, new Set(removed.map((l) => l.ex.id)));

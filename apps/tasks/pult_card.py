@@ -44,8 +44,10 @@ def _actions(user, task, wf, status):
     mine = task.assignee_id == user.id
     approver = can_approve(user, task, wf)
 
-    def add(key, label, fields=(), primary=False, danger=False, intro=""):
-        out.append({"key": key, "label": label, "fields": list(fields), "primary": primary, "danger": danger, "intro": intro})
+    def add(key, label, fields=(), primary=False, danger=False, intro="", attach=False):
+        # attach=True — oynada 📎 tugmasi: tanlangan fayllar vazifa ilovalariga qo'shiladi.
+        out.append({"key": key, "label": label, "fields": list(fields), "primary": primary, "danger": danger,
+                    "intro": intro, "attach": attach})
 
     if mine:
         if status == WS.NEW:
@@ -64,9 +66,10 @@ def _actions(user, task, wf, status):
             add("question", _("Ask a question"), [("q", "textarea", _("Question"), True)])
     if approver:
         if status == WS.DRAFT:
-            add("issue_tz", _("Issue the brief"), [("tz", "textarea", _("Brief: file link or task text"), False),
+            add("issue_tz", _("Issue the brief"), [("tz", "textarea", _("Description"), False),
                                                   ("days", "number", _("Term, days (empty: the assignee names it)"), False)],
-                primary=True, intro=_("The assignee will see the task in «My work» and accept it."))
+                primary=True, attach=True,
+                intro=_("The assignee will see the task in «My work» and accept it."))
         if status == WS.DAYS_PROPOSED:
             add("approve_days", _("Confirm the term · %(n)s d.") % {"n": wf.days or "—"}, primary=True)
             add("change_days", _("Set another term"), [F_DAYS])

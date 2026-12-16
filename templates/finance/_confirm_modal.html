@@ -1,6 +1,6 @@
 {% load i18n %}
-{# Generic confirmation dialog. Any form carrying data-confirm="..." is routed
-   through here by finance-dashboard.js instead of window.confirm(). #}
+{% comment %} Generic confirmation dialog. Any form carrying data-confirm="..." is routed
+   through here by finance-dashboard.js instead of window.confirm(). {% endcomment %}
 <div id="fin-confirm-modal" class="ap-modal-backdrop" data-modal-backdrop>
   <div class="card ap-modal-card max-w-md w-full">
     <div class="flex items-center justify-between border-b border-gray-200 px-4 py-4 dark:border-gray-700">

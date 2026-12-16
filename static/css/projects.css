@@ -725,6 +725,11 @@
 .prj-chip[data-status="on_hold"]   { --chip-color: var(--prj-amber);  --chip-soft: var(--prj-amber-soft); }
 .prj-chip[data-status="completed"] { --chip-color: var(--prj-accent); --chip-soft: var(--prj-accent-soft); }
 .prj-chip[data-status="cancelled"] { --chip-color: var(--prj-red);    --chip-soft: var(--prj-red-soft); }
+.prj-row-fact { min-width: 4.5rem; }
+.prj-stage { font-weight: 600; color: var(--prj-accent); }
+@media (max-width: 1024px) {
+  .prj-row-fact:not(:first-child) { display: none; }
+}
 @media (max-width: 640px) {
   .prj-row-side { display: none; }
 }

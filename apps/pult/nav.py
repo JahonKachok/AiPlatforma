@@ -47,11 +47,17 @@ GROUP_HOME = {
 # «Операции»ga o'tganda Moliyaning «Зарплата», «Движение денег» tablari yo'qoladi.
 GROUP_EXTRA_TABS = {
     "users": [("#tab-disciplines", _("Disciplines"), None)],
+    # «Движение д/с» tablardan olindi: «Операции» bilan bir xil ma'lumot beradi (URL ishlayveradi).
     "finance": [
         ("?tab=payroll", _("Payroll"), can_finance),
-        ("?tab=cash_flow", _("Cash flow"), can_finance),
         ("?tab=admin_expenses", _("Administrative expenses"), can_finance),
     ],
+}
+
+# Tablar tartibi (bo'lmasa: asosiy sahifa, ichki tablar, Pult bo'limlari).
+# Kalitlar: "home", GROUP_EXTRA_TABS'dagi qo'shimcha (masalan "?tab=payroll") yoki Pult bo'limi.
+GROUP_TAB_ORDER = {
+    "finance": ["home", "money", "?tab=payroll", "?tab=admin_expenses", "contracts"],
 }
 
 # «kanban» — tab emas: «Задачи» doskasining «Проектные» rejimi (urls.py yo'naltiradi).

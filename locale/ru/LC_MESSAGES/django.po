@@ -5914,3 +5914,86 @@ msgstr "Telegram"
 
 msgid "Attach files"
 msgstr "Прикрепить файлы"
+
+msgid "Quick task"
+msgstr "Быстро поставить задачу"
+
+msgid "What to do"
+msgstr "Что сделать"
+
+msgid "For example: translate the specification"
+msgstr "Например: перевести спецификацию ТХ"
+
+msgid "Without a term the task gets the status «New»."
+msgstr "Без срока — статус «Новая»."
+
+msgid "Full task form"
+msgstr "Полная форма задачи"
+
+msgid "Fill in what to do, the assignee and the project."
+msgstr "Заполните: что сделать, кому и проект."
+
+msgid "The employee the salary is assigned to."
+msgstr "Сотрудник, которому назначается зарплата."
+
+msgid "The disciplines the employee is paid a salary for (one or several, e.g. АР and ГП)."
+msgstr "Дисциплины, за которые сотрудник получает зарплату (одна или несколько, например АР и ГП)."
+
+msgid "The salary amount."
+msgstr "Сумма зарплаты."
+
+msgid "The salary currency."
+msgstr "Валюта зарплаты."
+
+msgid "By discipline"
+msgstr "По дисциплинам"
+
+msgid "No disciplines yet — add them in Users → Disciplines."
+msgstr "Дисциплин пока нет — добавьте их в «Пользователи → Дисциплины»."
+
+msgctxt "finance"
+msgid "Income"
+msgstr "Приход"
+
+msgctxt "finance"
+msgid "Expected income"
+msgstr "Ожидаемый приход"
+
+msgid "Expected profit"
+msgstr "Ожидаемая прибыль"
+
+msgid "Open the contracts of this project"
+msgstr "Открыть договоры этого проекта"
+
+msgid "Click a project to open its contracts."
+msgstr "Нажмите на проект, чтобы открыть его договоры."
+
+msgid "Change on the map"
+msgstr "Изменить на карте"
+
+msgid "Pin on the map"
+msgstr "Указать на карте"
+
+msgid "Click the map to pin the exact location, then save."
+msgstr "Нажмите на карту, чтобы отметить точное место, и сохраните."
+
+msgid "Save location"
+msgstr "Сохранить место"
+
+msgid "Send to Telegram: nobody has linked Telegram to the platform yet (Profile → Telegram)."
+msgstr "Отправить в Telegram: пока никто не подключил Telegram к платформе (Профиль → Telegram)."
+
+msgid "After the location is pinned it can be sent to Telegram."
+msgstr "Когда место отмечено, его можно отправить в Telegram."
+
+msgid "Click the map to pin the location."
+msgstr "Нажмите на карту, чтобы отметить место."
+
+msgid "The location was saved."
+msgstr "Место сохранено."
+
+msgid "Open the folder on the server (not in Google Drive yet)"
+msgstr "Открыть папку на сервере (в Google Drive ещё нет)"
+
+msgid "Google Drive is not connected yet, so the folder icon opens the folder on the server. Connect it in Admin → Integrations (GOOGLE_DRIVE_CREDENTIALS, GOOGLE_DRIVE_ROOT_FOLDER_ID)."
+msgstr "Google Drive ещё не подключён, поэтому значок папки открывает папку на сервере. Подключение: Админ → Интеграции (GOOGLE_DRIVE_CREDENTIALS, GOOGLE_DRIVE_ROOT_FOLDER_ID)."

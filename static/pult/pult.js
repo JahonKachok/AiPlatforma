@@ -90,6 +90,8 @@
   const h = location.hash.slice(1); if (h) S.tab = h;
   if (EMBED_PROJECT) { S.filters.project = EMBED_PROJECT; S.pl.project = EMBED_PROJECT; document.documentElement.classList.add('in-project'); }
   // goTabWith(): boshqa sahifaga filtr bilan o'tish (har sahifa alohida iframe, holat sessionStorage'da)
+  // ?fproject=<nom> — platformadan filtr bilan kelish (masalan «Финансы → Общее»da loyiha nomi → «Договоры»)
+  { const fp = EMBED && !EMBED_PROJECT ? new URLSearchParams(location.search).get('fproject') : ''; if (fp) { S.filters.project = fp; S.pl.project = fp; } }
   try { const g = JSON.parse(sessionStorage.getItem('gx-goto') || 'null'); if (g && g.tab === S.tab && !EMBED_PROJECT) { sessionStorage.removeItem('gx-goto'); S.filters = { project: str(g.project), person: str(g.person) }; if (g.project) S.pl.project = str(g.project); } } catch (e) { /* storage unavailable */ }
 
   // ---------- server payload into S.d (the same shapes the sheets used to give)
@@ -233,7 +235,7 @@
     }
     $$('.tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === S.tab)));
     $$('main > .page').forEach((p) => { p.hidden = p.id !== 'p-' + S.tab; });
-    const fn = { work: renderWork, home: renderHome, req: () => REQ?.renderReq(), tasks: renderTasks, kanban: renderKanban, gantt: renderGantt, comp: renderComp, plan: renderPlan, team: renderTeam, kpi: renderKpi, money: () => { renderMoney(); renderMoneyComp(); }, contracts: renderContracts }[S.tab];
+    const fn = { work: renderWork, home: renderHome, req: () => REQ?.renderReq(), tasks: renderTasks, kanban: renderKanban, gantt: renderGantt, comp: renderComp, plan: renderPlan, team: renderTeam, kpi: renderKpi, money: renderMoney, contracts: () => { renderMoneyComp(); renderContracts(); } }[S.tab];
     if (fn) fn();
   }
   function renderBanner() {
@@ -835,13 +837,14 @@
     box.replaceChildren(svg.node());
   }
 
-  // ---------- MONEY
-  // «Финансы»: состав bo'limlari bo'yicha оплата / стоимость / договор (avval «Ведомость состава»da edi)
+  // ---------- MONEY / CONTRACTS
+  // «Договоры»: состав bo'limlari bo'yicha оплата / стоимость / договор («Операции»dan ko'chirildi).
+  // Состав'dagi barcha fanlar chiqadi — ijrochi yoki summa hali yo'q bo'lsa ham; qator oxirida «Изменить» va «Оплатить».
   function renderMoneyComp() {
     const t = $('#mc-table'); if (!t) return;
     const plan = S.d.plan || []; const people = S.d.people || [];
     const conById = new Map((S.d.contracts || []).map((c) => [c.id, c]));
-    const ps = $('#mc-project'); const secsAll = plan.filter((r) => r.kind === 'Раздел');
+    const ps = $('#mc-project'); const secsAll = plan.filter(isSection);
     const projs = [...new Set(secsAll.map((r) => r.project))].sort((a, b) => a.localeCompare(b, 'ru'));
     if (document.activeElement !== ps) { const v = ps.value || S.filters.project || ''; ps.replaceChildren(new Option('Все проекты', ''), ...projs.map((p) => new Option(p, p))); ps.value = projs.includes(v) ? v : ''; }
     const pay = $('#mc-pay').value; const q = $('#mc-search').value.trim().toLowerCase();
@@ -851,21 +854,27 @@
       .filter((x) => !pay || (pay === 'none' ? !x.k.owner : x.pay === pay))
       .filter((x) => !q || [x.k.project, x.k.code, x.k.name, x.k.owner, x.o?.name, x.k.contract].some((v) => str(v).toLowerCase().includes(q)))
       .sort((a, b) => a.k.project.localeCompare(b.k.project, 'ru') || wbsCmp(a.k.wbs, b.k.wbs));
-    const hd = el('thead'); const hr = el('tr'); ['Проект', 'Объект', 'Раздел', 'Исполнитель', 'Оплата', 'Стоимость', 'Договор', 'Оплачено', 'Остаток'].forEach((h, i) => hr.append(el('th', i >= 5 && i !== 6 ? 'r' : null, h))); hd.append(hr);
+    const hd = el('thead'); const hr = el('tr'); ['Проект', 'Объект', 'Раздел', 'Исполнитель', 'Оплата', 'Стоимость', 'Договор', 'Оплачено', 'Остаток', ''].forEach((h, i) => hr.append(el('th', [5, 7, 8].includes(i) ? 'r' : null, h))); hd.append(hr);
     const tb = el('tbody');
     rows.forEach(({ k, pay: p, o, con }) => {
       const tr = el('tr');
       const pc = el('td'); if (p) pc.append(el('span', 'pill ' + (p === 'Договор' ? 'warn' : ''), p === 'Договор' ? 'ГПХ' : 'оклад')); else { pc.textContent = '—'; pc.style.color = 'var(--faint)'; }
       const prc = el('td', 'num r');
-      if (p === 'Договор' && S.mcp) prc.append(moneyPriceEditor(k));
-      else if (p === 'Договор') { if (isNum(k.price) && k.price > 0) prc.textContent = fMoney(k.price, curOf(k)); else { prc.textContent = 'нет цены'; prc.style.color = 'var(--bad)'; } }
+      if (p === 'Договор') { if (isNum(k.price) && k.price > 0) prc.textContent = fMoney(k.price, curOf(k)); else { prc.textContent = 'нет цены'; prc.style.color = 'var(--bad)'; } }
       else if (p === 'Оклад') { prc.textContent = 'в окладе'; prc.style.color = 'var(--faint)'; }
+      else { prc.textContent = '—'; prc.style.color = 'var(--faint)'; }
       const cc = el('td', 'num', con ? con.id : k.contract || '');
       const paid = el('td', 'num r', con ? fMoney(con.paid || 0, curOf(con)) : ''); const rest = el('td', 'num r', con ? fMoney(con.rest || 0, curOf(con)) : ''); if (con && (con.rest || 0) < 0) rest.style.color = 'var(--bad)';
-      tr.append(el('td', null, k.project), el('td', null, o ? o.name || '' : '—'), el('td', null, `${k.code ? k.code + '. ' : ''}${k.name || ''}`), el('td', null, k.owner || '—'), pc, prc, cc, paid, rest);
+      const act = el('td', 'mc-act');
+      if (isMgr() && S.mcp) { const e = el('button', 'btn sm', 'Изменить'); e.type = 'button'; e.addEventListener('click', () => openSecPay(k)); act.append(e); }
+      const pb = el('button', 'btn sm primary', 'Оплатить'); pb.type = 'button';
+      if (con && con.status === 'Открыт') pb.addEventListener('click', () => openOp({ contract: con }));
+      else { pb.disabled = true; pb.title = p === 'Оклад' ? 'Оклад выплачивается в «Зарплатах»' : !k.owner ? 'Сначала назначьте исполнителя («Изменить»)' : con ? 'Договор закрыт' : 'Договора ещё нет: укажите стоимость ГПХ («Изменить»)'; }
+      act.append(pb);
+      tr.append(el('td', null, k.project), el('td', null, o ? o.name || '' : '—'), el('td', null, `${k.code ? k.code + '. ' : ''}${k.name || ''}`), el('td', null, k.owner || '—'), pc, prc, cc, paid, rest, act);
       tb.append(tr);
     });
-    if (!rows.length) emptyRow(tb, 9, 'Нет разделов по выбранным условиям.');
+    if (!rows.length) emptyRow(tb, 10, 'Нет разделов по выбранным условиям.');
     t.replaceChildren(hd, tb);
     $('#mc-count').textContent = rows.length ? `${rows.length} ${plural(rows.length, 'раздел', 'раздела', 'разделов')}` : '';
     const sum = $('#mc-sum'); sum.replaceChildren();
@@ -880,30 +889,52 @@
       if (nNoPrice) sum.append(item('Без стоимости', fNum(nNoPrice), 'bad'));
     }
   }
-  // «Финансы»: стоимость раздела по ГПХ вводится прямо в таблице (в «Составе проекта» её больше нет)
-  function moneyPriceEditor(k) {
-    const box = el('span', 'mc-price');
-    const fP = input('mc-p-' + k.id, 'number', isNum(k.price) ? k.price : '', { min: 0, step: 50, placeholder: 'стоимость' });
-    const fC = select('mc-c-' + k.id, ['USD', 'сум'], k.cur === 'сум' ? 'сум' : 'USD');
-    fP.setAttribute('aria-label', 'Стоимость'); fC.setAttribute('aria-label', 'Валюта');
-    if (!(isNum(k.price) && k.price > 0)) fP.classList.add('is-empty');
-    let busy = false;
-    const store = async () => {
-      if (busy) return;
-      const price = fP.value === '' ? null : Math.max(0, Number(fP.value)); const cur = fC.value;
-      if (price === (isNum(k.price) ? k.price : null) && (price == null || cur === curOf(k))) return;
-      busy = true; fP.disabled = fC.disabled = true;
-      try {
-        await savePlan((rows) => {
-          const o = rows.find((x) => x.id === k.id); if (!o) throw userErr('Этот раздел уже удалён. Обновите страницу.');
-          o.price = price; o.cur = price != null ? cur : ''; return rows;
-        });
-        toast(`${k.code || 'Раздел'}: стоимость сохранена`); refreshAll();
-      } catch (e) { toast(e && e.userText ? e.userText : errText(e)); fP.disabled = fC.disabled = false; }
-      finally { busy = false; }
-    };
-    fP.addEventListener('change', store); fC.addEventListener('change', () => { if (fP.value !== '') store(); });
-    box.append(fP, fC); return box;
+  // «Изменить» bo'lim: ijrochi, to'lov turi (оклад / ГПХ) va ГПХ summasi. Saqlangach договор o'zi
+  // yaratiladi/yangilanadi (savePlan → autoSync). Shtatdagi xodimning oyligi — «Зарплаты»da.
+  function openSecPay(k) {
+    if (!S.mcp) return toast('Сервер недоступен.');
+    const people = (S.d.people || []).filter((p) => str(p.name) && !/^(Заказчик|Партнёр)$/.test(p.role || ''));
+    modal(`${k.code ? k.code + ' — ' : ''}${k.name || 'Раздел'} · ${k.project}`, (m, close) => {
+      const form = el('div', 'form');
+      const owner0 = mainOwner(k) || '';
+      const names = [...new Set([...people.map((p) => p.name), owner0].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
+      const fOwner = select('sp-owner', [new Option('— не назначен —', ''), ...names.map((n) => new Option(n, n))], owner0);
+      const fPay = select('sp-pay', [new Option('ГПХ — по договору', 'Договор'), new Option('Оклад — штатный сотрудник', 'Оклад')], k.owner ? payOf(k, S.d.people || []) : 'Договор');
+      const fPrice = input('sp-price', 'number', isNum(k.price) ? k.price : '', { min: 0, step: 50, placeholder: 'сумма договора' });
+      const fCur = select('sp-cur', ['USD', 'сум'], curOf(k));
+      const lPrice = field('Сумма договора ГПХ', fPrice); const lCur = field('Валюта', fCur);
+      const hint = el('p', 'note full');
+      const sync = () => {
+        const gph = fPay.value === 'Договор'; lPrice.hidden = lCur.hidden = !gph;
+        hint.replaceChildren(document.createTextNode(gph ? 'Договор с исполнителем создаётся сам; сумму можно поменять позже.' : 'Оклад сотрудника и выплаты — в «Финансы → Зарплаты». '));
+        if (!gph && LINKS.payroll) { const a = el('a', null, 'Открыть «Зарплаты»'); a.href = LINKS.payroll; a.target = '_top'; hint.append(a); }
+      };
+      fPay.addEventListener('change', sync); sync();
+      form.append(field('Исполнитель', fOwner), field('Оплата', fPay), lPrice, lCur, hint);
+      const others = ownersOf(k).slice(1);
+      if (others.length) form.append(el('p', 'note full', `Ещё исполнители раздела: ${others.join(', ')} — их состав меняется в «Составе проекта».`));
+      m.append(form);
+      const foot = el('div', 'modal-foot'); const err = el('span', 'err');
+      const cancel = el('button', 'btn ghost', 'Отмена'); cancel.type = 'button'; cancel.addEventListener('click', close);
+      const save = el('button', 'btn primary', 'Сохранить'); save.type = 'button';
+      foot.append(err, cancel, save); m.append(foot);
+      save.addEventListener('click', async () => {
+        const gph = fPay.value === 'Договор';
+        const price = gph && fPrice.value !== '' ? Math.max(0, Number(fPrice.value)) : null;
+        if (gph && fPrice.value !== '' && !Number.isFinite(price)) { err.textContent = 'Сумма должна быть числом.'; return; }
+        save.disabled = true; err.textContent = '';
+        try {
+          await savePlan((rows) => {
+            const o = rows.find((x) => x.id === k.id); if (!o) throw userErr('Этот раздел уже удалён. Обновите страницу.');
+            const rest = ownersOf(o).slice(1).filter((n) => n !== fOwner.value);
+            o.owner = fOwner.value ? [fOwner.value, ...rest].join(', ') : rest.join(', ');
+            o.pay = fPay.value; o.price = gph ? price : null; o.cur = gph && price != null ? fCur.value : '';
+            return rows;
+          });
+          toast(`${k.code || 'Раздел'}: сохранено`); close(); refreshAll();
+        } catch (e) { err.textContent = e && e.userText ? e.userText : errText(e); save.disabled = false; }
+      });
+    });
   }
   function renderMoney() {
     const mt = $('#money-tiles');

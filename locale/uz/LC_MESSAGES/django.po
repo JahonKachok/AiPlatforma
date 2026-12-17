@@ -5911,3 +5911,86 @@ msgstr "Telegram"
 
 msgid "Attach files"
 msgstr "Fayl biriktiriş"
+
+msgid "Quick task"
+msgstr "Tezkor vazifa"
+
+msgid "What to do"
+msgstr "Nima qiliş kerak"
+
+msgid "For example: translate the specification"
+msgstr "Masalan: TX spetsifikatsiyasini tarjima qiliş"
+
+msgid "Without a term the task gets the status «New»."
+msgstr "Muddatsiz vazifa «Yangi» holatida bo'ladi."
+
+msgid "Full task form"
+msgstr "Vazifaning töliq formasi"
+
+msgid "Fill in what to do, the assignee and the project."
+msgstr "Nima qiliş kerakligi, ijrochi va loyihani kiriting."
+
+msgid "The employee the salary is assigned to."
+msgstr "Iş haqi tayinlanadigan xodim."
+
+msgid "The disciplines the employee is paid a salary for (one or several, e.g. АР and ГП)."
+msgstr "Xodim iş haqi oladigan sohalar (bitta yoki bir neçta, masalan АР va ГП)."
+
+msgid "The salary amount."
+msgstr "Iş haqi miqdori."
+
+msgid "The salary currency."
+msgstr "Iş haqi valyutasi."
+
+msgid "By discipline"
+msgstr "Sohalar böyiça"
+
+msgid "No disciplines yet — add them in Users → Disciplines."
+msgstr "Hali sohalar yöq — ularni «Foydalanuvçilar → Sohalar»da qöşing."
+
+msgctxt "finance"
+msgid "Income"
+msgstr "Kirim"
+
+msgctxt "finance"
+msgid "Expected income"
+msgstr "Kutilayotgan kirim"
+
+msgid "Expected profit"
+msgstr "Kutilayotgan foyda"
+
+msgid "Open the contracts of this project"
+msgstr "Şu loyihaning şartnomalarini oçiş"
+
+msgid "Click a project to open its contracts."
+msgstr "Şartnomalarini oçiş uçun loyihani bosing."
+
+msgid "Change on the map"
+msgstr "Xaritada özgartiriş"
+
+msgid "Pin on the map"
+msgstr "Xaritada belgilaş"
+
+msgid "Click the map to pin the exact location, then save."
+msgstr "Aniq joyni belgilaş uçun xaritani bosing va saqlang."
+
+msgid "Save location"
+msgstr "Joyni saqlaş"
+
+msgid "Send to Telegram: nobody has linked Telegram to the platform yet (Profile → Telegram)."
+msgstr "Telegram'ga yuboriş: hali heç kim Telegram'ni platformaga ulamagan (Profil → Telegram)."
+
+msgid "After the location is pinned it can be sent to Telegram."
+msgstr "Joy belgilangaç uni Telegram'ga yuboriş mumkin."
+
+msgid "Click the map to pin the location."
+msgstr "Joyni belgilaş uçun xaritani bosing."
+
+msgid "The location was saved."
+msgstr "Joy saqlandi."
+
+msgid "Open the folder on the server (not in Google Drive yet)"
+msgstr "Papkani serverda oçiş (Google Drive'da hali yöq)"
+
+msgid "Google Drive is not connected yet, so the folder icon opens the folder on the server. Connect it in Admin → Integrations (GOOGLE_DRIVE_CREDENTIALS, GOOGLE_DRIVE_ROOT_FOLDER_ID)."
+msgstr "Google Drive hali ulanmagan, şuning uçun papka belgisi serverdagi papkani oçadi. Ulaş: Admin → Integratsiyalar (GOOGLE_DRIVE_CREDENTIALS, GOOGLE_DRIVE_ROOT_FOLDER_ID)."

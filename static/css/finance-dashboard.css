@@ -902,3 +902,8 @@
   .fin-meter-fill { transition: none; }
   .fin-card { transition: none; }
 }
+
+/* «Общее»: «Операции»dan ko'chirilgan Pult vidjetlari (прогноз прибыли, остатки, движение денег) */
+.fin-pult-widgets { margin-bottom: 1rem; }
+.fin-pult-widgets iframe { display: block; width: 100%; min-height: 20rem; border: 0; background: transparent; color-scheme: light; }
+.dark .fin-pult-widgets iframe { color-scheme: dark; }

@@ -55,10 +55,40 @@
            class="kb-seg-btn{% if view == value %} is-active{% endif %}"{% if view == value %} aria-current="true"{% endif %}>{{ label }}</a>
       {% endfor %}
     </div>
-    {# «Моя работа»dagi bilan bitta oyna (Pult «+ Задача»): turi — Проектная / Нестандартная #}
-    <a href="{% url 'pult:section_work' %}?new=1{% if kind %}&amp;kind={{ kind }}{% endif %}" class="kb-tool-primary">+ {% trans "New task" %}</a>
+    {# «Реестр задач»dagi «+ Задача» kabi: tezkor forma o'ng tomondan chiqadi (doimiy turmaydi) #}
+    <button type="button" class="kb-tool-primary" data-quick-open aria-controls="kb-quick" aria-expanded="false">+ {% trans "Tasks" %}</button>
   </div>
 </div>
+
+{# «+ Задачи»: yon panel. Pult API orqali yoziladi (apps/pult/services.create_task) — reestrdagi panel bilan bir xil. #}
+<div class="kb-quick-back" data-quick-back hidden></div>
+<aside class="kb-quick" id="kb-quick" aria-label="{% trans 'Quick task' %}" hidden
+       data-api="{% url 'pult:api_create' %}" data-msg-required="{% trans 'Fill in what to do, the assignee and the project.' %}">
+  <div class="kb-quick-h">
+    <h2>{% trans "Quick task" %}</h2>
+    <button type="button" class="kb-tool" data-quick-close aria-label="{% trans 'Close' %}">✕</button>
+  </div>
+  <label class="field-label" for="kbq-task">{% trans "What to do" %}</label>
+  <textarea id="kbq-task" class="field-input" rows="3" placeholder="{% trans 'For example: translate the specification' %}"></textarea>
+  <label class="field-label" for="kbq-person">{% trans "Assignee" %}</label>
+  <select id="kbq-person" class="field-input">
+    <option value="">—</option>
+    {% for a in assignees %}<option value="{{ a.full_name }}">{{ a.full_name }}</option>{% endfor %}
+  </select>
+  <label class="field-label" for="kbq-project">{% trans "Project" %}</label>
+  <select id="kbq-project" class="field-input">
+    <option value="">—</option>
+    {% for project in projects %}<option value="{{ project.name }}"{% if project_id == project.pk|stringformat:"s" %} selected{% endif %}>{{ project.name }}</option>{% endfor %}
+  </select>
+  <label class="field-label" for="kbq-days">{% trans "Days" %}</label>
+  <input id="kbq-days" class="field-input" type="number" min="0" step="1" placeholder="—">
+  <p class="kb-quick-note">{% trans "Without a term the task gets the status «New»." %}</p>
+  <p class="kb-quick-err" data-quick-err role="alert"></p>
+  <div class="kb-quick-foot">
+    <a href="{% url 'pult:section_work' %}?new=1{% if kind %}&amp;kind={{ kind }}{% endif %}" class="kb-tool">{% trans "Full task form" %}</a>
+    <button type="button" class="kb-tool-primary" data-quick-save>{% trans "Assign" %}</button>
+  </div>
+</aside>
 
 {% if view == "list" %}
   <div class="card overflow-x-auto">

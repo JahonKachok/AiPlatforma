@@ -226,3 +226,49 @@ class ExchangeRateTests(TestCase):
         self.client.force_login(self.designer)
         response = self.client.post(reverse("finance:update_rate_poytaxtbank"))
         self.assertEqual(response.status_code, 403)
+
+
+class SalaryByDisciplineTests(TestCase):
+    """16.12.2026: «Зарплаты» — shtatdagi xodimga faqat oylik va fan(lar); ГПХ договорлари bu yerda emas."""
+
+    def setUp(self):
+        from apps.accounts.models import Discipline
+
+        self.admin = User.objects.create_user(email="sal-admin@example.com", password="pw12345!", full_name="Admin S", role=User.Role.ADMIN)
+        self.employee = User.objects.create_user(email="sal-emp@example.com", password="pw12345!", full_name="Staff Emp", role=User.Role.DESIGNER)
+        self.ar = Discipline.objects.create(code="АР", name="Архитектура")
+        self.gp = Discipline.objects.create(code="ГП", name="Генплан")
+        self.project = Project.objects.create(name="P-sal", created_by=self.admin)
+
+    def test_assign_salary_with_two_disciplines_goes_to_internal_project(self):
+        from apps.pult.models import PultSettings
+
+        self.client.force_login(self.admin)
+        response = self.client.post(reverse("finance:add_employee_contract"), {
+            "user": self.employee.pk, "disciplines": [self.ar.pk, self.gp.pk], "amount": "5000000", "currency": "UZS",
+        })
+        self.assertEqual(response.status_code, 302)
+        contract = EmployeeContract.objects.get(user=self.employee)
+        self.assertEqual(contract.project_id, PultSettings.load().internal_project_id)
+        self.assertEqual(sorted(d.code for d in contract.disciplines.all()), ["АР", "ГП"])
+
+        page = self.client.get(reverse("finance:home"), {"tab": "payroll"})
+        self.assertContains(page, 'title="Архитектура">АР</span>')
+        self.assertContains(page, 'name="discipline"')
+        filtered = self.client.get(reverse("finance:home"), {"tab": "payroll", "discipline": self.gp.pk})
+        self.assertEqual(len(filtered.context["payroll_rows"]), 1)
+
+    def test_pult_gph_contracts_are_not_in_payroll(self):
+        from apps.pult.finance import create_contract
+
+        create_contract(self.project, "Д-901", {"name": self.employee.full_name, "amount": 300, "cur": "USD", "section": "АР"})
+        own = EmployeeContract.objects.create(user=self.employee, project=self.project, amount=1000)
+        self.client.force_login(self.admin)
+        page = self.client.get(reverse("finance:home"), {"tab": "payroll"})
+        self.assertEqual([r["contract"].pk for r in page.context["payroll_rows"]], [own.pk])
+        self.assertEqual(list(page.context["pay_contracts"]), [str(own.pk)])
+
+    def test_dashboard_labels_and_project_link_to_contracts(self):
+        self.client.force_login(self.admin)
+        page = self.client.get(reverse("finance:home"))
+        self.assertContains(page, f'{reverse("pult:section_contracts")}?project=P-sal')

@@ -105,27 +105,31 @@ class FinancialRecordForm(StyledFormMixin, forms.ModelForm):
 
 
 class EmployeeContractForm(StyledFormMixin, forms.ModelForm):
+    """«Назначить зарплату»: shtatdagi xodimga faqat oylik va fan(lar) — loyiha/obyekt
+    so'ralmaydi (yozuv kompaniyaning ichki «GASTEC» loyihasiga tushadi, views.py)."""
+
     class Meta:
         model = EmployeeContract
-        fields = ["user", "project", "sub_object", "pod_object", "amount", "currency", "notes"]
+        fields = ["user", "disciplines", "amount", "currency", "notes"]
         widgets = {
             "notes": forms.Textarea(attrs={"rows": 2}),
             "amount": forms.TextInput(attrs={"inputmode": "decimal", "data-money-input": "true"}),
+            "disciplines": forms.CheckboxSelectMultiple,
         }
         help_texts = {
-            "user": _("The employee the contract is with."),
-            "project": _("The project the employee works on."),
-            "sub_object": _("The object the employee is assigned to (optional)."),
-            "pod_object": _("The pod-object the employee is assigned to (optional)."),
-            "amount": _("The total budget allocated."),
-            "currency": _("The budget currency."),
+            "user": _("The employee the salary is assigned to."),
+            "disciplines": _("The disciplines the employee is paid a salary for (one or several, e.g. АР and ГП)."),
+            "amount": _("The salary amount."),
+            "currency": _("The salary currency."),
             "notes": _("Additional notes (optional)."),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["sub_object"].queryset = SubObject.objects.filter(parent__isnull=True)
-        self.fields["pod_object"].queryset = SubObject.objects.filter(parent__isnull=False)
+        from apps.accounts.models import Discipline
+
+        self.fields["disciplines"].queryset = Discipline.objects.order_by("code")
+        self.fields["disciplines"].label_from_instance = lambda d: f"{d.code} — {d.name}"
 
 
 class AdministrativeExpenseForm(StyledFormMixin, forms.ModelForm):
@@ -188,8 +192,11 @@ class EmployeeContractPayForm(StyledFormMixin, forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # Pult ГПХ договорлари bu yerda to'lanmaydi: ularning «оплачено»si operatsiyalardan
+        # hisoblanadi (apps/pult/finance.sync_employee_contract) — «Договоры» bo'limida to'lanadi.
         self.fields["employee_contract"].queryset = (
-            EmployeeContract.objects.select_related("user", "project")
+            EmployeeContract.objects.select_related("user", "project").prefetch_related("disciplines")
+            .filter(pult_contract__isnull=True)
             .exclude(status__in=["completed", "terminated"])
             .filter(paid__lt=F("amount"))
         )

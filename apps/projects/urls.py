@@ -64,4 +64,5 @@ urlpatterns = [
     ),
     path("<uuid:pk>/wizard/confirm/", views.project_wizard_confirm, name="wizard_confirm"),
     path("<uuid:pk>/location/telegram/", views.project_send_location, name="send_location"),
+    path("<uuid:pk>/location/", views.project_set_location, name="set_location"),
 ]

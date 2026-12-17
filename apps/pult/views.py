@@ -34,6 +34,8 @@ def pult_app(request):
     links = {s: reverse(f"pult:{section_url_name(s)}") for s in SECTIONS}
     # «Канбан» endi «Задачи» doskasida
     links["kanban"] = reverse("tasks:board") + "?kind=project"
+    # «Договоры → Изменить»: shtatdagi xodimning oyligi «Финансы → Зарплаты»da
+    links["payroll"] = reverse("finance:home") + "?tab=payroll"
     return render(request, "pult/app.html", {"links": links})
 
 

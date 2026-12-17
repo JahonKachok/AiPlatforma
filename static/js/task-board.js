@@ -1,5 +1,59 @@
 // «Задачи» doskasi: 8 ta ustun (Черновик → … → Закрыто), kartochkani istalgan
 // ustunga surish, kartochkadan o'chirish va sahifani qayta yuklamasdan yangilanish.
+// «+ Задачи»: tezkor forma o'ng tomondan chiqadi (Pult «Реестр задач»dagi panel bilan bir xil).
+// Yoziladi Pult API orqali (apps/pult/services.create_task) — kanban, ro'yxat va kalendar ko'rinishlarida ishlaydi.
+document.addEventListener("DOMContentLoaded", function () {
+  const panel = document.getElementById("kb-quick");
+  const opener = document.querySelector("[data-quick-open]");
+  if (!panel || !opener) return;
+  const back = document.querySelector("[data-quick-back]");
+  const err = panel.querySelector("[data-quick-err]");
+  const saveBtn = panel.querySelector("[data-quick-save]");
+  const task = document.getElementById("kbq-task"), person = document.getElementById("kbq-person");
+  const project = document.getElementById("kbq-project"), days = document.getElementById("kbq-days");
+  const csrf = () => (document.querySelector("[name=csrfmiddlewaretoken]") || {}).value || "";
+
+  function open() {
+    back.hidden = false; panel.hidden = false; opener.setAttribute("aria-expanded", "true");
+    requestAnimationFrame(() => { panel.classList.add("is-open"); task.focus(); });
+  }
+  function close() {
+    panel.classList.remove("is-open"); back.hidden = true; opener.setAttribute("aria-expanded", "false");
+    setTimeout(() => { if (!panel.classList.contains("is-open")) panel.hidden = true; }, 200);
+  }
+  // Tugma yana bosilsa — panel yopiladi
+  opener.addEventListener("click", () => (panel.classList.contains("is-open") ? close() : open()));
+  back.addEventListener("click", close);
+  panel.querySelector("[data-quick-close]").addEventListener("click", close);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && panel.classList.contains("is-open")) close(); });
+
+  saveBtn.addEventListener("click", async () => {
+    const body = {
+      task: task.value.trim(), assignee: person.value, project: project.value,
+      days: days.value === "" ? null : Number(days.value), status: days.value === "" ? "Новая" : "В работе",
+      priority: 2, section: null, flow: "Нестандартная",
+    };
+    if (!body.task || !body.assignee || !body.project) {
+      err.textContent = panel.dataset.msgRequired;
+      (!body.task ? task : !body.assignee ? person : project).focus();
+      return;
+    }
+    err.textContent = ""; saveBtn.disabled = true;
+    try {
+      const res = await fetch(panel.dataset.api, {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": csrf(), Accept: "application/json" },
+        body: JSON.stringify(body),
+      });
+      let data = null; try { data = await res.json(); } catch (e) { data = null; }
+      if (!res.ok || !data || data.ok === false) throw new Error((data && data.error) || res.status);
+      location.reload();
+    } catch (e) {
+      err.textContent = e.message; saveBtn.disabled = false;
+    }
+  });
+});
+
 document.addEventListener("DOMContentLoaded", function () {
   const board = document.querySelector("[data-kanban-board]");
   if (!board) return;

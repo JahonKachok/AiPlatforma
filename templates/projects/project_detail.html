@@ -5,10 +5,10 @@
 {% block page_title %}{% endblock %}
 {% block page_subtitle %}{% endblock %}
 {% block extra_head %}
-  <link rel="stylesheet" href="{% static 'css/project-detail.css' %}?v=6">
+  <link rel="stylesheet" href="{% static 'css/project-detail.css' %}?v=7">
   {# base.html always emits the h1/subtitle strip; this page supplies its own. #}
   <style>main > div.mb-4:first-child { display: none; }</style>
-  {% if project.latitude is not None and project.longitude is not None %}
+  {% if can_edit or project.latitude is not None and project.longitude is not None %}
   <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
   {% endif %}
 {% endblock %}
@@ -260,9 +260,27 @@
             </a>
             {% endlocalize %}
           {% endif %}
+          {% if can_edit %}
+            {# Bosilsa — xarita ochiladi, nuqta bosib belgilanadi (project-map.js) #}
+            <button type="button" class="pd-map-link pd-map-pick" data-map-toggle aria-expanded="false" aria-controls="pf-map-wrap">
+              {% if project.latitude is not None %}{% trans "Change on the map" %}{% else %}{% trans "Pin on the map" %}{% endif %}
+            </button>
+          {% endif %}
         </div>
 
         <div class="pd-card-body">
+          {% if can_edit %}
+            {% localize off %}
+            <form method="post" action="{% url 'projects:set_location' project.pk %}" id="pf-map-wrap" class="pd-loc-pick" hidden>
+              {% csrf_token %}
+              <p class="pd-loc-hint">{% trans "Click the map to pin the exact location, then save." %}</p>
+              <div id="project-map" class="pf-map"></div>
+              <input type="hidden" name="latitude" id="id_latitude" value="{{ project.latitude|default_if_none:'' }}">
+              <input type="hidden" name="longitude" id="id_longitude" value="{{ project.longitude|default_if_none:'' }}">
+              <div class="pd-loc-tg"><button type="submit" class="btn btn-primary btn-sm">{% trans "Save location" %}</button></div>
+            </form>
+            {% endlocalize %}
+          {% endif %}
           {% if project.latitude is not None and project.longitude is not None %}
             {% localize off %}
             <div class="pd-map-wrap">
@@ -288,6 +306,8 @@
               </select>
               <button type="submit" class="btn btn-primary btn-sm">{% trans "Send to Telegram" %}</button>
             </form>
+            {% else %}
+            <p class="pd-loc-hint">{% trans "Send to Telegram: nobody has linked Telegram to the platform yet (Profile → Telegram)." %}</p>
             {% endif %}
           {% else %}
             <div class="pd-empty">
@@ -296,6 +316,7 @@
               </svg>
               <p>{% trans "No location was pinned for this project." %}</p>
               {% if project.address %}<small>{{ project.address }}</small>{% endif %}
+              <small>{% trans "After the location is pinned it can be sent to Telegram." %}</small>
             </div>
           {% endif %}
         </div>
@@ -494,10 +515,13 @@
 {% block extra_scripts %}
   <script src="{% static 'js/project-detail.js' %}?v=2" defer></script>
   <script src="{% static 'js/project-history.js' %}" defer></script>
-  {% if project.latitude is not None and project.longitude is not None %}
+  {% if can_edit or project.latitude is not None and project.longitude is not None %}
   {% include "partials/leaflet_assets.html" %}
+  {% endif %}
+  {% if project.latitude is not None and project.longitude is not None %}
   <script src="{% static 'js/project-map-view.js' %}"></script>
   {% endif %}
+  {% if can_edit %}<script src="{% static 'js/project-map.js' %}?v=2"></script>{% endif %}
   {% if can_edit %}
   <script src="{% static 'js/wizard-upload.js' %}?v=2"></script>
   {% endif %}

@@ -78,3 +78,23 @@ def source_type_label(doc_type):
     from apps.documents.services import SOURCE_DOC_TYPES
 
     return dict(SOURCE_DOC_TYPES).get(doc_type or "", "")
+
+
+@register.filter
+def server_folder_query(document):
+    """Hujjat turgan papka platformaning o'zida: «Документы» ro'yxati shu loyiha /
+    obyekt / fan filtri bilan (Drive ulanmagan yoki hali sinxronlanmagan bo'lsa)."""
+    from urllib.parse import urlencode
+
+    from apps.documents.services import SOURCE_DOC_TYPES
+
+    params = {"project": document.project_id}
+    section = document.section
+    if section is not None:
+        if section.sub_object_id:
+            params["sub_object"] = section.sub_object_id
+        params["discipline"] = section.discipline_id
+    elif document.doc_type in dict(SOURCE_DOC_TYPES):
+        params["sub_object"] = "source"
+        params["discipline"] = f"src:{document.doc_type}"
+    return urlencode(params)

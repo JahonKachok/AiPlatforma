@@ -310,3 +310,63 @@ class TaskAttachmentLongNameTests(TestCase):
         self.assertLessEqual(len(attachment.file.name), 500)
         self.assertTrue(attachment.file.name.endswith(".xlsx"))
         self.assertEqual(attachment.filename, name)
+
+
+class TaskAttachmentInDocumentsTests(TestCase):
+    """16.12.2026: vazifaga yuklangan fayl «Документы»da ham ko'rinadi."""
+
+    def setUp(self):
+        import shutil
+        import tempfile
+
+        from django.test import override_settings
+
+        media = tempfile.mkdtemp(prefix="tasks-docs-")
+        self.addCleanup(shutil.rmtree, media, ignore_errors=True)
+        override = override_settings(MEDIA_ROOT=media)
+        override.enable()
+        self.addCleanup(override.disable)
+        self.user = User.objects.create_user(email="docs@example.com", password="pw12345!", full_name="Docs User", role=User.Role.MANAGER)
+        self.project = Project.objects.create(name="Docs project", created_by=self.user)
+        ProjectMember.objects.create(project=self.project, user=self.user)
+        self.task = Task.objects.create(title="АР — Архитектура", project=self.project, assignee=self.user, creator=self.user)
+
+    def _upload(self, name, data=b"data"):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.client.force_login(self.user)
+        return self.client.post(reverse("tasks:upload_attachment", args=[self.task.pk]), {"file": SimpleUploadedFile(name, data)})
+
+    def test_upload_creates_a_project_document_and_same_name_is_a_revision(self):
+        from apps.documents.models import Document
+
+        self._upload("plan.pdf")
+        doc = Document.objects.get(project=self.project)
+        self.assertEqual(doc.original_name, "plan.pdf")
+        self.assertEqual(doc.versions.count(), 1)
+        self.assertContains(self.client.get(reverse("documents:list")), "plan.pdf")
+
+        self._upload("plan.pdf", b"data v2")
+        self.assertEqual(Document.objects.filter(project=self.project).count(), 1)
+        self.assertEqual(Document.objects.get(pk=doc.pk).versions.count(), 2)
+
+    def test_internal_project_tasks_are_not_mirrored(self):
+        from apps.documents.models import Document
+        from apps.pult.services import internal_project
+
+        self.task.project = internal_project(self.user)
+        self.task.save()
+        self._upload("hr.pdf")
+        self.assertFalse(Document.objects.exists())
+
+
+class TaskBoardQuickPanelTests(TestCase):
+    """16.12.2026: «+ Задачи» — tezkor forma yon paneldan chiqadi (Pult API bilan)."""
+
+    def test_board_has_the_quick_panel(self):
+        user = User.objects.create_user(email="qp@example.com", password="pw12345!", full_name="QP", role=User.Role.MANAGER)
+        self.client.force_login(user)
+        page = self.client.get(reverse("tasks:board"))
+        self.assertContains(page, "data-quick-open")
+        self.assertContains(page, f'data-api="{reverse("pult:api_create")}"')
+        self.assertContains(page, 'id="kb-quick"')

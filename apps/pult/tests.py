@@ -138,10 +138,32 @@ class SectionPageTests(PultTestBase):
         self.client.force_login(self.boss)
         page = self.client.get(reverse("pult:section_money"))
         home = reverse("finance:home")
-        for suffix in ("", "?tab=payroll", "?tab=cash_flow", "?tab=admin_expenses"):
+        for suffix in ("", "?tab=payroll", "?tab=admin_expenses"):
             self.assertContains(page, f'href="{home}{suffix}"')
         self.assertContains(page, f'href="{reverse("pult:section_contracts")}"')
         self.assertContains(page, 'aria-current="page"', count=1)
+        # «Движение д/с» olindi (Операции bilan bir xil); tartib: Общее · Операции · Зарплаты · Адм. расходы · Договоры
+        self.assertNotContains(page, f'href="{home}?tab=cash_flow"')
+        html = page.content.decode()
+        order = [f'href="{home}"', f'href="{reverse("pult:section_money")}"', f'href="{home}?tab=payroll"',
+                 f'href="{home}?tab=admin_expenses"', f'href="{reverse("pult:section_contracts")}"']
+        positions = [html.index(h) for h in order]
+        self.assertEqual(positions, sorted(positions))
+
+    def test_finance_page_uses_the_same_tab_order(self):
+        self.client.force_login(self.boss)
+        html = self.client.get(reverse("finance:home"), {"tab": "payroll"}).content.decode()
+        home = reverse("finance:home")
+        order = [f'href="{home}"', f'href="{reverse("pult:section_money")}"', f'href="{home}?tab=payroll"',
+                 f'href="{home}?tab=admin_expenses"', f'href="{reverse("pult:section_contracts")}"']
+        positions = [html.index(h) for h in order]
+        self.assertEqual(positions, sorted(positions))
+        self.assertNotIn("?tab=cash_flow", html)
+
+    def test_contracts_page_passes_project_filter_to_pult(self):
+        self.client.force_login(self.boss)
+        page = self.client.get(reverse("pult:section_contracts"), {"project": "Мой проект"})
+        self.assertContains(page, "fproject=%D0%9C%D0%BE%D0%B9%20%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82")
 
 
 class ActionTests(PultTestBase):

@@ -339,6 +339,10 @@ def _save_attachment(request, task, upload):
     attachment.filename = upload.name[:255]
     attachment.file_size = upload.size
     attachment.save()
+    # Fayl «Документы» bo'limida ham ko'rinadi (shu loyiha va fan hujjati)
+    from .services import mirror_upload_to_documents
+
+    mirror_upload_to_documents(task, upload, request.user)
     return attachment
 
 

@@ -190,26 +190,18 @@
 
   <section class="page" id="p-money" hidden>
     <div class="tiles" id="money-tiles"></div>
+    <!-- «Финансы → Общее»da ko'rinadi (?dash=1#money); «Операции»da yashirin -->
+    <div class="money-ov">
     <div class="grid">
       <div class="card"><h2>Прогноз прибыли по открытым договорам, $</h2><div id="profit"></div><p class="note">Деньги на счетах плюс остатки открытых договоров с заказчиками минус долг исполнителям. Курс — из настроек финансов.</p></div>
       <div class="card"><h2>Остатки по проектам</h2><p class="note">Сумма всех операций проекта в пересчёте на сумы. Красным — проект в минусе.</p><div class="chart" id="proj-bal"></div></div>
     </div>
     <div class="card"><div class="card-h"><h2>Движение денег по дням</h2></div><div class="chart" id="money-flow"></div></div>
+    </div>
     <div class="card">
       <div class="card-h"><h2>Операции <span class="note" id="op-count"></span></h2>
         <div class="chips"><input class="ctl" type="search" id="op-search" placeholder="Поиск" aria-label="Поиск по операциям"><button class="btn primary sm" id="btn-op2">+ Операция</button></div></div>
       <div class="scroll"><table id="op-table"><thead><tr><th class="r">№</th><th>Дата</th><th>Проект</th><th>Кто / контрагент</th><th>Категория</th><th class="r">Сумма, сум</th><th class="r">Сумма, $</th><th class="hide-narrow">Договор</th><th class="hide-narrow">Примечание</th><th class="hide-narrow">Кто внёс</th></tr></thead><tbody></tbody></table></div>
-    </div>
-    <div class="card">
-      <div class="card-h"><h2>Разделы проектов: оплата и договоры <span class="note" id="mc-count"></span></h2>
-        <div class="chips">
-          <select class="ctl" id="mc-project" aria-label="Проект"><option value="">Все проекты</option></select>
-          <select class="ctl" id="mc-pay" aria-label="Оплата"><option value="">Любая оплата</option><option value="Договор">По договору</option><option value="Оклад">Оклад</option><option value="none">Без исполнителя</option></select>
-          <input class="ctl" type="search" id="mc-search" placeholder="Поиск" aria-label="Поиск по разделам">
-        </div></div>
-      <div class="pl-sum" id="mc-sum"></div>
-      <div class="scroll" style="max-height: 32rem"><table id="mc-table"></table></div>
-      <p class="note">Дисциплины и исполнители задаются в «Составе проекта». Стоимость раздела по ГПХ вводится здесь, в столбце «Стоимость»; разделы исполнителей на окладе отдельно не оплачиваются. Договоры с исполнителями создаются автоматически.</p>
     </div>
     <div class="card"><h2>По месяцам</h2><div class="scroll"><table id="month-table"><thead><tr><th>Месяц</th><th class="r">Приход, сум</th><th class="r">Расход, сум</th><th class="r">Приход, $</th><th class="r">Расход, $</th><th class="r">Зарплаты</th><th class="r">Налоги</th><th class="r">Офис</th></tr></thead><tbody></tbody></table></div></div>
   </section>
@@ -233,12 +225,24 @@
   </section>
 
   <section class="page" id="p-contracts" hidden>
+    <!-- «Разделы проектов» «Операции»dan ko'chirildi: состав bo'limlari + ularning договорлари bitta jadvalda -->
     <div class="card">
-      <div class="card-h"><h2>Договоры <span class="note" id="c-count"></span></h2>
+      <div class="card-h"><h2>Разделы проектов: оплата и договоры <span class="note" id="mc-count"></span></h2>
+        <div class="chips">
+          <select class="ctl" id="mc-project" aria-label="Проект"><option value="">Все проекты</option></select>
+          <select class="ctl" id="mc-pay" aria-label="Оплата"><option value="">Любая оплата</option><option value="Договор">По договору</option><option value="Оклад">Оклад</option><option value="none">Без исполнителя</option></select>
+          <input class="ctl" type="search" id="mc-search" placeholder="Поиск" aria-label="Поиск по разделам">
+        </div></div>
+      <div class="pl-sum" id="mc-sum"></div>
+      <div class="scroll" style="max-height: 36rem"><table id="mc-table"></table></div>
+      <p class="note">Здесь все дисциплины из «Состава проекта» — и те, где исполнитель или сумма ещё не заданы. «Изменить» — назначить исполнителя, вид оплаты (оклад или ГПХ) и сумму договора ГПХ; договор с исполнителем создаётся сам. «Оплатить» — операция с уже выбранным договором. Оклад штатных сотрудников задаётся в «Зарплатах».</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Договоры с заказчиками и прочие <span class="note" id="c-count"></span></h2>
         <div class="chips"><select class="ctl" id="c-status" aria-label="Статус договора"><option value="Открыт">Открытые</option><option value="">Все</option><option value="Закрыт">Закрытые</option></select>
         <input class="ctl" type="search" id="c-search" placeholder="Поиск" aria-label="Поиск по договорам"></div></div>
       <div class="scroll"><table id="c-table"><thead><tr><th>ID</th><th>Проект</th><th>Сторона</th><th>Имя</th><th>Раздел</th><th>Валюта</th><th class="r">Сумма</th><th class="r">Оплачено</th><th class="r">Остаток</th><th class="r">Остаток, $</th><th>Статус</th><th></th></tr></thead><tbody></tbody></table></div>
-      <p class="note">Оплата по договору: кнопка «Оплатить» откроет форму операции с уже выбранным договором. Договоры с исполнителями создаются автоматически из состава проекта, остальные — в админке платформы.</p>
+      <p class="note">Договоры, не привязанные к разделам состава (с заказчиками, налоги и т. п.). Кнопка «Оплатить» / «Поступление» откроет форму операции с уже выбранным договором. Такие договоры заводятся в админке платформы.</p>
     </div>
   </section>
 </main>

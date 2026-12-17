@@ -7,7 +7,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import FieldDoesNotExist, PermissionDenied
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -155,25 +155,32 @@ def project_list(request):
     attach_schedule_fields(page_obj, today=today)
 
     total = visible.count()
-    active = visible.filter(status=Project.Status.ACTIVE).count()
-    completed = visible.filter(status=Project.Status.COMPLETED).count()
     overdue = visible.filter(status=Project.Status.ACTIVE, deadline__lt=today).count()
     recent = visible.filter(created_at__date__gte=today - timedelta(days=30)).count()
     pending = visible.filter(confirmed_at__isnull=True).count()
+    by_status = dict(visible.order_by().values_list("status").annotate(n=Count("pk")))
+    active = by_status.get(Project.Status.ACTIVE, 0)
 
+    # Ixcham qator: «Всего» + «Все статусы» ro'yxatidagi har bir holat (bosilsa — shu holat filtri).
+    status_tones = {
+        Project.Status.ACTIVE: "green", Project.Status.ON_HOLD: "amber",
+        Project.Status.COMPLETED: "purple", Project.Status.CANCELLED: "muted",
+    }
     kpi_cards = [
         {"key": "total", "tone": "blue", "label": _("Total projects"), "value": total,
-         "hint": _("%(n)s new in 30 days") % {"n": recent}},
-        {"key": "active", "tone": "green", "label": _("Active"), "value": active,
-         "hint": _("%(n)s%% of all") % {"n": _pct(active, total)}},
-        {"key": "completed", "tone": "purple", "label": _("Completed"), "value": completed,
-         "hint": _("%(n)s%% of all") % {"n": _pct(completed, total)}},
-        {"key": "overdue", "tone": "amber", "label": _("Deadline passed"), "value": overdue,
-         "hint": _("%(n)s%% of active") % {"n": _pct(overdue, active)}},
+         "hint": _("%(n)s new in 30 days") % {"n": recent}, "href": "?", "active": not status},
     ]
+    for value, label in Project.Status.choices:
+        n = by_status.get(value, 0)
+        kpi_cards.append({"key": value, "tone": status_tones.get(value, "blue"), "label": label, "value": n,
+                          "hint": _("%(n)s%% of all") % {"n": _pct(n, total)},
+                          "href": f"?status={value}", "active": status == value})
+    kpi_cards.append({"key": "overdue", "tone": "red", "label": _("Deadline passed"), "value": overdue,
+                      "hint": _("%(n)s%% of active") % {"n": _pct(overdue, active)}})
     if pending:
         kpi_cards.append({"key": "pending", "tone": "amber", "label": _("Awaiting confirmation"), "value": pending,
-                          "hint": _("Only a manager can confirm the project."), "href": f"?status={PENDING_STATUS}"})
+                          "hint": _("Only a manager can confirm the project."), "href": f"?status={PENDING_STATUS}",
+                          "active": status == PENDING_STATUS})
 
     return render(request, "projects/project_list.html", {
         "page_obj": page_obj,
@@ -920,6 +927,29 @@ def _telegram_recipients():
         User.objects.filter(is_active=True).exclude(telegram_chat_id__isnull=True).exclude(telegram_chat_id="")
         .order_by("full_name")
     )
+
+
+@login_required
+def project_set_location(request, pk):
+    """Loyiha sahifasidagi «Локация»: xaritada bosilgan nuqtani saqlaydi."""
+    project = get_object_or_404(Project, pk=pk)
+    if request.method != "POST" or not can_edit_project(request.user, project):
+        raise PermissionDenied
+    back = reverse("projects:detail", args=[project.pk])
+    try:
+        lat = float(request.POST.get("latitude", ""))
+        lng = float(request.POST.get("longitude", ""))
+    except ValueError:
+        messages.error(request, _("Click the map to pin the location."))
+        return redirect(back)
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        messages.error(request, _("Click the map to pin the location."))
+        return redirect(back)
+    project.latitude, project.longitude = round(lat, 6), round(lng, 6)
+    project.save(update_fields=["latitude", "longitude", "updated_at"])
+    AuditLog.log(obj=project, action="updated", user=request.user, details={"location": f"{lat:.6f}, {lng:.6f}"})
+    messages.success(request, _("The location was saved."))
+    return redirect(back)
 
 
 @login_required

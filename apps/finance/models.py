@@ -123,7 +123,11 @@ class EmployeeContract(models.Model):
         "projects.SubObject", on_delete=models.SET_NULL, null=True, blank=True,
         related_name="employee_contracts_as_pod_object", verbose_name=_("Pod-object"),
     )
-    amount = models.FloatField(verbose_name=_("Budget"))
+    # Shtatdagi xodim qaysi fan(lar) bo'yicha oylik oladi (masalan АР va ГП birga).
+    disciplines = models.ManyToManyField(
+        "accounts.Discipline", blank=True, related_name="employee_contracts", verbose_name=_("Disciplines"),
+    )
+    amount = models.FloatField(verbose_name=_("Salary"))
     currency = models.CharField(
         max_length=10, choices=Currency.choices, default=Currency.UZS, verbose_name=_("Currency"),
     )
@@ -140,7 +144,8 @@ class EmployeeContract(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self):
-        return f"{self.user} @ {self.project}"
+        codes = ", ".join(d.code for d in self.disciplines.all()) if self.pk else ""
+        return f"{self.user} — {codes or self.project}"
 
     @property
     def balance(self):

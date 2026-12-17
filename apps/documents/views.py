@@ -146,7 +146,10 @@ def document_list(request):
         sub_objects = sub_objects.filter(project_id=filters["project"])
     sub_objects = sub_objects.select_related("parent", "project").order_by("project__name", "parent__name", "name")
 
+    from . import drive
+
     return render(request, "documents/document_list.html", {
+        "drive_configured": drive.is_configured(),
         "page_obj": page_obj,
         "status_counts": status_counts,
         "total": visible.count(),

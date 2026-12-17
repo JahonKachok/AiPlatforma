@@ -12,8 +12,13 @@
   .doc-tg-step { color: #075985; }
   .dark .doc-tg-ico, .dark .doc-tg-step { color: #7dd3fc; }
   [data-bulk-bar] button:disabled { opacity: .5; cursor: not-allowed; }
-  .doc-drive { color: #059669; }
-  .dark .doc-drive { color: #34d399; }
+  .doc-folder { display: inline-flex; vertical-align: middle; padding: 2px; border-radius: 4px; }
+  .doc-folder svg { width: 1rem; height: 1rem; }
+  .doc-folder:hover { background: rgba(100, 116, 139, .15); }
+  .doc-folder-local { color: #d97706; }
+  .doc-drive-off { margin: 0 0 .75rem; font-size: .75rem; color: #b45309; }
+  .dark .doc-drive-off { color: #fcd34d; }
+  .dark .doc-folder-local { color: #fbbf24; }
 </style>
 {% endblock %}
 {% block content %}
@@ -27,6 +32,9 @@
   </div>
   <a href="{% url 'documents:upload' %}" class="btn btn-primary btn-md">{% trans "Upload" %}</a>
 </div>
+{% if not drive_configured %}
+  <p class="doc-drive-off">{% trans "Google Drive is not connected yet, so the folder icon opens the folder on the server. Connect it in Admin → Integrations (GOOGLE_DRIVE_CREDENTIALS, GOOGLE_DRIVE_ROOT_FOLDER_ID)." %}</p>
+{% endif %}
 
 <div class="mb-4">
   <form method="get" class="flex flex-wrap items-center gap-2">
@@ -137,8 +145,16 @@
             <td class="px-3 py-2">{{ document.uploaded_by.get_short_name }}</td>
             <td class="px-3 py-2"><span class="{{ document.status|document_status_badge }}">{{ document.get_status_display }}</span></td>
             <td class="whitespace-nowrap px-3 py-2 text-right">
-              {# Drive — hujjat turgan papkani Google Drive'da ochadi (sinxronlangandan keyin paydo bo'ladi) #}
-              {% if document.drive_folder_id %}<a href="{{ document.drive_folder_id|drive_folder_url }}" target="_blank" rel="noopener" class="doc-drive mr-2 text-xs hover:underline" title="{% trans 'Open the folder in Google Drive' %}">📁 Drive</a>{% endif %}
+              {# Papka: Drive'ga sinxronlangan bo'lsa — Google Drive'dagi papka, aks holda serverdagi papka (shu filtr bilan) #}
+              {% if document.drive_folder_id %}
+                <a href="{{ document.drive_folder_id|drive_folder_url }}" target="_blank" rel="noopener" class="doc-folder mr-2" title="{% trans 'Open the folder in Google Drive' %}" aria-label="{% trans 'Open the folder in Google Drive' %}">
+                  <svg viewBox="0 0 87.3 78" aria-hidden="true"><path d="M6.6 66.85l3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3L27.5 53H0c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="M43.65 25L29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3L1.2 48.5A9.06 9.06 0 000 53h27.5z" fill="#00ac47"/><path d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5H59.8l5.85 11.5z" fill="#ea4335"/><path d="M43.65 25L57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="M73.4 26.5l-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg>
+                </a>
+              {% else %}
+                <a href="?{{ document|server_folder_query }}" class="doc-folder doc-folder-local mr-2" title="{% trans 'Open the folder on the server (not in Google Drive yet)' %}" aria-label="{% trans 'Open the folder on the server (not in Google Drive yet)' %}">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+                </a>
+              {% endif %}
               {% if document.file %}
                 <a href="{% url 'documents:download' document.pk %}" class="text-xs text-blue-600 hover:underline dark:text-blue-400">{% trans "Download" %}</a>
               {% else %}

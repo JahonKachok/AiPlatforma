@@ -215,6 +215,26 @@ class ProjectListPageTests(TestCase):
         self.assertEqual(kpis["active"], 1)
         self.assertEqual(kpis["completed"], 1)
         self.assertEqual(kpis["overdue"], 0)
+        # «Все статусы»dagi har bir holat qatorda (16.12.2026)
+        self.assertEqual(kpis["on_hold"], 0)
+        self.assertEqual(kpis["cancelled"], 0)
+
+    def test_stats_row_lists_every_status_and_no_export_button(self):
+        response = self.client.get(reverse("projects:list"))
+        for value, _label in Project.Status.choices:
+            self.assertContains(response, f'href="?status={value}"')
+        self.assertNotContains(response, reverse("reports:export", args=["projects"]))
+
+    def test_location_can_be_pinned_from_the_project_page(self):
+        url = reverse("projects:set_location", args=[self.active.pk])
+        self.assertContains(self.client.get(reverse("projects:detail", args=[self.active.pk])), url)
+        self.client.post(url, {"latitude": "41.311081", "longitude": "69.240562"})
+        self.active.refresh_from_db()
+        self.assertAlmostEqual(self.active.latitude, 41.311081)
+        self.assertAlmostEqual(self.active.longitude, 69.240562)
+        self.client.post(url, {"latitude": "abc", "longitude": ""})
+        self.active.refresh_from_db()
+        self.assertAlmostEqual(self.active.latitude, 41.311081)
 
     def test_status_filter_narrows_the_list(self):
         response = self.client.get(reverse("projects:list"), {"status": "completed"})

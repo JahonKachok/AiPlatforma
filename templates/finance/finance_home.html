@@ -5,7 +5,7 @@
 {% block page_help %}{% trans "Track the company cash desk, salary payments to employees, and money movement across projects." as help_text %}{% with text=help_text %}{% include "partials/static_info.html" %}{% endwith %}{% endblock %}
 {% block page_subtitle %}{% if tab == "payroll" %}{% trans "Managing employee accruals and payments" %}{% else %}{% trans "Company financial overview" %}{% endif %}{% endblock %}
 {% block extra_head %}
-  <link rel="stylesheet" href="{% static 'css/finance-dashboard.css' %}?v=2">
+  <link rel="stylesheet" href="{% static 'css/finance-dashboard.css' %}?v=3">
 {% endblock %}
 
 {% block content %}
@@ -14,17 +14,13 @@
 <!-- Control bar: section tabs on the left, period + primary actions on the right -->
 <div class="fin-bar">
   <nav class="fin-tabs" aria-label="{% trans 'Finance' %}">
-    <a href="?tab=dashboard" class="fin-tab {% if tab == 'dashboard' %}is-active{% endif %}" {% if tab == 'dashboard' %}aria-current="page"{% endif %}>{% trans "General" %}</a>
-    <a href="?tab=payroll" class="fin-tab {% if tab == 'payroll' %}is-active{% endif %}" {% if tab == 'payroll' %}aria-current="page"{% endif %}>{% trans "Payroll" %}</a>
-    <a href="?tab=cash_flow" class="fin-tab {% if tab == 'cash_flow' %}is-active{% endif %}" {% if tab == 'cash_flow' %}aria-current="page"{% endif %}>{% trans "Cash flow" %}</a>
-    {# Ma'muriy xarajatlar loyihaga bog'lanmagan, ya'ni tashkilot bo'yicha umumiy — bo'limni faqat moliyaviy rollar ko'radi (apps/finance/views.py). #}
-    {% if can_manage_finance %}
-    <a href="?tab=admin_expenses" class="fin-tab {% if tab == 'admin_expenses' %}is-active{% endif %}" {% if tab == 'admin_expenses' %}aria-current="page"{% endif %}>{% trans "Administrative expenses" %}</a>
-    {% endif %}
-    {# Pult'ning «Операции» va «Договоры» bo'limlari (apps/pult/nav.py) #}
-    {% pult_sections "finance" as pult_tabs %}
-    {% for pt in pult_tabs %}
-    <a href="{{ pt.url }}" class="fin-tab">{{ pt.label }}</a>
+    {% comment %}Tartib: Общее · Операции · Зарплаты · Административные расходы · Договоры (apps/pult/nav.py GROUP_TAB_ORDER).
+       «Движение д/с» olindi — «Операции» bilan bir xil ma'lumot.{% endcomment %}
+    {% finance_tabs tab as fin_tabs %}
+    {% for t in fin_tabs %}
+    <a href="{{ t.url }}" class="fin-tab{% if t.active %} is-active{% endif %}"{% if t.active %} aria-current="page"{% endif %}>{{ t.label }}</a>
+    {% empty %}
+    <a href="?tab=dashboard" class="fin-tab is-active" aria-current="page">{% trans "General" %}</a>
     {% endfor %}
   </nav>
 
@@ -34,9 +30,7 @@
         <input type="hidden" name="tab" value="{{ tab }}">
         {% if tab == "payroll" %}
           <input type="hidden" name="employee" value="{{ filter_employee }}">
-          <input type="hidden" name="project" value="{{ filter_project }}">
-          <input type="hidden" name="sub_object" value="{{ filter_sub_object }}">
-          <input type="hidden" name="pod_object" value="{{ filter_pod_object }}">
+          <input type="hidden" name="discipline" value="{{ filter_discipline }}">
         {% endif %}
         <svg class="fin-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z"/></svg>
         <label class="fin-sr" for="fin-from">{% trans "From" %}</label>
@@ -196,26 +190,10 @@
     </label>
 
     <label class="fin-field">
-      <span class="fin-field-label">{% trans "Project" %}</span>
-      <select name="project" class="fin-select" id="payroll-project" onchange="this.form.submit()">
-        <option value="">{% trans "All projects" %}</option>
-        {% for p in projects %}<option value="{{ p.pk }}" {% if filter_project == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
-      </select>
-    </label>
-
-    <label class="fin-field">
-      <span class="fin-field-label">{% trans "Object" %}</span>
-      <select name="sub_object" class="fin-select" id="payroll-object" onchange="this.form.submit()">
-        <option value="">{% trans "All objects" %}</option>
-        {% for o in objects %}<option value="{{ o.pk }}" data-project="{{ o.project_id }}" {% if filter_sub_object == o.pk|stringformat:"s" %}selected{% endif %}>{{ o.name }}</option>{% endfor %}
-      </select>
-    </label>
-
-    <label class="fin-field">
-      <span class="fin-field-label">{% trans "Pod-object" %}</span>
-      <select name="pod_object" class="fin-select" id="payroll-pod" onchange="this.form.submit()">
-        <option value="">{% trans "All pod-objects" %}</option>
-        {% for o in pod_objects %}<option value="{{ o.pk }}" data-project="{{ o.project_id }}" data-parent="{{ o.parent_id }}" {% if filter_pod_object == o.pk|stringformat:"s" %}selected{% endif %}>{{ o.name }}</option>{% endfor %}
+      <span class="fin-field-label">{% trans "Discipline" %}</span>
+      <select name="discipline" class="fin-select" onchange="this.form.submit()">
+        <option value="">{% trans "All disciplines" %}</option>
+        {% for d in disciplines %}<option value="{{ d.pk }}" {% if filter_discipline == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.code }} — {{ d.name }}</option>{% endfor %}
       </select>
     </label>
 
@@ -283,7 +261,7 @@
       <header class="fin-sec-head">
         <div>
           <h2 class="fin-sec-title" id="fin-struct-title">{% trans "Salary fund structure" %}</h2>
-          <p class="fin-sec-sub">{% trans "By employee department" %}</p>
+          <p class="fin-sec-sub">{% trans "By discipline" %}</p>
         </div>
       </header>
 
@@ -335,11 +313,9 @@
         <table class="fin-table fin-table-payroll">
           <thead>
             <tr>
-              <th scope="col">{% trans "Employee" %}</th>
-              <th scope="col" class="fin-th-left">{% trans "Project" %}</th>
-              <th scope="col" class="fin-th-left">{% trans "Object" %}</th>
-              <th scope="col" class="fin-th-left">{% trans "Pod-object" %}</th>
-              <th scope="col">{% trans "Budget" %}</th>
+              <th scope="col" class="fin-th-left">{% trans "Employee" %}</th>
+              <th scope="col" class="fin-th-left">{% trans "Discipline" %}</th>
+              <th scope="col">{% trans "Salary" %}</th>
               <th scope="col">{% trans "Paid" %}</th>
               <th scope="col">{% trans "Remaining" %}</th>
               <th scope="col" class="fin-th-center">{% trans "Status" %}</th>
@@ -359,18 +335,18 @@
                     </span>
                   </span>
                 </td>
-                <td class="fin-td-left">{{ ec.project.name }}</td>
-                <td class="fin-td-left fin-cell-soft">{{ ec.sub_object.name|default:"—" }}</td>
-                <td class="fin-td-left fin-cell-soft">{{ ec.pod_object.name|default:"—" }}</td>
-                <td class="fin-num" style="font-weight:600">{{ ec.amount|money }} <span class="fin-kpi-cur">{{ ec.currency }}</span></td>
+                <td class="fin-td-left">
+                  {% for d in ec.disciplines.all %}<span class="fin-badge fin-badge-grey" title="{{ d.name }}">{{ d.code }}</span> {% empty %}<span class="fin-cell-soft">—</span>{% endfor %}
+                </td>
+                <td class="fin-num" style="font-weight:600">{{ ec.amount|money }} <span class="fin-kpi-cur">{{ ec.get_currency_display }}</span></td>
                 <td>
                   <span class="fin-paid-cell">
-                    <span class="fin-num">{{ ec.paid|money }}</span>
+                    <span class="fin-num">{{ ec.paid|money }} <span class="fin-kpi-cur">{{ ec.get_currency_display }}</span></span>
                     <span class="fin-minibar"><span class="fin-minibar-fill" data-bar-pct="{{ row.paid_pct }}"></span></span>
                     <span class="fin-minibar-pct fin-num">{{ row.paid_pct }}%</span>
                   </span>
                 </td>
-                <td class="fin-num" style="font-weight:600;color:{% if ec.balance > 0 %}var(--fin-amber){% else %}var(--fin-green){% endif %}">{{ ec.balance|money }}</td>
+                <td class="fin-num" style="font-weight:600;color:{% if ec.balance > 0 %}var(--fin-amber){% else %}var(--fin-green){% endif %}">{{ ec.balance|money }} <span class="fin-kpi-cur">{{ ec.get_currency_display }}</span></td>
                 <td class="fin-td-center">
                   {% if row.state == "paid" %}
                     <span class="fin-badge fin-badge-green">{% trans "Paid" %}</span>
@@ -732,7 +708,7 @@
       </p>
       <dl class="fin-split">
         <div class="fin-split-row">
-          <dt>{% trans "Income" %}</dt>
+          <dt>{% trans "Income" context "finance" %}</dt>
           <dd class="fin-num" style="color:var(--fin-green)">+{{ total_income|money }}</dd>
         </div>
         <div class="fin-split-row">
@@ -752,7 +728,7 @@
           <div class="fin-legend mt-2">
             <span class="fin-legend-item">
               <span class="fin-legend-dot" style="background:var(--fin-green)"></span>
-              <span style="color:var(--fin-muted)">{% trans "Income" %}</span>
+              <span style="color:var(--fin-muted)">{% trans "Income" context "finance" %}</span>
               <span class="fin-legend-val fin-num">{{ total_income|money }}</span>
             </span>
             <span class="fin-legend-item">
@@ -776,7 +752,7 @@
           <div class="fin-tip" id="fin-chart-tip" data-open="false" role="status" aria-live="polite">
             <p class="fin-tip-label" data-tip-label></p>
             <p class="fin-tip-row">
-              <span class="fin-tip-key"><span class="fin-legend-dot" style="background:var(--fin-green)"></span>{% trans "Income" %}</span>
+              <span class="fin-tip-key"><span class="fin-legend-dot" style="background:var(--fin-green)"></span>{% trans "Income" context "finance" %}</span>
               <span class="fin-num" style="font-weight:700" data-tip-income></span>
             </p>
             <p class="fin-tip-row">
@@ -846,12 +822,21 @@
     </section>
   </div>
 
+  {% comment %}«Операции»dan ko'chirildi: прогноз прибыли, остатки по проектам, движение денег по дням.
+     Pult chizadi (?dash=1#money — faqat shu vidjetlar), iframe balandligi ichidagiga moslanadi.{% endcomment %}
+  {% pult_sections "finance" as fin_sections %}
+  {% for sec in fin_sections %}{% if sec.key == "money" %}
+  <section class="fin-reveal fin-pult-widgets" style="--d: 540ms" aria-label="{% trans 'Operations' %}">
+    <iframe src="{% url 'pult:app' %}?embed=1&amp;dash=1#money" title="{% trans 'Operations' %}" scrolling="no"></iframe>
+  </section>
+  {% endif %}{% endfor %}
+
   <!-- Financial summary by project -->
   <section class="fin-card fin-reveal" style="--d: 580ms" aria-labelledby="fin-projects-title">
     <header class="fin-sec-head">
       <div>
         <h2 class="fin-sec-title" id="fin-projects-title">{% trans "Financial summary by projects" %}</h2>
-        <p class="fin-sec-sub">{% trans "Income, expenses and the expected financial result" %}</p>
+        <p class="fin-sec-sub">{% trans "Income, expenses and the expected financial result" %}. {% trans "Click a project to open its contracts." %}</p>
       </div>
     </header>
 
@@ -862,11 +847,11 @@
             <tr>
               <th scope="col">{% trans "Project" %}</th>
               <th scope="col">{% trans "Contract sum" %}</th>
-              <th scope="col">{% trans "Income" %}</th>
+              <th scope="col">{% trans "Income" context "finance" %}</th>
               <th scope="col">{% trans "Expense" %}</th>
-              <th scope="col">{% trans "Expected income" %}</th>
+              <th scope="col">{% trans "Expected income" context "finance" %}</th>
               <th scope="col">{% trans "Expected expense" %}</th>
-              <th scope="col">{% trans "Profit" %}</th>
+              <th scope="col">{% trans "Expected profit" %}</th>
             </tr>
           </thead>
           <tbody>
@@ -883,7 +868,8 @@
             {% for row in project_rows %}
               <tr {% if forloop.counter > 5 %}data-project-extra hidden{% endif %}>
                 <td>
-                  <a class="fin-proj-link" href="{% url 'projects:detail' row.project.pk %}">
+                  {# Loyiha nomi — shu loyiha filtri bilan «Договоры» sahifasiga #}
+                  <a class="fin-proj-link" href="{% url 'pult:section_contracts' %}?project={{ row.project.name|urlencode }}" title="{% trans 'Open the contracts of this project' %}">
                     {{ row.project.name }}
                     <svg class="fin-ico-xs" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
                   </a>

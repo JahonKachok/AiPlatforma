@@ -3,6 +3,13 @@
 "Assign salary" modal for the finance payroll tab. Expects `employee_form`
 in context.
 {% endcomment %}
+<style>
+  .ec-discs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem 1rem; max-height: 12rem; overflow-y: auto; margin-top: .25rem; padding: .5rem; border: 1px solid #e5e7eb; border-radius: .5rem; font-size: .875rem; }
+  .dark .ec-discs { border-color: #374151; }
+  .ec-discs label { display: inline-flex; align-items: center; gap: .5rem; }
+  .ec-discs input { width: auto; }
+  .ec-discs p { grid-column: 1 / -1; margin: 0; font-size: .75rem; color: #6b7280; }
+</style>
 <div id="employee-contract-modal" class="ap-modal-backdrop" data-modal-backdrop>
   <div class="card ap-modal-card">
     <div class="flex items-center justify-between border-b border-gray-200 px-4 py-4 dark:border-gray-700">
@@ -15,32 +22,17 @@ in context.
         <label class="field-label" for="{{ employee_form.user.id_for_label }}">{% with field=employee_form.user %}{% include "partials/field_label_info.html" %}{% endwith %}</label>
         {{ employee_form.user }}
       </div>
-      <div>
-        <label class="field-label" for="{{ employee_form.project.id_for_label }}">{% with field=employee_form.project %}{% include "partials/field_label_info.html" %}{% endwith %}</label>
-        {{ employee_form.project }}
-      </div>
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label class="field-label" for="{{ employee_form.sub_object.id_for_label }}">{% with field=employee_form.sub_object %}{% include "partials/field_label_info.html" %}{% endwith %}</label>
-          <select name="sub_object" id="{{ employee_form.sub_object.id_for_label }}" class="field-input">
-            <option value="">---------</option>
-            {% for obj in employee_form.sub_object.field.queryset %}
-              <option value="{{ obj.pk }}" data-project="{{ obj.project_id }}"
-                {% if employee_form.sub_object.value|stringformat:"s" == obj.pk|stringformat:"s" %}selected{% endif %}>{{ obj }}</option>
-            {% endfor %}
-          </select>
+      {# Shtatdagi xodim: faqat fan(lar) va oylik — loyiha/obyekt so'ralmaydi #}
+      <fieldset>
+        <legend class="field-label">{% with field=employee_form.disciplines %}{% include "partials/field_label_info.html" %}{% endwith %}</legend>
+        <div class="ec-discs">
+          {% for choice in employee_form.disciplines %}
+            <label>{{ choice.tag }} {{ choice.choice_label }}</label>
+          {% empty %}
+            <p>{% trans "No disciplines yet — add them in Users → Disciplines." %}</p>
+          {% endfor %}
         </div>
-        <div>
-          <label class="field-label" for="{{ employee_form.pod_object.id_for_label }}">{% with field=employee_form.pod_object %}{% include "partials/field_label_info.html" %}{% endwith %}</label>
-          <select name="pod_object" id="{{ employee_form.pod_object.id_for_label }}" class="field-input">
-            <option value="">---------</option>
-            {% for obj in employee_form.pod_object.field.queryset %}
-              <option value="{{ obj.pk }}" data-parent="{{ obj.parent_id }}"
-                {% if employee_form.pod_object.value|stringformat:"s" == obj.pk|stringformat:"s" %}selected{% endif %}>{{ obj }}</option>
-            {% endfor %}
-          </select>
-        </div>
-      </div>
+      </fieldset>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label class="field-label" for="{{ employee_form.amount.id_for_label }}">{% with field=employee_form.amount %}{% include "partials/field_label_info.html" %}{% endwith %}</label>

@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from apps.accounts.models import User
+from apps.accounts.models import Discipline, User
 from apps.projects.models import Project, SubObject
 from apps.projects.permissions import can_edit_project, visible_projects_for
 from apps.reports.exports import build_cash_flow_workbook
@@ -378,12 +378,11 @@ def _payroll_series(contracts, date_from, date_to, rate):
 
 
 def _payroll_structure(contracts, rate):
-    """Salary fund split by the employee's department — the existing field that
-    actually records what kind of work the salary is for. Employees with no
-    department fall into one 'Other' slice rather than inventing a category."""
+    """Oylik fondi fanlar bo'yicha (oylik qaysi fan uchun to'lanadi). Fani
+    belgilanmagan yozuvlar bitta «Прочее» bo'lagiga tushadi."""
     totals = {}
     for c in contracts:
-        key = (c.user.department or "").strip() or str(_("Other"))
+        key = ", ".join(d.code for d in c.disciplines.all()) or str(_("Other"))
         totals[key] = totals.get(key, 0.0) + _to_uzs(c.amount, c.currency, rate)
 
     total = sum(totals.values())
@@ -401,33 +400,51 @@ def _payroll_structure(contracts, rate):
     ]
 
 
+def _internal_project_id():
+    from apps.pult.models import PultSettings
+
+    return PultSettings.load().internal_project_id
+
+
+def _salary_contracts(projects):
+    """«Зарплаты»: shtatdagi xodimlarning oyliklari. Pult ГПХ договорлари (sinxron
+    EmployeeContract) bu yerga kirmaydi — ular «Договоры» bo'limida. Kompaniyaning
+    ichki loyihasidagi oyliklar moliya roliga loyiha a'zoligisiz ham ko'rinadi."""
+    scope = Q(project__in=projects)
+    internal = _internal_project_id()
+    if internal:
+        scope |= Q(project_id=internal)
+    return EmployeeContract.objects.filter(scope, pult_contract__isnull=True)
+
+
+def _ensure_salary_editor(user, contract):
+    """Oylik yozuvi: ichki loyihada — moliya roli yetarli, boshqa loyihada — loyiha huquqi ham."""
+    if contract.project_id == _internal_project_id():
+        if not _can_manage_finance(user):
+            raise PermissionDenied
+    else:
+        _ensure_finance_editor(user, contract.project)
+
+
 def _payroll_context(request):
     user = request.user
     projects = visible_projects_for(user)
-    contracts = EmployeeContract.objects.filter(project__in=projects).select_related(
-        "user", "project", "sub_object", "pod_object"
-    )
+    contracts = _salary_contracts(projects).select_related("user", "project").prefetch_related("disciplines")
 
     employee_id = _valid_uuid(request.GET.get("employee"))
-    project_id = _valid_uuid(request.GET.get("project"))
-    sub_object_id = _valid_uuid(request.GET.get("sub_object"))
-    pod_object_id = _valid_uuid(request.GET.get("pod_object"))
+    discipline_id = _valid_uuid(request.GET.get("discipline"))
     date_from = _parse_iso_date(request.GET.get("from"))
     date_to = _parse_iso_date(request.GET.get("to"))
     if employee_id:
         contracts = contracts.filter(user_id=employee_id)
-    if project_id:
-        contracts = contracts.filter(project_id=project_id)
-    if sub_object_id:
-        contracts = contracts.filter(sub_object_id=sub_object_id)
-    if pod_object_id:
-        contracts = contracts.filter(pod_object_id=pod_object_id)
+    if discipline_id:
+        contracts = contracts.filter(disciplines__id=discipline_id).distinct()
     if date_from:
         contracts = contracts.filter(created_at__date__gte=date_from)
     if date_to:
         contracts = contracts.filter(created_at__date__lte=date_to)
 
-    employees = User.objects.filter(employee_contracts__project__in=projects).distinct()
+    employees = User.objects.filter(employee_contracts__in=_salary_contracts(projects)).distinct()
 
     # Everything below — KPIs, chart, donut, table — is derived from this one
     # filtered list, so the whole page always describes the same dataset.
@@ -447,7 +464,7 @@ def _payroll_context(request):
             "employee": c.user.get_short_name(),
             "project": c.project.name,
         }
-        for c in EmployeeContract.objects.filter(project__in=projects)
+        for c in _salary_contracts(projects)
         .select_related("user", "project")
         .exclude(status__in=["completed", "terminated"])
         if c.balance > 0
@@ -494,18 +511,12 @@ def _payroll_context(request):
         "can_manage_finance": _can_manage_finance(user),
         "account_currencies": {a: ACCOUNT_CURRENCY[a] for a, _l in Account.choices},
         "employees": employees,
-        "projects": projects,
-        "objects": SubObject.objects.filter(project__in=projects, parent__isnull=True),
-        "pod_objects": SubObject.objects.filter(project__in=projects, parent__isnull=False),
+        "disciplines": Discipline.objects.order_by("code"),
         "filter_employee": employee_id or "",
-        "filter_project": project_id or "",
-        "filter_sub_object": sub_object_id or "",
-        "filter_pod_object": pod_object_id or "",
+        "filter_discipline": discipline_id or "",
         "filter_from": request.GET.get("from") or "",
         "filter_to": request.GET.get("to") or "",
-        "has_payroll_filter": bool(
-            employee_id or project_id or sub_object_id or pod_object_id or date_from or date_to
-        ),
+        "has_payroll_filter": bool(employee_id or discipline_id or date_from or date_to),
     }
 
 
@@ -709,8 +720,14 @@ def employee_contract_create(request):
         form = EmployeeContractForm(request.POST)
         if form.is_valid():
             contract = form.save(commit=False)
-            _ensure_finance_editor(request.user, contract.project)
+            # Oylik loyihaga emas, kompaniyaga: ichki «GASTEC» loyihasiga yoziladi.
+            from apps.pult.services import internal_project
+
+            contract.project = internal_project(request.user)
+            if not _can_manage_finance(request.user):
+                raise PermissionDenied
             contract.save()
+            form.save_m2m()
             messages.success(request, _("Employee contract added."))
         else:
             messages.error(request, _("Could not add the employee contract — please check the form."))
@@ -720,7 +737,7 @@ def employee_contract_create(request):
 @login_required
 def employee_contract_delete(request, pk):
     contract = get_object_or_404(EmployeeContract, pk=pk)
-    _ensure_finance_editor(request.user, contract.project)
+    _ensure_salary_editor(request.user, contract)
     if request.method == "POST":
         contract.delete()
         messages.success(request, _("Employee contract deleted."))
@@ -738,7 +755,7 @@ def employee_contract_pay(request):
         return redirect(_finance_home_url("payroll"))
 
     contract = form.cleaned_data["employee_contract"]
-    _ensure_finance_editor(request.user, contract.project)
+    _ensure_salary_editor(request.user, contract)
 
     amount = form.cleaned_data["amount"]
     pay_currency = form.cleaned_data["payment_currency"]

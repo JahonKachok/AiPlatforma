@@ -123,6 +123,9 @@
 .prj-stat[data-tone="green"]  { --kpi-color: var(--prj-green); }
 .prj-stat[data-tone="purple"] { --kpi-color: var(--prj-purple); }
 .prj-stat[data-tone="amber"]  { --kpi-color: var(--prj-amber); }
+.prj-stat[data-tone="red"]    { --kpi-color: #ef4444; }
+.prj-stat[data-tone="muted"]  { --kpi-color: var(--prj-muted); }
+.prj-stat-link.is-active { background: color-mix(in srgb, var(--kpi-color, var(--prj-accent)) 12%, transparent); }
 
 /* ============================ KPI cards ============================ */
 

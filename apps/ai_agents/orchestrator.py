@@ -341,6 +341,9 @@ def _next_step(user, lang, pending):
     summary = t("ag.project_summary", lang, sign=sign, money=_fmt(float(data["amount"]), data["currency"]),
                 project=data["project"], who=data["counterparty"] or "—", cat=data["project_category"],
                 date=_date(data["date"]).strftime("%d.%m.%Y"))
+    if data.get("note"):
+        # Izoh kartada ko'rinsin — o'rgatilgan qoidalar (masalan «izohga loyiha nomini yoz») tekshirilsin
+        summary += "\n" + t("ag.note_line", lang, note=data["note"])
     if contract:
         summary += "\n" + t("ag.contract_linked", lang, code=contract.code, name=contract.name)
     return Reply(summary, _confirm_buttons(lang, pending))
@@ -552,6 +555,25 @@ def confirm(user, data, lang="uz"):
 
 # ---------------------------------------------------------------- Arxivarius
 
+def _discipline_filter(code):
+    """AI fan kodini lotincha beradi («AR», «KJ»), platformada esa kirillcha («АР», «КЖ»):
+    Pult'dagi kabi bitta fanga keltiramiz (apps/pult/plan.canonical_code)."""
+    from apps.accounts.models import Discipline
+    from apps.pult.plan import canonical_code, latin_code
+
+    # Bazada bitta fan ikki yozilishda bo'lishi mumkin («AR» seed va «АР» qo'lda) — hammasini olamiz.
+    key = latin_code(code)
+    codes = {str(code).strip(), canonical_code(code)}
+    for d in Discipline.objects.select_related("pult_config"):
+        cfg = getattr(d, "pult_config", None)
+        if key and key in (latin_code(d.code), latin_code(cfg.latin_code) if cfg else ""):
+            codes.add(d.code)
+    q = Q()
+    for c in codes:
+        q |= Q(section__discipline__code__iexact=c)
+    return q
+
+
 def _archive(user, lang, text):
     from apps.accounts.models import User
     from apps.documents.models import Document
@@ -569,7 +591,7 @@ def _archive(user, lang, text):
         o = data["object"]
         docs = docs.filter(Q(section__sub_object__name__icontains=o) | Q(section__sub_object__parent__name__icontains=o))
     if data["discipline"]:
-        docs = docs.filter(section__discipline__code__iexact=data["discipline"])
+        docs = docs.filter(_discipline_filter(data["discipline"]))
     ids = [str(pk) for pk in docs.values_list("pk", flat=True)[:500]]
     if not ids:
         return Reply(t("ag.no_files", lang))
@@ -618,7 +640,7 @@ def _worker(user, lang, text, agent):
         o = data["object"]
         docs = docs.filter(Q(section__sub_object__name__icontains=o) | Q(section__sub_object__parent__name__icontains=o))
     if data["discipline"]:
-        docs = docs.filter(section__discipline__code__iexact=data["discipline"])
+        docs = docs.filter(_discipline_filter(data["discipline"]))
     if data["file"]:
         docs = docs.filter(Q(original_name__icontains=data["file"]) | Q(name__icontains=data["file"]))
     kinds = {

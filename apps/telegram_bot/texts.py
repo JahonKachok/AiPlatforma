@@ -301,6 +301,7 @@ T = {
     "ag.confirm": {"uz": "✅ Yozish", "ru": "✅ Записать", "en": "✅ Save"},
     "ag.cancel": {"uz": "❌ Bekor", "ru": "❌ Отмена", "en": "❌ Cancel"},
     "ag.cancelled": {"uz": "Bekor qilindi.", "ru": "Отменено.", "en": "Cancelled."},
+    "ag.note_line": {"uz": "Izoh: {note}", "ru": "Примечание: {note}", "en": "Note: {note}"},
     "ag.project_summary": {
         "uz": "💰 Kaznachey: {sign}{money}\nLoyiha: {project}\nKim: {who}\nToifa: {cat}\nSana: {date}\nYozaymi?",
         "ru": "💰 Казначей: {sign}{money}\nПроект: {project}\nКто: {who}\nКатегория: {cat}\nДата: {date}\nЗаписать?",

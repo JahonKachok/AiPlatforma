@@ -404,3 +404,62 @@ class LearningTests(TestCase):
             for lang in LANGS:
                 self.assertTrue(T[f"agent.{key}"].get(lang), (key, lang))
                 self.assertTrue(T[f"agent.{key}.how"].get(lang), (key, lang))
+
+
+class AgentFeedbackFixesTests(TestCase):
+    """17.12.2026 sinovi: «AR razdellarini zip qil» — mos fayl topilmadi; Kaznachey kartasida izoh yo'q edi."""
+
+    def setUp(self):
+        import shutil
+        import tempfile
+
+        from django.core.files.base import ContentFile
+
+        from apps.accounts.models import Discipline
+        from apps.documents.models import Document
+        from apps.projects.models import Section
+
+        media = tempfile.mkdtemp(prefix="agents-test-")
+        self.addCleanup(shutil.rmtree, media, ignore_errors=True)
+        override = override_settings(MEDIA_ROOT=media)
+        override.enable()
+        self.addCleanup(override.disable)
+        self.boss = User.objects.create_user(email="fb@example.com", password="x", full_name="Boss F",
+                                             role=User.Role.MANAGER, telegram_chat_id="1")
+        self.project = Project.objects.create(name="ТЕСТ", created_by=self.boss)
+        self.ar = Discipline.objects.create(code="АР", name="Архитектура")  # kirillcha, platformadagi kabi
+        section = Section.objects.create(project=self.project, discipline=self.ar, name="АР")
+        doc = Document(name="plan.dwg", project=self.project, section=section, uploaded_by=self.boss)
+        doc.file.save("plan.dwg", ContentFile(b"x"), save=True)
+
+    def test_archivist_finds_cyrillic_discipline_by_latin_code(self):
+        data = {"project": "ТЕСТ", "object": "", "discipline": "AR", "recipient": ""}
+        with mock.patch(ASK, return_value=data), \
+                mock.patch("apps.documents.tasks.send_documents_to_telegram.delay") as send:
+            reply = orchestrator.handle(self.boss, "TEST loyihasining AR razdellarini menga zip qilib tashla", "uz")
+        self.assertNotEqual(reply.text, orchestrator.t("ag.no_files", "uz"))
+        self.assertEqual(len(send.call_args.args[2]), 1)
+
+    def test_treasurer_card_shows_the_note(self):
+        with mock.patch(ASK, return_value=finance(project="ТЕСТ", counterparty="Boss F", note="ТЕСТ: avans")):
+            reply = orchestrator.handle(self.boss, "Bugun TEST bo'yicha 20 dollar naqd berdim", "uz")
+        self.assertIn("Izoh: ТЕСТ: avans", reply.text)
+
+    def test_pult_task_file_gets_the_platform_section(self):
+        from apps.documents.models import Document
+        from apps.pult.models import PlanRow, TaskWorkflow
+        from apps.tasks.models import Task
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        from apps.tasks.services import mirror_upload_to_documents
+
+        row = PlanRow.objects.create(id=501, project=self.project, wbs="1.1", code="AR", name="Архитектура", kind="Раздел")
+        task = Task.objects.create(title="АР", project=self.project, assignee=self.boss, creator=self.boss)
+        from apps.pult.services import ensure_workflow
+
+        TaskWorkflow.objects.filter(pk=ensure_workflow(task).pk).update(section=row.pk)
+        task = Task.objects.get(pk=task.pk)
+        doc = mirror_upload_to_documents(task, SimpleUploadedFile("facade.pdf", b"pdf"), self.boss)
+        self.assertEqual(Document.objects.get(pk=doc.pk).section.discipline, self.ar)
+        task.refresh_from_db()
+        self.assertEqual(task.section_id, doc.section_id)

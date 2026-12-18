@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Ofis · GASTEC</title><link rel="icon" href="{% static 'img/logo-mark.svg' %}">
 <link rel="stylesheet" href="{% static 'css/agent-office.css' %}?v=4">
-<script defer src="{% static 'js/agent-office.js' %}?v=4"></script>
+<script defer src="{% static 'js/agent-office.js' %}?v=9"></script>
 {% if agent_floor %}<script defer src="{% static 'js/office-agents.js' %}"></script>{% else %}<script defer src="{% static 'js/office-workspace.js' %}?v=3"></script>{% endif %}
 </head><body>
 <header class="top"><div class="brand"><img src="{% static 'img/logo-mark.svg' %}" alt="GASTEC"><h1>AI Ofis</h1></div>
@@ -21,7 +21,7 @@
 <button type="button" data-camera="in" aria-label="Yaqinlashtirish">+</button>
 <button type="button" data-camera="reset">Butun ofis</button></div>
 </section>
-<div class="scene-footer"><span>{% if agent_floor %}Ish holatini ko‘rish uchun agentni tanlang.{% else %}Stol yoki doskani bosing. Ofisni surib ko‘rishingiz mumkin.{% endif %}</span><time>{% now "d.m.Y" %}</time></div>
+<div class="scene-footer"><span>{% if agent_floor %}Agentni tanlab, ish holatini ko‘ring. Harakatlar ramziy. Holat har 30 soniyada yangilanadi.{% else %}Stol yoki doskani bosing. Ofisni surib ko‘rishingiz mumkin.{% endif %}</span><time>{% now "d.m.Y" %}</time></div>
 {% if agent_floor %}<nav class="agent-roster" aria-label="TZdagi agentlar">{% for s in office.stations %}<button type="button" data-roster="{{ s.key }}"><small>{{ forloop.counter }}</small> {{ s.name }}</button>{% endfor %}</nav>{% endif %}
 <div id="notice" role="status" aria-live="polite"></div>
 <aside id="employee-panel" class="panel" aria-label="Xodim paneli" hidden>

@@ -132,7 +132,15 @@ def generate_text(task):
     return text
 
 
+def replace_result(result, body):
+    # A coarse or adjusted system clock must never reuse an edit version.
+    updated = max(timezone.now(), result.updated_at + timedelta(microseconds=1))
+    return OfficeResult.objects.filter(pk=result.pk, updated_at=result.updated_at).update(
+        body=body, updated_at=updated)
+
+
 def run_task(pk):
+    previous = OfficeResult.objects.filter(task_id=pk).only("updated_at").first()
     token, now = uuid.uuid4(), timezone.now()
     claimed = (OfficeTask.objects.filter(pk=pk).exclude(status="ready")
                .filter(Q(run_token__isnull=True) | Q(started_at__lt=now - LEASE))
@@ -148,4 +156,8 @@ def run_task(pk):
         return
     with transaction.atomic():
         if OfficeTask.objects.filter(pk=pk, run_token=token).update(status="ready", run_token=None):
-            OfficeResult.objects.update_or_create(task_id=pk, defaults={"body": body})
+            # Keep any manual edit made while waiting for the provider.
+            if previous is None:
+                OfficeResult.objects.get_or_create(task_id=pk, defaults={"body": body})
+            else:
+                replace_result(previous, body)

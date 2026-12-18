@@ -84,8 +84,7 @@ def office_action(request, action):
             return JsonResponse({"error": "Natija 1–16 000 belgidan iborat bo‘lsin."}, status=400)
         result = get_object_or_404(OfficeResult, task_id=pk)
         if (result.updated_at.isoformat() != data.get("updated") or
-                not OfficeResult.objects.filter(pk=result.pk, updated_at=result.updated_at)
-                .update(body=body, updated_at=timezone.now())):
+                not virtual_office.replace_result(result, body)):
             return JsonResponse({"error": "Natija boshqa oynada o‘zgargan. Nusxangizni olib, sahifani yangilang."}, status=409)
     else:
         return JsonResponse({"error": "Amal topilmadi."}, status=404)

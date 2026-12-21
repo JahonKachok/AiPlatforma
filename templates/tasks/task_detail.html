@@ -8,10 +8,11 @@
   <span class="td-muted">№{{ card.wf.number }}</span>
 {% endblock %}
 {% block content %}
+{% if request.GET.drawer %}<p class="mb-4">{{ task.project.name }} · {{ task.object_name|default:"—" }} · {{ task.assignee|default:"—" }}</p>{% endif %}
 <div class="mb-4 flex flex-wrap gap-2">
   <a href="{% url 'tasks:board' %}" class="btn btn-ghost btn-sm">← {% trans "Back" %}</a>
   {% if can_manage %}
-    <a href="{% url 'tasks:update' task.pk %}" class="btn btn-secondary btn-sm">{% trans "Edit" %}</a>
+    <a href="{% url 'tasks:update' task.pk %}{% if request.GET.drawer %}?drawer=1{% endif %}" target="_self" class="btn btn-secondary btn-sm">{% trans "Edit" %}</a>
     <a href="{% url 'tasks:delete' task.pk %}" class="btn btn-danger btn-sm">{% trans "Delete" %}</a>
   {% endif %}
 </div>
@@ -107,7 +108,8 @@
             </li>
           {% empty %}<li class="td-muted">{% trans "No comments yet." %}</li>{% endfor %}
         </ul>
-        <form method="post" class="td-inline">
+        <form method="post" enctype="multipart/form-data" class="td-inline">
+          <input type="file" name="file" aria-label="Прикрепить файл">
           {% csrf_token %}
           {{ comment_form.content }}
           <button type="submit" class="btn btn-primary btn-sm">{% trans "Send" %}</button>
@@ -148,7 +150,7 @@
     {% endif %}
   </div>
 
-  <div class="space-y-6">
+  <div class="space-y-6" {% if request.GET.drawer %}hidden{% endif %}>
     <div class="card p-6">
       <h2 class="mb-3 font-semibold">{% trans "Details" %}</h2>
       <dl class="td-dl">

@@ -493,7 +493,7 @@
 /* Tepada joy qoladi: «Tarix» tugmasi panel ostida qolmasin (qayta bosib yopiladi). */
 .pd-history {
   --ph-bg: #ffffff; --ph-text: #101a33; --ph-muted: #64748b; --ph-border: rgba(15, 23, 42, 0.12);
-  position: fixed; top: 10.5rem; right: 0; bottom: 0; z-index: 40; width: min(24rem, 100vw);
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 100; width: min(24rem, 100vw);
   display: flex; flex-direction: column; background: var(--ph-bg); color: var(--ph-text);
   border: 1px solid var(--ph-border); border-right: 0; border-radius: 0.9rem 0 0 0;
   box-shadow: -18px 0 40px -24px rgba(0, 0, 0, 0.55);

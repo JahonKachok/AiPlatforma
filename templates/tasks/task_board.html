@@ -5,30 +5,31 @@
 {% block page_help %}{% trans "One board for all tasks: project composition sections and non-standard tasks move through the same stages. Drag a card to another column to change its stage." as help_text %}{% with text=help_text %}{% include "partials/static_info.html" %}{% endwith %}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static_v 'css/kanban.css' %}">{% endblock %}
 {% block content %}
+{% include "partials/side_panel.html" with panel_title="Задача" %}
 {% pult_tabs "tasks" %}
 <div data-board-stats>{% include "partials/stat_cards.html" with compact=1 %}</div>
 <form method="get" class="hidden">{% csrf_token %}</form>
 
 {# Asboblar paneli: barcha boshqaruvlar bir xil balandlik/rang (kb-tool*) — kanban.css #}
-<div class="kb-toolbar">
+<div class="kb-toolbar card p-4">
   <form method="get" class="kb-toolbar-group">
     <input type="hidden" name="view" value="{{ view }}">
     <input type="hidden" name="kind" value="{{ kind }}">
-    <select name="project" onchange="this.form.submit()" class="kb-tool-select">
+    <select name="project" onchange="this.form.elements.object.value='';if(this.form.elements.subobject)this.form.elements.subobject.value='';this.form.submit()" class="kb-tool-select">
       <option value="">{% trans "All projects" %}</option>
       {% for project in projects %}
         <option value="{{ project.pk }}" {% if project_id == project.pk|stringformat:"s" %}selected{% endif %}>{{ project.name }}</option>
       {% endfor %}
     </select>
-    {% if project_id %}
-    <select name="object" onchange="this.form.submit()" class="kb-tool-select">
+    <select name="object" onchange="if(this.form.elements.subobject)this.form.elements.subobject.value='';this.form.submit()" class="kb-tool-select">
       <option value="">{% trans "All objects" %}</option>
       {% for obj in objects %}
-        <option value="{{ obj.pk }}" {% if object_id == obj.pk|stringformat:"s" %}selected{% endif %}>{{ obj.name }}</option>
+        <option value="{{ obj.pk }}" {% if object_id == obj.pk|stringformat:"s" %}selected{% endif %}>{% if not project_id %}{{ obj.project.name }} · {% endif %}{{ obj.name }}</option>
       {% endfor %}
     </select>
+    {% if project_id %}
     <select name="subobject" onchange="this.form.submit()" class="kb-tool-select">
-      <option value="">{% trans "All sub-objects" %}</option>
+      <option value="">{% trans "All disciplines" %}</option>
       {% for sub in subobjects %}
         <option value="{{ sub.pk }}" {% if subobject_id == sub.pk|stringformat:"s" %}selected{% endif %}>{{ sub.discipline.code }} — {{ sub.name }}</option>
       {% endfor %}
@@ -40,6 +41,7 @@
         <option value="{{ a.pk }}" {% if assignee_id == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.full_name }}</option>
       {% endfor %}
     </select>
+    {% include "partials/filter_actions.html" %}
   </form>
   <div class="kb-toolbar-group">
     {# «Проектные» (Состав bo'limlari) / «Нестандартные» — avvalgi «Канбан разделов» shu yerda #}
@@ -80,6 +82,10 @@
     <option value="">—</option>
     {% for project in projects %}<option value="{{ project.name }}"{% if project_id == project.pk|stringformat:"s" %} selected{% endif %}>{{ project.name }}</option>{% endfor %}
   </select>
+  <label class="field-label" for="kbq-object">{% trans "Object" %}</label>
+  <select id="kbq-object" class="field-input"><option value="">—</option>
+    {% for obj in all_objects %}<option value="{{ obj.pk }}" data-project="{{ obj.project.name }}">{{ obj.name }}</option>{% endfor %}
+  </select>
   <label class="field-label" for="kbq-days">{% trans "Days" %}</label>
   <input id="kbq-days" class="field-input" type="number" min="0" step="1" placeholder="—">
   <p class="kb-quick-note">{% trans "Without a term the task gets the status «New»." %}</p>
@@ -90,13 +96,14 @@
   </div>
 </aside>
 
+{% if view == "list" or view == "calendar" %}<div data-task-view>{% endif %}
 {% if view == "list" %}
   <div class="card overflow-x-auto">
     <table class="w-full text-left text-sm">
       <thead class="border-b border-gray-200 text-gray-500 dark:border-gray-700 dark:text-gray-400">
         <tr>
           <th class="px-4 py-2">№</th><th class="px-4 py-2">{% trans "Task" %}</th><th class="px-4 py-2">{% trans "Project" %}</th>
-          <th class="px-4 py-2">{% trans "Assignee" %}</th><th class="px-4 py-2">{% trans "Stage" %}</th>
+          <th class="px-4 py-2">{% trans "Object" %}</th><th class="px-4 py-2">{% trans "Assignee" %}</th><th class="px-4 py-2">{% trans "Stage" %}</th>
           <th class="px-4 py-2">{% trans "Priority" %}</th><th class="px-4 py-2">{% trans "Deadline" %}</th>
         </tr>
       </thead>
@@ -104,10 +111,10 @@
         {% for row in rows %}
           {% with task=row.task %}
           <tr class="cursor-pointer border-b border-gray-100 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-700"
-              onclick="window.location='{% url 'tasks:detail' task.pk %}'">
+              onclick="openSidePanel('{% url 'tasks:detail' task.pk %}')">
             <td class="px-4 py-2 text-gray-500">{{ row.number }}</td>
             <td class="px-4 py-2">{{ task.title }}{% if row.code %} <span class="kb-badge kb-badge-project">{{ row.code }}</span>{% elif not row.project_kind %} <span class="kb-badge">{% trans "Non-standard" context "task badge" %}</span>{% endif %}</td>
-            <td class="px-4 py-2">{{ task.project.name }}</td>
+            <td class="px-4 py-2">{{ task.project.name }}</td><td class="px-4 py-2">{{ task.object_name|default:"—" }}</td>
             <td class="px-4 py-2">{{ task.assignee|default:"—" }}</td>
             <td class="px-4 py-2">{{ row.column }}</td>
             <td class="px-4 py-2"><span class="{{ task.priority|task_priority_badge }}">{{ task.get_priority_display }}</span></td>
@@ -115,7 +122,7 @@
           </tr>
           {% endwith %}
         {% empty %}
-          <tr><td colspan="7" class="px-4 py-6 text-center text-gray-500 dark:text-gray-400">{% trans "No tasks found." %}</td></tr>
+          <tr><td colspan="8" class="px-4 py-6 text-center text-gray-500 dark:text-gray-400">{% trans "No tasks found." %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -134,7 +141,7 @@
           <div class="min-h-20 rounded border border-gray-100 p-1 dark:border-gray-700 {% if day.month != current_month.month %}opacity-40{% endif %} {% if day == today %}bg-blue-50 dark:bg-blue-950{% endif %}">
             <div class="mb-1 font-medium">{{ day.day }}</div>
             {% for task in tasks_by_day|get_item:day %}
-              <a href="{% url 'tasks:detail' task.pk %}" class="mb-0.5 block truncate rounded bg-blue-100 px-1 text-blue-800 dark:bg-blue-900 dark:text-blue-200">{{ task.title }}</a>
+              <a data-panel href="{% url 'tasks:detail' task.pk %}" class="mb-0.5 block whitespace-normal break-words rounded bg-blue-100 px-1 text-blue-800 dark:bg-blue-900 dark:text-blue-200">{{ task.title }}<br>{{ task.project.name }} · {{ task.object_name|default:"—" }}<br>{{ task.assignee|default:"—" }}</a>
             {% endfor %}
           </div>
         {% endfor %}
@@ -175,6 +182,7 @@
                 {% endif %}
               </div>
               <p class="kb-card-title">{{ task.title }}</p>
+              {% if task.object_name %}<p class="text-xs break-words">{{ task.object_name }}</p>{% endif %}
               <span class="kb-card-project">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                 <span>{{ task.project.name }}</span>
@@ -206,6 +214,7 @@
   </div>
   <div class="kb-toast" data-board-toast role="status" aria-live="polite" hidden></div>
 {% endif %}
+{% if view == "list" or view == "calendar" %}</div>{% endif %}
 {% endblock %}
 {% block extra_scripts %}
 <script src="{% static_v 'js/task-board.js' %}"></script>

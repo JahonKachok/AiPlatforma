@@ -846,15 +846,21 @@
     const conById = new Map((S.d.contracts || []).map((c) => [c.id, c]));
     const ps = $('#mc-project'); const secsAll = plan.filter(isSection);
     const projs = [...new Set(secsAll.map((r) => r.project))].sort((a, b) => a.localeCompare(b, 'ru'));
-    if (document.activeElement !== ps) { const v = ps.value || S.filters.project || ''; ps.replaceChildren(new Option('Все проекты', ''), ...projs.map((p) => new Option(p, p))); ps.value = projs.includes(v) ? v : ''; }
-    const pay = $('#mc-pay').value; const q = $('#mc-search').value.trim().toLowerCase();
-    const objOf = (s) => plan.find((x) => x.project === s.project && x.kind === 'Объект' && str(x.wbs) && str(s.wbs).startsWith(str(x.wbs) + '.'));
+    if (document.activeElement !== ps) { const v = ps.dataset.ready ? ps.value : S.filters.project || ''; ps.dataset.ready = '1'; ps.replaceChildren(new Option('Все проекты', ''), ...projs.map((p) => new Option(p, p))); ps.value = projs.includes(v) ? v : ''; }
+    const q = $('#mc-search').value.trim().toLowerCase();
+    const parents = plan.filter(x => x.kind === 'Объект' && str(x.wbs)).sort((a,b) => b.wbs.length - a.wbs.length);
+    const objOf = s => parents.find(x => x.project === s.project && str(s.wbs).startsWith(x.wbs + '.'));
+    const os = $('#mc-object');
+    const objects = plan.filter(r => r.kind === 'Объект' && (!ps.value || r.project === ps.value));
+    const current = os.value;
+    os.replaceChildren(new Option('Все объекты', ''), ...objects.map(r => new Option(ps.value ? r.name : r.project + ' · ' + r.name, r.id)));
+    if (objects.some(r => String(r.id) === current)) os.value = current;
     const rows = secsAll.filter((k) => !ps.value || k.project === ps.value)
       .map((k) => ({ k, pay: k.owner ? payOf(k, people) : '', o: objOf(k), con: k.contract ? conById.get(k.contract) : null }))
-      .filter((x) => !pay || (pay === 'none' ? !x.k.owner : x.pay === pay))
+      .filter(x => !os.value || String(x.o?.id) === os.value)
       .filter((x) => !q || [x.k.project, x.k.code, x.k.name, x.k.owner, x.o?.name, x.k.contract].some((v) => str(v).toLowerCase().includes(q)))
       .sort((a, b) => a.k.project.localeCompare(b.k.project, 'ru') || wbsCmp(a.k.wbs, b.k.wbs));
-    const hd = el('thead'); const hr = el('tr'); ['Проект', 'Объект', 'Раздел', 'Исполнитель', 'Оплата', 'Стоимость', 'Договор', 'Оплачено', 'Остаток', ''].forEach((h, i) => hr.append(el('th', [5, 7, 8].includes(i) ? 'r' : null, h))); hd.append(hr);
+    const hd = el('thead'); const hr = el('tr'); ['Проект', 'Объект', 'Дисциплина', 'Исполнитель', 'Штат', 'Договор', 'Оплачено', 'Остаток', ''].forEach((h, i) => hr.append(el('th', [5, 6, 7].includes(i) ? 'r' : null, h))); hd.append(hr);
     const tb = el('tbody');
     rows.forEach(({ k, pay: p, o, con }) => {
       const tr = el('tr');
@@ -863,31 +869,25 @@
       if (p === 'Договор') { if (isNum(k.price) && k.price > 0) prc.textContent = fMoney(k.price, curOf(k)); else { prc.textContent = 'нет цены'; prc.style.color = 'var(--bad)'; } }
       else if (p === 'Оклад') { prc.textContent = 'в окладе'; prc.style.color = 'var(--faint)'; }
       else { prc.textContent = '—'; prc.style.color = 'var(--faint)'; }
-      const cc = el('td', 'num', con ? con.id : k.contract || '');
+      if (k.contract) prc.append(el('div', 'note', k.contract));
       const paid = el('td', 'num r', con ? fMoney(con.paid || 0, curOf(con)) : ''); const rest = el('td', 'num r', con ? fMoney(con.rest || 0, curOf(con)) : ''); if (con && (con.rest || 0) < 0) rest.style.color = 'var(--bad)';
       const act = el('td', 'mc-act');
       if (isMgr() && S.mcp) { const e = el('button', 'btn sm', 'Изменить'); e.type = 'button'; e.addEventListener('click', () => openSecPay(k)); act.append(e); }
       const pb = el('button', 'btn sm primary', 'Оплатить'); pb.type = 'button';
       if (con && con.status === 'Открыт') pb.addEventListener('click', () => openOp({ contract: con }));
-      else { pb.disabled = true; pb.title = p === 'Оклад' ? 'Оклад выплачивается в «Зарплатах»' : !k.owner ? 'Сначала назначьте исполнителя («Изменить»)' : con ? 'Договор закрыт' : 'Договора ещё нет: укажите стоимость ГПХ («Изменить»)'; }
+      else if (p === 'Оклад' && LINKS.payroll) {
+        pb.addEventListener('click', () => { window.top.location.href = LINKS.payroll; });
+      } else if (!con && isMgr() && p !== 'Оклад') {
+        pb.textContent = 'Оформить договор';
+        pb.addEventListener('click', () => openSecPay(k));
+      } else { pb.disabled = true; pb.textContent = p === 'Оклад' ? 'Оклад' : con ? 'Закрыт' : 'Нет договора'; pb.title = p === 'Оклад' ? 'Оклад выплачивается в «Зарплатах»' : !k.owner ? 'Сначала назначьте исполнителя («Изменить»)' : con ? 'Договор закрыт' : 'Договора ещё нет: укажите стоимость ГПХ («Изменить»)'; }
       act.append(pb);
-      tr.append(el('td', null, k.project), el('td', null, o ? o.name || '' : '—'), el('td', null, `${k.code ? k.code + '. ' : ''}${k.name || ''}`), el('td', null, k.owner || '—'), pc, prc, cc, paid, rest, act);
+      tr.append(el('td', null, k.project), el('td', null, o ? o.name || '' : '—'), el('td', null, `${k.code ? k.code + '. ' : ''}${k.name || ''}`), el('td', null, k.owner || '—'), pc, prc, paid, rest, act);
       tb.append(tr);
     });
-    if (!rows.length) emptyRow(tb, 10, 'Нет разделов по выбранным условиям.');
+    if (!rows.length) emptyRow(tb, 9, 'Нет дисциплин по выбранным условиям.');
     t.replaceChildren(hd, tb);
     $('#mc-count').textContent = rows.length ? `${rows.length} ${plural(rows.length, 'раздел', 'раздела', 'разделов')}` : '';
-    const sum = $('#mc-sum'); sum.replaceChildren();
-    if (rows.length) {
-      const byCur = { USD: 0, 'сум': 0 }; let nPay = 0, nSal = 0, nNo = 0, nNoPrice = 0;
-      rows.forEach(({ k, pay: p }) => { if (!k.owner) { nNo++; return; } if (p === 'Оклад') { nSal++; return; } nPay++; if (isNum(k.price) && k.price > 0) byCur[curOf(k)] += k.price; else nNoPrice++; });
-      const cons = [...new Set(rows.map((x) => x.con).filter(Boolean))];
-      const usd = (c, v) => (curOf(c) === 'USD' ? v : S.d.rate ? v / S.d.rate : 0);
-      const item = (kk, v, cls) => { const x = el('span', 'pl-kv'); x.append(el('span', null, kk + ' '), el('b', cls || null, v)); return x; };
-      sum.append(item('По договорам', [byCur.USD ? fUsd(byCur.USD) : '', byCur['сум'] ? fNum(byCur['сум']) + ' сум' : ''].filter(Boolean).join(' + ') || '—'), item('разделов', fNum(nPay)), item('Договоров', fNum(cons.length)), item('оплачено', fUsd(d3.sum(cons, (c) => usd(c, c.paid || 0)))), item('остаток', fUsd(d3.sum(cons, (c) => usd(c, c.rest || 0)))), item('В окладе', fNum(nSal)));
-      if (nNo) sum.append(item('Без исполнителя', fNum(nNo), 'warn'));
-      if (nNoPrice) sum.append(item('Без стоимости', fNum(nNoPrice), 'bad'));
-    }
   }
   // «Изменить» bo'lim: ijrochi, to'lov turi (оклад / ГПХ) va ГПХ summasi. Saqlangach договор o'zi
   // yaratiladi/yangilanadi (savePlan → autoSync). Shtatdagi xodimning oyligi — «Зарплаты»da.
@@ -1036,12 +1036,19 @@
       const kind0 = t ? (isProjectTask(t) ? 'project' : 'other') : preset.kind === 'other' || preset.kind === 'project' ? preset.kind : preset.section != null ? 'project' : 'other';
       const fKind = select('m-kind', [new Option('Проектная — раздел состава проекта', 'project'), new Option('Нестандартная — вне состава проекта', 'other')], kind0);
       const isProj = () => fKind.value === 'project';
+      const fObj = el('select', 'ctl');
+      const fEnd = input('m-end', 'date', '');
+      const attachment = input('m-file', 'file', '');
+      fillObjects(fObj, fPr.value);
+      fPr.addEventListener('change', () => fillObjects(fObj, fPr.value));
       const fSec = el('select', 'ctl'); fSec.id = 'm-sec';
       // В списке — только разделы выбранного исполнителя (кому они назначены в «Составе проекта»)
       const planRow = (id) => (S.d.plan || []).find((r) => r.id === id);
       const fillSec = (keep) => {
         const cur = keep != null ? String(keep) : fSec.value; const who = fP.value;
-        const all = (S.d.sched?.rows || []).filter((x) => x.project === fPr.value && !x.summary && !x.mile);
+        const object = fObj.value && (S.d.plan || []).find(r => r.project === fPr.value && r.kind === 'Объект' && r.name === fObj.selectedOptions[0].text);
+        const all = (S.d.sched?.rows || []).filter(x => x.project === fPr.value && !x.summary && !x.mile &&
+          (!object || str(planRow(x.id)?.wbs).startsWith(object.wbs + '.')));
         const list = who ? all.filter((x) => ownersOf(planRow(x.id) || x).includes(who) || (t && String(x.id) === String(t.section))) : all;
         const empty = !fPr.value ? '— сначала выберите проект —' : !all.length ? '— у проекта нет состава —' : !list.length ? '— у исполнителя нет разделов в этом проекте —' : '— выберите раздел —';
         fSec.replaceChildren(new Option(empty, ''), ...list.map((x) => new Option(`${x.wbs || ''} ${x.code || ''} ${x.name || ''}`.replace(/\s+/g, ' ').trim(), x.id)));
@@ -1081,10 +1088,11 @@
       // new task waits for the assignee to accept it (also from Telegram), even with a term
       const autoStatus = () => { if (t) return; fStatus.value = 'Новая'; };
       fDays.addEventListener('input', autoStatus); if (!t) autoStatus();
-      const lSec = field('Раздел состава проекта', fSec);
+      fObj.addEventListener('change', () => fillSec());
+      const lSec = field('Дисциплина', fSec);
       const syncKind = () => { lSec.hidden = !isProj(); fillPeople(); if (isProj()) fillSec(); };
       fKind.addEventListener('change', syncKind); lSec.hidden = !isProj();
-      form.append(field('Вид задачи', fKind, 'full'), field('Задача', fTask, 'full'), field('Исполнитель', fPbox), field('Проект', fPr), lSec, field('Тип', fType), field('Приоритет', fPrio), field('Срок, дней', fDays), field('Дата начала', fStart), field('Оценка часов', fHours), field('Сумма, сум', fAmount), field('Статус', fStatus));
+      form.append(field('Вид задачи', fKind, 'full'), field('Задача', fTask, 'full'), field('Исполнитель', fPbox), field('Проект', fPr), ...(!t ? [field('Объект', fObj)] : []), lSec, ...(t ? [field('Тип', fType)] : []), field('Приоритет', fPrio), field('Срок, дней', fDays), field('Дата начала', fStart), ...(t ? [field('Оценка часов', fHours), field('Сумма, сум', fAmount), field('Статус', fStatus)] : [field('Дата окончания', fEnd)]));
       let fDone, fSrc, fFin, fRew, fMiss;
       if (t) {
         fDone = input('m-done', 'number', isNum(t.done) ? Math.round(t.done * 100) : 0, { min: 0, max: 100, step: 5 });
@@ -1096,6 +1104,7 @@
         const info = el('p', 'note full', `План сдачи: ${fD(t.plan)} · прошло времени: ${fPct(t.elapsed)} · контроль: ${t.control || '—'} · баллы KPI: ${fNum(t.points)}`); form.append(info);
       }
       form.append(field('Комментарий', fComment, 'full'));
+      if (!t) form.append(field('Прикрепить файл', attachment, 'full'));
       m.append(form);
       if (t && !CLOSED.includes(t.status)) {
         const qa = el('div', 'chips');
@@ -1128,7 +1137,7 @@
         const v = collect(); if (typeof v === 'string') { err.textContent = v; return; }
         err.textContent = ''; [save, more].forEach((b) => b && (b.disabled = true)); save.textContent = 'Сохраняю…';
         try {
-          if (t) await updateTask(t, v); else await addTask(v);
+          if (t) await updateTask(t, v); else await addTask({ ...v, object: fObj.value, deadline: fEnd.value, file: attachment.files[0] });
           toast(t ? `Задача №${t.id} сохранена` : 'Задача поставлена');
           if (again) { close(); openTask(null, { assignee: v.assignee, project: v.project }); } else close();
           refreshAll();
@@ -1139,8 +1148,20 @@
   }
   const userErr = (text) => { const e = new Error(text); e.userText = text; return e; };
   // the server assigns №, logs the status and notifies the assignee
+  function fillObjects(target, project) {
+    const rows = (S.payload?.objects || S.d.objects || []).filter(o => o.project === project);
+    target.replaceChildren(new Option('—', ''), ...rows.map(o => new Option(o.name, o.id)));
+  }
+  const quickObjects = () => fillObjects($('#q-object'), $('#q-project').value);
+  $('#q-project').addEventListener('change', quickObjects);
+
   async function addTask(v) {
-    return apiFetch(API.tasks, { task: v.task, assignee: v.assignee, project: v.project, type: v.type || '', priority: v.priority || 2, days: v.days ?? null, start: v.start || null, hours: v.hours ?? null, amount: v.amount ?? null, status: v.status || '', comment: v.comment || '', section: v.section ?? null, flow: v.flow || (isNum(v.section) ? 'Проект' : 'Нестандартная'), stage: v.stage || '', dept: v.dept || '', tz: v.tz || '' });
+    const data = { object: v.object, deadline: v.deadline, task: v.task, assignee: v.assignee, project: v.project, type: v.type || '', priority: v.priority || 2, days: v.days ?? null, start: v.start || null, hours: v.hours ?? null, amount: v.amount ?? null, status: v.status || '', comment: v.comment || '', section: v.section ?? null, flow: v.flow || (isNum(v.section) ? 'Проект' : 'Нестандартная'), stage: v.stage || '', dept: v.dept || '', tz: v.tz || '' };
+    if (!v.file) return apiFetch(API.tasks, data);
+    const body = new FormData();
+    body.append('task_data', JSON.stringify(data));
+    body.append('file', v.file);
+    return apiFetch(API.tasks, body);
   }
   async function updateTask(t, v) {
     return apiFetch(taskUrl(t.id, 'edit'), v);
@@ -1161,7 +1182,7 @@
   // ---------- OPERATION modal
   function openOp(preset = {}) {
     if (!S.mcp) return toast('Сервер недоступен.');
-    const L = S.d.lists || { cats: [], methods: ['Наличные', 'Перечисление'] }; const rate = S.d.rate || S.d.home?.rate || null;
+    const L = { cats: S.d.lists?.cats || [], methods: S.d.lists?.methods || [] }; const rate = S.d.rate || S.d.home?.rate || null;
     const c0 = preset.contract || null;
     modal('Новая операция', (m, close) => {
       let kind = c0 ? (c0.side === 'Заказчик' ? 'Приход' : 'Расход') : 'Расход';
@@ -1188,8 +1209,8 @@
       const conf = el('div', 'confirm'); conf.hidden = true;
       m.append(seg, form, conf);
       const contractsFor = () => (S.d.contracts || []).filter((c) => c.status === 'Открыт' && (!fProj.value || c.project === fProj.value) && (!fWho.value.trim() || c.name === fWho.value.trim()));
-      const fillContracts = () => { const cur = fContract.value || c0?.id || ''; const list = contractsFor(); fContract.replaceChildren(new Option('— без договора —', ''), ...list.map((c) => new Option(`${c.id} · ${c.name} · ${c.section || ''} · остаток ${fNum(c.rest)} ${c.cur || ''}`, c.id))); fContract.value = list.some((c) => c.id === cur) ? cur : ''; };
-      const contract = () => (S.d.contracts || []).find((c) => c.id === fContract.value);
+      const fillContracts = () => { const cur = fContract.value || c0?.id || ''; const list = contractsFor(); fContract.replaceChildren(new Option('— без договора —', ''), ...list.map((c) => new Option(`${c.id} · ${c.name} · ${c.section || ''} · остаток ${fNum(c.rest)} ${c.cur || ''}`, c.id))); fContract.value = list.some((c) => String(c.id) === String(cur)) ? cur : ''; };
+      const contract = () => (S.d.contracts || []).find((c) => String(c.id) === fContract.value);
       const calcOffset = () => { const c = contract(); if (!c) { fOffset.value = ''; return; } const uzs = Math.abs(Number(fUzs.value) || 0), usd = Math.abs(Number(fUsdIn.value) || 0); fOffset.value = c.cur === 'USD' ? (usd || (rate ? Math.round(uzs / rate) : '')) : (uzs || (rate ? usd * rate : '')); };
       function sync(kindChanged) {
         segBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(kinds[i] === kind)));
@@ -1203,7 +1224,14 @@
       [fProj, fWho].forEach((x) => x.addEventListener('change', () => { fillContracts(); calcOffset(); }));
       fWho.addEventListener('input', () => fillContracts());
       [fUzs, fUsdIn].forEach((x) => x.addEventListener('input', calcOffset)); fContract.addEventListener('change', calcOffset); fCat.addEventListener('change', () => sync(false));
-      sync(true); if (c0) { fContract.value = c0.id; }
+      sync(true);
+      if (c0) {
+        fContract.value = c0.id;
+        if (c0.rest > 0) {
+          (c0.cur === 'USD' ? fUsdIn : fUzs).value = c0.rest;
+          calcOffset();
+        }
+      }
       const foot = el('div', 'modal-foot'); const err = el('span', 'err'); const cancel = el('button', 'btn ghost', 'Отмена'); cancel.type = 'button'; cancel.addEventListener('click', close);
       const next = el('button', 'btn primary', 'Проверить'); next.type = 'button'; foot.append(err, cancel, next); m.append(foot);
       resetConfirm = () => { pending = null; conf.hidden = true; next.textContent = 'Проверить'; };
@@ -1253,6 +1281,7 @@
   function openQuick() {
     fillTaskSelects($('#q-person'), $('#q-project'));
     if (S.filters.project && !$('#q-project').value) $('#q-project').value = S.filters.project;
+    quickObjects();
     $('#q-back').hidden = false; $('#q-drawer').hidden = false;
     requestAnimationFrame(() => { $('#q-drawer').classList.add('open'); $('#q-task').focus(); });
   }
@@ -1264,7 +1293,7 @@
     const task = $('#q-task').value.trim(), assignee = $('#q-person').value, project = $('#q-project').value, days = $('#q-days').value;
     if (!task) return toast('Напишите, что нужно сделать.'); if (!assignee) return toast('Выберите, кому.'); if (!project) return toast('Выберите проект.');
     const b = $('#q-save'); b.disabled = true; b.textContent = 'Ставлю…';
-    try { await addTask({ task, assignee, project, type: '', priority: 2, days: days === '' ? null : Number(days), start: iso(today()), hours: null, amount: null, status: days === '' ? 'Новая' : 'В работе', comment: '', section: null }); toast('Задача поставлена: ' + assignee); $('#q-task').value = ''; $('#q-days').value = ''; closeQuick(); refreshAll(); }
+    try { await addTask({ task, assignee, project, object: $('#q-object').value, type: '', priority: 2, days: days === '' ? null : Number(days), start: iso(today()), hours: null, amount: null, status: days === '' ? 'Новая' : 'В работе', comment: '', section: null }); toast('Задача поставлена: ' + assignee); $('#q-task').value = ''; $('#q-days').value = ''; closeQuick(); refreshAll(); }
     catch (e) { toast(e && e.userText ? e.userText : errText(e)); }
     finally { b.disabled = false; b.textContent = 'Поставить'; }
   });
@@ -1737,7 +1766,7 @@
         const nm = conNameOf(S.d.people || [], fOwner.value.trim()); const cur = fCon.value || r?.contract || '';
         const list = (S.d.contracts || []).filter((c) => c.project === proj && c.side === 'Исполнитель' && (str(c.name) === nm || c.id === cur));
         fCon.replaceChildren(new Option('автоматически (договор «Состав проекта»)', ''), ...list.map((c) => new Option(`${c.id} · ${c.name} · ${c.section || ''} · ${fMoney(c.amount, curOf(c))}${c.src === AUTO_SRC ? ' · из состава' : ''}${c.status === 'Закрыт' ? ' · закрыт' : ''}`, c.id)));
-        fCon.value = list.some((c) => c.id === cur) ? cur : '';
+        fCon.value = list.some((c) => String(c.id) === String(cur)) ? cur : '';
         const auto = payOf({ owner: fOwner.value.trim(), pay: fPay.value }, S.d.people || []);
         payNote.textContent = !fOwner.value.trim() ? 'Без исполнителя задача и договор не создаются.' : auto === 'Оклад' ? 'Раздел в окладе: задача ставится, договор не создаётся, в финансах не считается.' : 'Раздел по договору: задача ставится, стоимость входит в договор с исполнителем и в долг исполнителям в финансах.';
       };
@@ -3713,7 +3742,14 @@
   $('#q-close').addEventListener('click', () => closeQuick()); $('#q-back').addEventListener('click', () => closeQuick());
   $('#q-full').addEventListener('click', () => { closeQuick(); openTask(null, {}); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#q-drawer').hidden) closeQuick(); });
-  ['#mc-project', '#mc-pay'].forEach((id) => $(id).addEventListener('change', renderMoneyComp)); $('#mc-search').addEventListener('input', renderMoneyComp);
+  $('#mc-filter').addEventListener('click', renderMoneyComp);
+  $('#mc-reset').addEventListener('click', () => {
+    S.filters.project = '';
+    for (const id of ['#mc-project', '#mc-object', '#mc-search', '#f-project']) $(id).value = '';
+    renderMoneyComp();
+    renderContracts();
+  });
+  ['#mc-project', '#mc-object'].forEach((id) => $(id).addEventListener('change', renderMoneyComp)); $('#mc-search').addEventListener('input', renderMoneyComp);
   $('#btn-op').addEventListener('click', () => openOp({}));
   $('#btn-op2').addEventListener('click', () => openOp({}));
   $('#t-search').addEventListener('input', renderTasks); $('#t-status').addEventListener('change', renderTasks);

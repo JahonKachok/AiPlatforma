@@ -219,10 +219,11 @@ class ProjectListPageTests(TestCase):
         self.assertEqual(kpis["on_hold"], 0)
         self.assertEqual(kpis["cancelled"], 0)
 
-    def test_stats_row_lists_every_status_and_no_export_button(self):
+    def test_statuses_are_in_filter_without_stats_row(self):
         response = self.client.get(reverse("projects:list"))
         for value, _label in Project.Status.choices:
-            self.assertContains(response, f'href="?status={value}"')
+            self.assertContains(response, f'value="{value}"')
+        self.assertNotContains(response, 'class="prj-stats"')
         self.assertNotContains(response, reverse("reports:export", args=["projects"]))
 
     def test_location_can_be_pinned_from_the_project_page(self):

@@ -17,7 +17,7 @@
     <h2 class="pf-section-title">{% trans "Main" %}</h2>
     {% include "projects/_pf_row.html" with field=form.name %}
     {% include "projects/_pf_row.html" with field=form.stage %}
-    {% include "projects/_pf_row.html" with field=form.status %}
+    {% if form.status %}{% include "projects/_pf_row.html" with field=form.status %}{% endif %}
     {% trans "Responsible (GIP)" as gip_label %}
     {% include "projects/_pf_row.html" with field=form.gip label=gip_label %}
   </section>

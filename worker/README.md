@@ -9,7 +9,7 @@ Claude kaliti kompyuterda saqlanmaydi: AI kerak bo'lsa server proksisi ishlatila
 | `dwg_print` | Pechatnik + Shtampovshik: bo'sh shtamp atributlarini Sostav ma'lumoti bilan to'ldiradi, har varaqni o'z page setup'i bilan PDF qiladi (ramka, format, masshtab o'zgarmaydi) | AutoCAD |
 | `dwg_translate` | Perevodchik: TEXT/MTEXT/atributlarni zh/ru/en tarjima qiladi, fayl nomi o'zgarmaydi, sig'masa kengligini siqadi, ustma-ust tushishlarni sanaydi | AutoCAD |
 | `xlsx_translate` | Excel kataklari tarjimasi (formula, raqam, varaq nomlari o'zgarmaydi) | — |
-| `docx_to_pdf` | Sekretar xatlarini PDF qiladi (keyin direktorga imzoga ketadi) | Word yoki LibreOffice |
+| `docx_to_pdf` | PDF chop etuvchi DOC va DOCX fayllaridan alohida PDF yaratadi. Faqat kotibning imzolash jarayonidagi xatlar tasdiqqa yuboriladi. | Word yoki LibreOffice |
 | `norm_control` | Norma Kontrol: format, ramkadan chiqqan va ustma-ust matnlar → zamechaniyalar ro'yxati | (DWG uchun AutoCAD) |
 
 Natijalar platformaga hujjat reviziyasi bo'lib qaytadi va Google Drive'ga tushadi.
@@ -48,6 +48,8 @@ Telegram'da: «Zavod AR chizmalarini PDF qil», «KJ ni xitoy tiliga tarjima qil
   "layouts": {
     "Лист 1": {
       "page_setup": "Approved A3",
+      "frame_block": "Approved A3 frame",
+      "frame_origin": [0, 0, 0],
       "stamp_block": "Approved A3 title",
       "origin": [0, 0, 0],
       "attributes": {"PROJECT": "project", "SHEET": "sheet"}
@@ -57,3 +59,5 @@ Telegram'da: «Zavod AR chizmalarini PDF qil», «KJ ni xitoy tiliga tarjima qil
 ```
 
 Для одинаковых форматов можно задать правила в объекте `media`, используя значение AutoCAD `CanonicalMediaName` в качестве ключа. Правило для конкретного листа имеет приоритет. Агент заполняет пустые атрибуты штампа. Неизвестный формат или отсутствующее определение прерывает обработку до сохранения новой ревизии. Соответствие утверждённого профиля ГОСТ 21.101 и 21.502 проверяется на контрольном комплекте проекта.
+
+Поле `frame_block` задаёт имя блока рамки. Если блок отсутствует на листе, агент вставляет его из шаблона в точку `frame_origin`. Для общей рамки со штампом укажите одно имя в обоих полях и одинаковые координаты. Если имя рамки не указано, агент помечает лист для ручной проверки. Координатор сохраняет результаты с `separate_output` как отдельные документы на сервере и пропускает копирование в локальный архив.

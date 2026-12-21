@@ -61,6 +61,8 @@ class ProjectForm(StyledFormMixin, forms.ModelForm):
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if self.instance._state.adding:
+            self.fields.pop("status", None)
         if user is not None and not can_manage_finance(user):
             for name in self.BUDGET_FIELDS:
                 self.fields.pop(name, None)

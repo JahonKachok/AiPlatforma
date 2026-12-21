@@ -2,17 +2,18 @@ from collections import Counter
 from datetime import datetime, time, timedelta
 
 from django.core.paginator import Paginator
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.db.models.functions import TruncDate
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from apps.worker.models import JobKind, JobStatus, WorkerJob, WorkerNode
-from apps.worker.services import ONLINE_WITHIN, is_online
+from apps.worker.models import JobKind, JobStatus, WorkerJob
+from apps.worker.services import is_online, online_kinds
 
 from .models import AILog, PendingAction
 from .orchestrator import PENDING_TTL
+from .printing import printer_kinds
 
 
 AGENT_GROUPS = (
@@ -26,7 +27,7 @@ AGENT_GROUPS = (
     )),
     (_("Drawings"), (
         ("translator", _("Drawing translator"), _("Translates DWG text and spreadsheet cells.")),
-        ("printer", _("PDF printer"), _("Fills existing stamps and merges drawing layouts into a PDF.")),
+        ("printer", _("PDF printer"), _("Converts Word files (DOC, DOCX) and DWG layouts to PDF.")),
         ("gost", _("GOST formatter"), _("Applies the approved page setup, title block and fonts to DWG layouts.")),
         ("norm_control", _("Standards checker"), _("Checks sheet size, margins and overlapping text.")),
     )),
@@ -40,9 +41,19 @@ AGENT_NAMES = {key: name for _, agents in AGENT_GROUPS for key, name, _descripti
 JOB_KINDS = {
     "gost": (JobKind.GOST_FORMAT,),
     "translator": (JobKind.DWG_TRANSLATE, JobKind.XLSX_TRANSLATE),
-    "printer": (JobKind.DWG_PRINT,), "norm_control": (JobKind.NORM_CONTROL,),
+    "printer": printer_kinds(""), "norm_control": (JobKind.NORM_CONTROL,),
     "secretary": (JobKind.DOCX_TO_PDF,),
 }
+
+
+def _job_filter(agent):
+    query = Q(kind__in=JOB_KINDS[agent])
+    review = Q(then="secretary_review")
+    if agent == "secretary":
+        return query & review
+    if agent == "printer":
+        return query & ~review
+    return query
 
 
 def office_stations():
@@ -51,21 +62,22 @@ def office_stations():
     for agent, total in (AILog.objects.filter(created_at__gte=now - timedelta(hours=24), created_at__lte=now)
                          .order_by().values_list("agent").annotate(n=Count("pk"))):
         calls[agent.removeprefix("worker:")] += total
-    jobs = {(kind, status): total for kind, status, total in
-            WorkerJob.objects.filter(status__in=(JobStatus.RUNNING, JobStatus.QUEUED))
-            .order_by().values_list("kind", "status").annotate(n=Count("pk"))}
+    active_jobs = WorkerJob.objects.filter(status__in=(JobStatus.RUNNING, JobStatus.QUEUED))
+    jobs = active_jobs.aggregate(**{
+        f"{key}_{status}": Count("pk", filter=_job_filter(key) & Q(status=status))
+        for key in JOB_KINDS for status in (JobStatus.RUNNING, JobStatus.QUEUED)
+    })
     pending = dict(PendingAction.objects.filter(done_at__isnull=True, created_at__gte=now - PENDING_TTL)
                    .order_by().values_list("kind").annotate(n=Count("pk")))
     payment_kinds = {"treasurer": "project_operation", "quartermaster": "office_expense"}
-    online_kinds = {kind for kinds in WorkerNode.objects.filter(last_seen__gte=now - ONLINE_WITHIN)
-                    .values_list("kinds", flat=True) for kind in kinds}
+    available = online_kinds()
     links = {"dispatcher": reverse("pult:section_tasks"), "kpi": reverse("pult:section_kpi")}
     stations = []
     for group, agents in AGENT_GROUPS:
         for key, name, description in agents:
             kinds = JOB_KINDS.get(key, ())
-            running = sum(jobs.get((kind, JobStatus.RUNNING), 0) for kind in kinds)
-            queued = sum(jobs.get((kind, JobStatus.QUEUED), 0) for kind in kinds)
+            running = jobs.get(f"{key}_{JobStatus.RUNNING}", 0)
+            queued = jobs.get(f"{key}_{JobStatus.QUEUED}", 0)
             waiting = pending.get(payment_kinds.get(key), 0)
             if key == "dispatcher":
                 waiting = pending.get("task_create", 0) + pending.get("task_status", 0)
@@ -74,7 +86,7 @@ def office_stations():
                 state = "running"
             elif waiting or queued:
                 state = "waiting"
-            elif kinds and not online_kinds.intersection(kinds):
+            elif kinds and not available.intersection(kinds):
                 state = "offline"
             feed = "jobs" if kinds else "calls"
             stations.append({
@@ -112,7 +124,7 @@ def monitor_context(params):
     if feed == "calls" and agent in AGENT_NAMES:
         records = records.filter(agent__in=(agent, f"worker:{agent}"))
     elif feed == "jobs" and agent in JOB_KINDS:
-        records = records.filter(kind__in=JOB_KINDS[agent])
+        records = records.filter(_job_filter(agent))
     else:
         agent = ""
     return {

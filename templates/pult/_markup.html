@@ -227,13 +227,15 @@
   <section class="page" id="p-contracts" hidden>
     <!-- «Разделы проектов» «Операции»dan ko'chirildi: состав bo'limlari + ularning договорлари bitta jadvalda -->
     <div class="card">
-      <div class="card-h"><h2>Разделы проектов: оплата и договоры <span class="note" id="mc-count"></span></h2>
+      <div class="card-h"><h2>Договоры по дисциплинам <span class="note" id="mc-count"></span></h2>
         <div class="chips">
           <select class="ctl" id="mc-project" aria-label="Проект"><option value="">Все проекты</option></select>
-          <select class="ctl" id="mc-pay" aria-label="Оплата"><option value="">Любая оплата</option><option value="Договор">По договору</option><option value="Оклад">Оклад</option><option value="none">Без исполнителя</option></select>
-          <input class="ctl" type="search" id="mc-search" placeholder="Поиск" aria-label="Поиск по разделам">
+          <select class="ctl" id="mc-object" aria-label="Объект"><option value="">Все объекты</option></select>
+          <input class="ctl" type="search" id="mc-search" placeholder="Поиск" aria-label="Поиск по дисциплинам">
+          <button class="btn" id="mc-filter" title="Фильтр" aria-label="Фильтр"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h18l-7 9v6l-4 2v-8Z"/></svg></button>
+          <button class="btn" id="mc-reset" title="Сбросить" aria-label="Сбросить">↺</button>
         </div></div>
-      <div class="pl-sum" id="mc-sum"></div>
+
       <div class="scroll" style="max-height: 36rem"><table id="mc-table"></table></div>
       <p class="note">Здесь все дисциплины из «Состава проекта» — и те, где исполнитель или сумма ещё не заданы. «Изменить» — назначить исполнителя, вид оплаты (оклад или ГПХ) и сумму договора ГПХ; договор с исполнителем создаётся сам. «Оплатить» — операция с уже выбранным договором. Оклад штатных сотрудников задаётся в «Зарплатах».</p>
     </div>
@@ -255,6 +257,7 @@
     <label class="q-task">Что сделать<input class="ctl" id="q-task" placeholder="Например: перевести спецификацию ТХ" autocomplete="off"></label>
     <label>Кому<select class="ctl" id="q-person"></select></label>
     <label>Проект<select class="ctl" id="q-project"></select></label>
+    <label>Объект<select class="ctl" id="q-object"></select></label>
     <label>Дней<input class="ctl num" id="q-days" type="number" min="0" step="1" placeholder="—"></label>
     <button type="button" class="btn primary" id="q-save">Поставить</button>
   </div>

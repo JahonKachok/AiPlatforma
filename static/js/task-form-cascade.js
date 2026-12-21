@@ -109,7 +109,7 @@
   // --- initial state (handles the edit form, which loads with values already set) ---
   var initialSectionId = sectionSelect.value;
   var initialSection = sectionById[initialSectionId];
-  var initialSubObject = initialSection ? subObjectById[initialSection.sub_object_id] : null;
+  var initialSubObject = subObjectById[initialSection ? initialSection.sub_object_id : objectSelect.dataset.initial];
   var initialObjectId = initialSubObject ? (initialSubObject.parent_id || initialSubObject.id) : "";
   var initialPodId = initialSubObject && initialSubObject.parent_id ? initialSubObject.id : "";
 

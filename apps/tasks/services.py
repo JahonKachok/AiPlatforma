@@ -75,6 +75,7 @@ def mirror_upload_to_documents(task, upload, user):
         return None
     try:
         platform_section(task)
+        upload.seek(0)
         same = find_same_file(task.project, task.section, upload.name)
         if same is not None:
             version = add_revision(same, upload, user)

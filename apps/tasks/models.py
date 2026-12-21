@@ -66,6 +66,8 @@ class Task(models.Model):
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True, null=True)
     project = models.ForeignKey("projects.Project", on_delete=models.CASCADE, related_name="tasks")
+    sub_object = models.ForeignKey("projects.SubObject", null=True, blank=True, on_delete=models.SET_NULL)
+
     section = models.ForeignKey(
         "projects.Section", on_delete=models.SET_NULL, null=True, blank=True, related_name="tasks"
     )
@@ -88,6 +90,11 @@ class Task(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+    @property
+    def object_name(self):
+        obj = self.section.sub_object if self.section_id else self.sub_object
+        return obj.name if obj else ""
 
     def __str__(self):
         return self.title

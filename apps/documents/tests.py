@@ -107,6 +107,19 @@ class ApprovalSubmissionTests(TestCase):
         )
         self.url = reverse("documents:submit_for_approval")
 
+    def test_upload_by_project_object_and_discipline(self):
+        self.client.force_login(self.architect)
+        url = reverse("documents:upload")
+        self.assertContains(self.client.get(url + "?drawer=1"), "id_assignment")
+        response = self.client.post(url, {
+            "name": "Object drawing", "project": self.project.pk, "version": "1.0",
+            "sub_object": self.building.pk, "assignment": self.ar.pk,
+            "file": SimpleUploadedFile("object.pdf", b"data", content_type="application/pdf"),
+        })
+        self.assertEqual(response.status_code, 302)
+        section = Document.objects.get(name="Object drawing").section
+        self.assertEqual((section.sub_object, section.discipline), (self.building, self.ar))
+
     def _submit(self, sub_object=None):
         self.client.force_login(self.architect)
         return self.client.post(self.url, {
@@ -211,6 +224,15 @@ class LocationZipTelegramTests(TestCase):
         self.assertContains(response, "Bino 1 › Blok A")
         self.assertContains(response, "Zavod / Bino 1 / Blok A / AR")
 
+    def test_registry_search_and_row_actions(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("documents:list"), {"search": self.dwg.name})
+        self.assertContains(response, 'form="registry-filters"')
+        self.assertContains(response, f'data-send="{self.dwg.pk}"')
+        self.assertContains(response, reverse("documents:delete", args=[self.dwg.pk]))
+        self.assertNotContains(response, f'data-send="{self.hidden.pk}"')
+        self.assertContains(response, 'aria-current="page"')
+
     def test_filters_by_object_including_pods_discipline_and_kind(self):
         self.client.force_login(self.user)
         url = reverse("documents:list")
@@ -268,6 +290,24 @@ class LocationZipTelegramTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.get(reverse("documents:download", args=[self.dwg.pk]))
         self.assertIn("plan 1-qavat.dwg", response["Content-Disposition"])
+
+    def test_bulk_send_available_without_linked_recipients(self):
+        self.client.force_login(self.user)
+        with patch("apps.documents.views._telegram_recipients", return_value=[]):
+            response = self.client.get(reverse("documents:list"))
+        self.assertContains(response, 'type="button" data-send-selected')
+        self.assertContains(response, 'id="reg-send"')
+        self.assertNotContains(response, 'name="send_telegram"')
+
+    @patch("apps.telegram_bot.services.send_document", return_value=True)
+    def test_bulk_send_to_selected_recipient(self, send):
+        self.client.force_login(self.user)
+        self.client.post(reverse("documents:list"), {
+            "send_telegram": "1", "recipient": self.boss.pk, "selected": [self.dwg.pk, self.kj_pdf.pk],
+        })
+        send.assert_called_once()
+        self.assertEqual(send.call_args.args[0], "222")
+        self.assertEqual(send.call_args.args[2], "Zavod.zip")
 
     @patch("apps.telegram_bot.services.send_document", return_value=True)
     def test_one_file_goes_to_telegram_as_is(self, send):

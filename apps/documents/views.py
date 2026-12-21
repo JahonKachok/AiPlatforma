@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.contrib.auth.decorators import login_required
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
@@ -137,6 +138,11 @@ def document_list(request):
 
     paginator = Paginator(documents, 20)
     page_obj = paginator.get_page(request.GET.get("page"))
+    editable = {}
+    for doc in page_obj:
+        if doc.project_id not in editable:
+            editable[doc.project_id] = can_edit_project(request.user, doc.project)
+        doc.can_delete = editable[doc.project_id] or doc.uploaded_by_id == request.user.pk
     query = request.GET.copy()
     query.pop("page", None)
 
@@ -149,6 +155,8 @@ def document_list(request):
     from . import drive
 
     return render(request, "documents/document_list.html", {
+        "document_registry": True,
+        "page_numbers": paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1),
         "drive_configured": drive.is_configured(),
         "page_obj": page_obj,
         "status_counts": status_counts,
@@ -167,11 +175,36 @@ def document_list(request):
 
 
 @login_required
+@xframe_options_sameorigin
 def document_upload(request):
+    projects = visible_projects_for(request.user)
+    form = DocumentUploadForm(request.POST or None, request.FILES or None)
+    form.fields["project"].queryset = projects
+    objects = SubObject.objects.filter(project__in=projects)
+    form.fields["sub_object"].queryset = objects
+    form.fields["section"].queryset = Section.objects.filter(project__in=projects)
+    choices = {}
+    for model in (Section, SubObjectDiscipline):
+        rows = model.objects.filter(sub_object__in=objects).select_related("discipline")
+        for row in rows:
+            choices[(row.sub_object_id, row.discipline_id)] = row.discipline
+    options = [{"object": str(o), "id": str(d), "name": str(label)} for (o, d), label in choices.items()]
+    form.fields["assignment"].choices = [("", "—")] + [(x["id"], x["name"]) for x in options]
+    context = {"form": form, "options": options,
+               "objects": [{"id": str(o.pk), "project": str(o.project_id), "name": o.name} for o in objects]}
     if request.method == "POST":
-        form = DocumentUploadForm(request.POST, request.FILES)
-        form.fields["project"].queryset = visible_projects_for(request.user)
         if form.is_valid():
+            obj, key = form.cleaned_data.get("sub_object"), form.cleaned_data.get("assignment")
+            if key:
+                discipline = next((label for (o, d), label in choices.items() if obj and o == obj.pk and str(d) == key), None)
+                if not discipline:
+                    form.add_error("assignment", _("Select a discipline of this object."))
+                    return render(request, "documents/document_upload.html", context)
+                section = Section.objects.filter(project=obj.project, sub_object=obj, discipline=discipline).first()
+                if section is None:
+                    section = Section.objects.create(project=obj.project, sub_object=obj, discipline=discipline,
+                                                     name=f"{discipline.code} — {obj.name}"[:255])
+                form.instance.section = form.cleaned_data["section"] = section
             uploaded = form.cleaned_data.get("file")
             same = uploaded and find_same_file(form.cleaned_data["project"], form.cleaned_data.get("section"), uploaded.name)
             if same and _can_modify(request.user, same):
@@ -195,10 +228,7 @@ def document_upload(request):
             AuditLog.log(obj=document, action="uploaded", user=request.user)
             messages.success(request, _("Document uploaded."))
             return redirect("documents:detail", pk=document.pk)
-    else:
-        form = DocumentUploadForm()
-        form.fields["project"].queryset = visible_projects_for(request.user)
-    return render(request, "documents/document_upload.html", {"form": form})
+    return render(request, "documents/document_upload.html", context)
 
 
 @login_required

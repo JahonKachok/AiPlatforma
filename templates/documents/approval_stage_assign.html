@@ -5,6 +5,7 @@
 {% block content %}
 <form method="post" class="card max-w-2xl space-y-4 p-6">
   {% csrf_token %}
+  <p>Укажите название каждого этапа и выберите проверяющего. Расположите этапы в порядке согласования документа.</p>
   {{ formset.management_form }}
   <div id="stage-forms" class="space-y-3">
     {% for form in formset %}

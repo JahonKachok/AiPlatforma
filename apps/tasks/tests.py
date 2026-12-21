@@ -19,6 +19,36 @@ class TaskFlowTests(TestCase):
             ProjectMember.objects.create(project=self.project, user=u)
         self.task = Task.objects.create(title="Do the thing", project=self.project, assignee=self.assignee, creator=self.creator)
 
+    def test_board_object_filter_and_calendar(self):
+        from datetime import date
+        obj = SubObject.objects.create(project=self.project, name="Block 17")
+        self.task.sub_object = obj
+        self.task.deadline = date.today()
+        self.task.save()
+        self.client.force_login(self.creator)
+        for view in ("calendar", "list", "kanban"):
+            response = self.client.get(reverse("tasks:board"), {"view": view, "object": obj.pk})
+            self.assertContains(response, "Do the thing")
+            self.assertContains(response, "Block 17")
+        self.assertContains(self.client.get(reverse("tasks:detail", args=[self.task.pk]) + "?drawer=1"), "Block 17")
+
+    def test_drawer_edit_stays_in_panel(self):
+        self.client.force_login(self.creator)
+        detail = reverse("tasks:detail", args=[self.task.pk]) + "?drawer=1"
+        edit = reverse("tasks:update", args=[self.task.pk]) + "?drawer=1"
+        self.assertContains(self.client.get(detail), f'href="{edit}" target="_self"')
+        form = self.client.get(edit)
+        self.assertEqual(form.headers["X-Frame-Options"], "SAMEORIGIN")
+        self.assertContains(form, f'href="{detail}" target="_self"')
+        self.assertContains(self.client.post(edit, {}), 'method="post" target="_self"')
+        response = self.client.post(edit, {
+            "title": "Updated", "project": self.project.pk, "assignee": self.assignee.pk,
+            "priority": self.task.priority, "status": self.task.status,
+        })
+        self.assertRedirects(response, detail + "&saved=1")
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.title, "Updated")
+
     def test_kanban_status_update(self):
         self.client.force_login(self.assignee)
         response = self.client.post(reverse("tasks:update_status", args=[self.task.pk]), {"status": "in_progress"})

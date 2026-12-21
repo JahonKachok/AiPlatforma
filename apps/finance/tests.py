@@ -97,6 +97,31 @@ class EmployeeContractPayTests(TestCase):
         self.project = Project.objects.create(name="P2", created_by=self.admin)
         self.contract = EmployeeContract.objects.create(user=self.employee, project=self.project, amount=1000)
 
+    def test_selected_payroll_is_atomic_and_cannot_be_replayed(self):
+        self.client.force_login(self.admin)
+        other = EmployeeContract.objects.create(user=self.admin, project=self.project, amount=200)
+        url = reverse("finance:payroll_batch")
+        data = {"contract": [self.contract.pk, other.pk], "action": "pay", "account": Account.UZS_BANK,
+                str(self.contract.pk): "1000.0", str(other.pk): "100.0"}
+        self.client.post(url, data)
+        self.assertFalse(FinancialRecord.objects.exists())
+        data[str(other.pk)] = "200.0"
+        self.client.post(url, data)
+        self.client.post(url, data)
+        self.assertEqual(FinancialRecord.objects.count(), 2)
+        self.contract.refresh_from_db()
+        self.assertEqual(self.contract.balance, 0)
+
+    def test_salary_edit_respects_paid_amount(self):
+        self.client.force_login(self.admin)
+        self.contract.paid = 300
+        self.contract.save()
+        for amount, expected in [(200, 1000), (800, 800)]:
+            self.client.post(reverse("finance:payroll_batch"), {
+                "contract": self.contract.pk, "action": "edit", "amount": amount})
+            self.contract.refresh_from_db()
+            self.assertEqual(self.contract.amount, expected)
+
     def test_paying_salary_reduces_balance_and_logs_a_transaction(self):
         self.client.force_login(self.admin)
         response = self.client.post(reverse("finance:pay_employee_contract"), {

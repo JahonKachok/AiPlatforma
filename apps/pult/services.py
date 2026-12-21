@@ -375,6 +375,10 @@ def _text(params, key, required=True):
 # Funksiya wf ni o'zgartiradi va (jurnal matni, izoh matni, kimga xabar) qaytaradi.
 
 def _a_accept(task, wf, p):
+    if task.deadline and not wf.start_date:
+        wf.status, wf.start_date = WS.IN_PROGRESS, today()
+        wf.days = max(0, (task.deadline - wf.start_date).days)
+        return f"В работе: принял, до {task.deadline:%d.%m.%Y}", "", "approver"
     if not wf.days:
         raise PultError("Срок не назван: используйте «Принять и назвать срок».")
     wf.status, wf.start_date = WS.IN_PROGRESS, today()
@@ -710,6 +714,13 @@ def link_section(project, section, wf):
         PlanRow.objects.filter(pk=section, project=project).update(task=wf.number)
 
 
+def _link_task_object(task, obj):
+    from apps.tasks.services import platform_section
+    linked = platform_section(task)
+    if obj and linked and linked.sub_object_id != obj.pk:
+        raise PultError("Дисциплина относится к другому объекту.")
+
+
 def _merge_into_open(user, wf, data, assignee, days, status):
     """Состав'dan tushgan qoralamaga «+ Задача» bosilsa — ikkinchi vazifa emas,
     o'sha vazifaning o'zi to'ldiriladi (ikkala joyda bitta obyekt)."""
@@ -725,7 +736,7 @@ def _merge_into_open(user, wf, data, assignee, days, status):
     task.save()
     if status != WS.DRAFT:
         wf.status = status
-    wf.days = days or wf.days
+    wf.days = days if data.get("deadline") else days or wf.days
     if data.get("tz"):
         wf.tz = str(data.get("tz"))
     if data.get("type"):
@@ -763,6 +774,19 @@ def create_task(user, data):
     status = data.get("status") or WS.NEW
     if status not in (WS.DRAFT, WS.NEW, WS.IN_PROGRESS):
         status = WS.NEW
+    obj = None
+    if data.get("object"):
+        from django.core.exceptions import ValidationError
+        try:
+            obj = project.sub_objects.get(pk=data["object"])
+        except (ValidationError, ValueError, project.sub_objects.model.DoesNotExist):
+            raise PultError("Выберите объект этого проекта.")
+    deadline = _date(data.get("deadline"))
+    if deadline:
+        start = _date(data.get("start")) or today()
+        if deadline < start:
+            raise PultError("Дата окончания раньше даты начала.")
+        days = (deadline - start).days or None
     section = _section(project, data.get("section"))
     if section:
         stage = str(data.get("stage") or "") or DESIGN_STAGE
@@ -770,9 +794,14 @@ def create_task(user, data):
             check_section_owner(project, section, assignee)
         existing = open_section_task(project, section, stage)
         if existing is not None:
+            if obj:
+                existing.task.sub_object = obj
+            if deadline:
+                existing.task.deadline = deadline
+            _link_task_object(existing.task, obj)
             return _merge_into_open(user, existing, data, assignee, days, status)
     task = Task.objects.create(
-        title=title, description=str(data.get("comment") or "").strip() or None, project=project,
+        sub_object=obj, deadline=deadline, title=title, description=str(data.get("comment") or "").strip() or None, project=project,
         assignee=assignee, creator=user, priority=PRIORITY_FROM_PULT.get(_num(data.get("priority"), int), Task.Priority.MEDIUM),
     )
     wf = ensure_workflow(task)
@@ -786,6 +815,8 @@ def create_task(user, data):
         wf.stage = DESIGN_STAGE
     save_workflow(task, wf)
     link_section(project, wf.section, wf)
+    if section:
+        _link_task_object(task, obj)
     log_status(task, wf, user, f"{wf.status}: поставлена")
     AuditLog.log(obj=task, action="created", user=user, details={"pult": True})
     ensure_project_member(project, assignee)
@@ -814,6 +845,7 @@ def edit_task(user, number, data):
     task.assignee = resolve_person(data.get("assignee"))
     if data.get("project") != task.project.name:
         task.project = resolve_project(user, data.get("project"))
+        task.sub_object = task.section = None
     task.priority = PRIORITY_FROM_PULT.get(_num(data.get("priority"), int), task.priority)
     task.save()
 
@@ -855,6 +887,10 @@ def edit_task(user, number, data):
         if old_section:
             PlanRow.objects.filter(pk=old_section, task=wf.number).update(task=None)
         link_section(task.project, wf.section, wf)
+        task.section = task.sub_object = None
+        task.save(update_fields=["section", "sub_object"])
+        if wf.section:
+            _link_task_object(task, None)
 
     if status != old_status:
         log_status(task, wf, user, f"{status}: изменено вручную")

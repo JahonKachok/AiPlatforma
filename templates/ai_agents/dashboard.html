@@ -9,13 +9,17 @@
     <div class="map-head">
       <div><h2 id="map-title">{% trans "Agent map" %}</h2>
         <p>{% trans "Select an agent to see its role." %}</p></div>
-      <a class="map-source" href="{% url 'ai_agents:office' %}">AI Ofis</a>
+      <div class="flex flex-wrap gap-2 items-center">
+        <a class="btn btn-primary btn-sm" href="{% url 'ai_agents:coordinator' %}">Koordinator · Vazifalarni taqsimlash</a>
+        <a class="map-source" href="{% url 'ai_agents:office' %}">AI Ofis</a>
+      </div>
     </div>
     <div class="map-branches">
       {% for group, agents in agent_groups %}
         <div class="map-group"><h3>{{ group }}</h3>
           {% for key, name, description in agents %}
             <details><summary>{{ name }}</summary><p>{{ description }}</p>
+              {% if key == 'printer' %}<a href="{% url 'ai_agents:coordinator' %}?word=1">Word → PDF</a>{% endif %}
               {% if key == 'dispatcher' %}<a href="{% url 'pult:section_tasks' %}">{% trans "Task register" %}</a>
               {% elif key == 'kpi' %}<a href="{% url 'pult:section_kpi' %}">{% trans "KPI" %}</a>
               {% elif key in job_agents %}<a href="?feed=jobs&amp;agent={{ key }}#activity">{% trans "Worker jobs" %}</a>
@@ -74,7 +78,11 @@
           <td>{% if row.duration_ms != None %}{{ row.duration_ms }} ms{% else %}—{% endif %}</td>
           <td><span class="monitor-state s-{{ row.status }}">{% if row.status == 'success' %}{% trans "Success" %}{% elif row.status == 'error' %}{% trans "Error" %}{% else %}{% trans "Empty response" %}{% endif %}</span></td>
         {% elif feed == 'jobs' %}
-          <td>{% translate row.get_kind_display %}</td><td><a href="{% url 'documents:detail' row.document_id %}">{{ row.document.name }}</a></td>
+          <td>{% if row.kind == 'docx_to_pdf' %}Word → PDF{% else %}{% translate row.get_kind_display %}{% endif %}</td>
+          <td><a href="{% url 'documents:detail' row.document_id %}">{{ row.document.name }}</a>
+            {% if row.kind == 'docx_to_pdf' and row.result_document_id and row.then != 'secretary_review' %}
+              <a class="btn btn-secondary btn-sm" href="{% url 'documents:download' row.result_document_id %}">↓ PDF</a>
+            {% endif %}</td>
           <td><span class="monitor-state s-{{ row.status }}">{% translate row.get_status_display %}</span></td>
         {% else %}
           <td>{% if row.kind == 'office_expense' %}{% trans "Office expense" %}{% elif row.kind == 'project_operation' %}{% trans "Project payment" %}{% else %}{{ row.kind }}{% endif %}</td>

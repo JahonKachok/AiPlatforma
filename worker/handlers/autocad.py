@@ -147,6 +147,13 @@ def plot_pdf(doc, out_pdf):
 
 def dwg_print(job, source, ctx):
     out_pdf = source.with_suffix(".pdf")
+    if job.get("params", {}).get("separate_output"):
+        with Drawing(source, save=False) as doc:
+            sheets = [sheet.Name for sheet in _paper_layouts(doc) if not sheet.ModelType]
+            if not sheets:
+                raise ValueError("No paper layouts to print")
+            plot_pdf(doc, out_pdf)
+        return Output(file=out_pdf, result={"summary": f"PDF · {len(sheets)} Layout", "layouts": sheets})
     with Drawing(source, save=True) as doc:
         filled = _fill_stamp(doc, job, ctx)
         plot_pdf(doc, out_pdf)

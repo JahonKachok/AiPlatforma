@@ -148,6 +148,7 @@ CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 
 # Telegram bot
 TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", default="")
+WORKER_TOKEN = env("WORKER_TOKEN", default="")
 GASTEC_DIRECTOR_EMAIL = env("GASTEC_DIRECTOR_EMAIL", default="")
 GASTEC_MDR_SPREADSHEET_ID = env("GASTEC_MDR_SPREADSHEET_ID", default="")
 GASTEC_MDR_TAB = env("GASTEC_MDR_TAB", default="MDR")

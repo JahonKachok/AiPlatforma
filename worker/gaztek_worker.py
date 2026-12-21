@@ -106,7 +106,7 @@ def run_job(client, cfg, job):
     finally:
         for fh in handles:
             fh.close()
-    if cfg["out_dir"]:  # lokal nusxa: Loyiha/Obyekt/Intizom, eskisi «Old»ga
+    if cfg["out_dir"] and not job.get("params", {}).get("separate_output"):
         for path in (output.file, output.source):
             if path:
                 place(Path(path), cfg["out_dir"], [job.get("project"), job.get("object"), job.get("discipline")])

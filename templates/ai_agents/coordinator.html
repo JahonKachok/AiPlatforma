@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Koordinator · GASTEC{% endblock %}
+{% block page_title %}Agentlar koordinatori{% endblock %}
+{% block page_subtitle %}Topshiriqlarni 10 ta GASTEC agenti o‘rtasida taqsimlash{% endblock %}
+{% block extra_head %}
+<style>
+.coord {max-width:1080px;margin:auto;display:grid;gap:16px;font-size:14px}
+.coord .card {padding:20px;min-width:0}
+.coord h2 {font-weight:650;font-size:16px;overflow-wrap:anywhere}
+.coord .row {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.coord .spread {justify-content:space-between}
+.coord .muted {opacity:.78;font-size:13px}
+.coord textarea {width:100%;margin:12px 0;min-height:100px}
+.coord .job {border-top:1px solid #879bb638;padding:18px 0;display:grid;gap:12px}
+.coord .job:last-child {padding-bottom:0}
+.coord .row .field-input {width:auto;max-width:100%;min-width:0}
+.coord .output {white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border-radius:10px;background:#7395bb12;max-height:22rem;overflow:auto}
+.coord .tag {background:#0ea5e922;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:600}
+.coord .warn {background:#f59e0b26}
+.coord .done {background:#10b98124}
+.coord .errorlist {color:#dc6464}
+.coord details summary {cursor:pointer}
+.coord .batch-result {padding:16px 0;border-top:1px solid #879bb638}
+.coord .batch-result summary {margin:9px 0;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.coord .batch-result a {color:#3288da;text-decoration:underline}
+.coord .batch-result .output {line-height:1.6}
+.coord .drawing-choice {margin-bottom:16px}
+.coord .drawing-choice .field-input {max-width:min(100%,460px)}
+</style>
+{% endblock %}
+{% block content %}
+<div class="coord">
+  <form method="post" class="card" action="{% url 'ai_agents:coordinator' %}">
+    {% csrf_token %}{{ form.batch }}{{ form.batch.errors }}
+    <div class="row spread"><h2><label for="id_brief">Yangi topshiriqlar</label></h2>
+      <div class="row">
+        <a href="?example=1#results" class="btn btn-secondary btn-sm">11 ta topshiriq namunasi</a>
+        <a href="{% url 'ai_agents:dashboard' %}" class="btn btn-secondary btn-sm">Agentlar paneli ↗</a>
+      </div>
+    </div>
+    <p class="muted">Har bir topshiriqni yangi qatordan yoki \ belgisi bilan ajrating. Bir safarda 20 tagacha topshiriq berish mumkin.</p>
+    {{ form.brief }}{{ form.brief.errors }}
+    <div class="row drawing-choice">
+      <label for="id_drawing">Fayl</label>{{ form.drawing }}{{ form.drawing.errors }}
+      <a href="{% url 'documents:upload' %}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Fayl yuklash ↗</a>
+      <p class="muted">PDF olish uchun Word (.doc, .docx) yoki DWG faylini tanlang. Asl fayl o‘zgarmaydi. Hisob-kitoblar va qoralamalar faqat shu sahifada ko‘rinadi.</p>
+    </div>
+    <div class="row spread">
+      {% if ai_ready %}<label>{{ form.use_ai }} Noaniq topshiriqlarni AI provayderiga yuborib aniqlash</label>
+      {% else %}<span class="muted">Mahalliy qoidalar faol · AI provayderi ulanmagan</span>{% endif %}
+      <div class="row">
+        <button class="btn btn-primary btn-md" name="mode" value="run">Taqsimlash va bajarish</button>
+        <button class="btn btn-secondary btn-md" name="mode" value="assign">Faqat taqsimlash</button>
+      </div>
+    </div>
+  </form>
+  {% if results %}
+  <section class="card" id="results">
+    <div class="row spread" style="margin-bottom:14px">
+      <h2>{% if preview %}Taqsimot{% else %}Natijalar{% endif %} · {{ results|length }}</h2>
+      <a href="{% url 'ai_agents:coordinator' %}" class="btn btn-secondary btn-sm">Yangi so‘rov</a>
+    </div>
+    {% if preview %}<p class="muted">Topshiriqlar saqlanmadi. Ishga tushirish uchun «Taqsimlash va bajarish»ni bosing.</p>{% endif %}
+    {% for result in results %}
+    <article class="batch-result">
+      <div class="row spread"><strong>{{ forloop.counter }}. {{ result.label }}</strong>
+        {% if result.state %}<span class="tag {% if result.state == 'Tayyor' %}done{% else %}warn{% endif %}">{{ result.state }}</span>{% endif %}
+      </div>
+      {% if result.brief|length > 100 %}<details><summary>Topshiriq matni</summary>{{ result.brief }}</details>
+      {% else %}<p class="muted">{{ result.brief }}</p>{% endif %}
+      {% if result.body %}<div class="output">{{ result.body }}</div>{% endif %}
+      {% for doc in result.documents %}
+        <p>{{ doc.date|date:"d.m.Y" }} · <a target="_blank" rel="noopener" href="{% url 'documents:detail' doc.pk %}">{{ doc.name }}</a>
+          {% if doc.download %} · <a href="{% url 'documents:download' doc.pk %}">Yuklash</a>{% endif %}
+        </p>
+      {% endfor %}
+      {% if result.job %}{% if not result.online and result.job.status == 'queued' %}<p>Ishchi kompyuter ulanishi kutilmoqda.</p>{% endif %}
+        {% if result.job.result_document_id %}<a href="{% url 'documents:download' result.job.result_document_id %}">Natijani yuklash</a>
+        {% else %}<a href="{% url 'ai_agents:coordinator' %}#task-{{ result.job.agentassignment.pk }}">Ish holatini yangilash</a>{% endif %}
+      {% endif %}
+    </article>
+    {% endfor %}
+  </section>
+  {% endif %}
+  <section class="card">
+    <div class="row spread" style="margin-bottom:14px">
+      <h2>Topshiriqlarim · {{ page.paginator.count }}</h2>
+      <form method="get" class="row">
+        <select class="field-input" name="agent" aria-label="Agent" onchange="this.form.submit()">
+          <option value="">Barcha agentlar</option>
+          <option value="unknown" {% if selected == "unknown" %}selected{% endif %}>Aniqlashtirish kerak</option>
+          {% for key,name in agents.items %}<option value="{{ key }}" {% if selected == key %}selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+      </form>
+    </div>
+    {% for item in page %}
+    <article class="job" id="task-{{ item.pk }}">
+      <div class="row spread">
+        <div class="row"><span class="tag {% if not item.agent %}warn{% endif %}">{{ item.label }}</span>
+          <span class="muted">#{{ item.pk }} · {{ item.created_at|date:"d.m H:i" }}</span></div>
+        {% if item.job %}<span class="tag">{{ item.job.get_status_display }}</span>
+        {% elif item.finished_at %}<span class="tag done">Tayyor</span>
+        {% elif item.busy %}<span class="tag">Bajarilmoqda</span>
+        {% elif item.agent %}<span class="muted">Biriktirildi</span>{% endif %}
+      </div>
+      <h2>{{ item.brief }}</h2>
+      {% if item.finished_at %}
+        <div class="output">{{ item.result }}{% if item.job.error %} · {{ item.job.error }}{% endif %}</div>
+        {% if item.job.result.summary %}<p>{{ item.job.result.summary }}</p>{% endif %}
+        {% for remark in item.job.result.remarks %}<p>{{ remark.sheet }} · {{ remark.issue }}</p>{% endfor %}
+        {% if item.job.result_document_id %}<div class="row"><a href="{% url 'documents:detail' item.job.result_document_id %}">Natijani ochish →</a>
+          {% if item.job.kind == 'docx_to_pdf' %}<a class="btn btn-primary btn-sm" href="{% url 'documents:download' item.job.result_document_id %}">PDF yuklash</a>{% endif %}</div>{% endif %}
+      {% elif not item.busy %}
+        {% if item.action %}
+        <form method="post" action="{% url 'ai_agents:assignment' item.pk %}" class="row">
+          {% csrf_token %}<input type="hidden" name="agent" value="{{ item.agent }}">
+          <span class="muted">{{ item.action }}</span>
+          {% if item.agent == "treasurer" or item.agent == "quartermaster" %}
+            <span class="tag">Faqat hisobot · To‘lov qilinmaydi</span>
+          {% elif item.agent == "secretary" and not ai_ready %}
+            <span class="tag warn">Qoralama uchun AI provayderini ulang</span>
+          {% endif %}
+          {% if item.documents != None %}
+            <select name="document" required class="field-input" aria-label="Hujjat">
+              <option value="">Hujjatni tanlang</option>
+              {% for doc in item.documents %}<option value="{{ doc.pk }}">{{ doc.project.name }} · {{ doc.name }}</option>{% endfor %}
+            </select>
+            {% if item.agent == "translator" %}
+              <select class="field-input" name="language" required aria-label="Til"><option value="">Tarjima tili</option><option value="ru">Ruscha</option><option value="en">Inglizcha</option><option value="zh">Xitoycha</option></select>
+            {% endif %}
+            {% if not item.documents %}<a href="{% url 'documents:upload' %}">Mos fayl yuklang</a>{% endif %}
+            {% if not item.online %}<span class="tag warn">Ishchi kompyuter ulanganda bajariladi</span>{% endif %}
+          {% elif item.agent == "archivist" %}
+            <input name="query" class="field-input" placeholder="Hujjat yoki loyiha nomi" required>
+          {% endif %}
+          <button name="action" value="run" class="btn btn-primary btn-sm" {% if item.documents != None and not item.documents or item.agent == "secretary" and not ai_ready %}disabled{% endif %}>Boshlash</button>
+        </form>
+        {% endif %}
+        <details {% if not item.agent %}open{% endif %}><summary class="muted">Ijrochini tanlash</summary>
+          <form method="post" class="row" style="margin-top:10px" action="{% url 'ai_agents:assignment' item.pk %}">
+            {% csrf_token %}
+            <select name="agent" required class="field-input" aria-label="Ijrochi">
+              <option value="">Agentni tanlang</option>
+              {% for key,name in agents.items %}<option value="{{ key }}" {% if item.agent == key %}selected{% endif %}>{{ name }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-secondary btn-sm" name="action" value="assign">Biriktirish</button>
+          </form>
+        </details>
+      {% endif %}
+    </article>
+    {% empty %}<p class="muted">Topshiriqlar yo‘q.</p>{% endfor %}
+    <nav class="row">
+      {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">← Oldingi</a>{% endif %}
+      {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">Keyingi →</a>{% endif %}
+    </nav>
+  </section>
+</div>
+{% endblock %}

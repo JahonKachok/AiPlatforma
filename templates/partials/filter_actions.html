@@ -1,0 +1,7 @@
+{% load i18n %}
+<button type="submit" class="btn btn-secondary btn-sm" title="{% trans 'Filter' %}" aria-label="{% trans 'Filter' %}">
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h18l-7 9v6l-4 2v-8Z"/></svg>
+</button>
+<a class="btn btn-ghost btn-sm" href="{{ reset|default:request.path }}" title="{% trans 'Reset' %}" aria-label="{% trans 'Reset' %}">
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 9l2-5H3l7 9v8l4-2v-6M16 13l6 6m0-6-6 6"/></svg>
+</a>

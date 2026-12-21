@@ -3,10 +3,11 @@
 {% block title %}{% trans "Upload document" %}{% endblock %}
 {% block page_title %}{% trans "Upload document" %}{% endblock %}
 {% block content %}
-<form method="post" enctype="multipart/form-data" class="card max-w-xl space-y-4 p-6">
+<form action="{% url 'documents:upload' %}" method="post" enctype="multipart/form-data" class="card max-w-xl space-y-4 p-6">
   {% csrf_token %}
+  {{ form.non_field_errors }} {{ form.section.errors }} {{ form.version.errors }}
   {% for field in form %}
-    <div>
+    <div {% if field.name == "section" or field.name == "version" %}hidden{% endif %}>
       <label class="field-label inline-flex items-center" for="{{ field.id_for_label }}">{% include "partials/field_label_info.html" %}</label>
       {{ field }}
       {% if field.errors %}<p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ field.errors|join:", " }}</p>{% endif %}
@@ -17,4 +18,26 @@
     <a href="{% url 'documents:list' %}" class="btn btn-secondary btn-md">{% trans "Cancel" %}</a>
   </div>
 </form>
+{{ options|json_script:"disciplines" }}
+{{ objects|json_script:"objects" }}
+<script>
+  const project = document.getElementById('id_project'), objectSelect = document.getElementById('id_sub_object');
+  const discipline = document.getElementById('id_assignment');
+  function populate(select, rows) {
+    const old = select.value;
+    select.replaceChildren(new Option('—', ''), ...rows.map(r => new Option(r.name, r.id)));
+    if (rows.some(r => r.id === old)) select.value = old;
+  }
+  function showDisciplines() {
+    populate(discipline, JSON.parse(document.getElementById('disciplines').textContent).filter(r => r.object === objectSelect.value));
+    discipline.required = !!objectSelect.value;
+  }
+  function showObjects() {
+    populate(objectSelect, JSON.parse(document.getElementById('objects').textContent).filter(r => r.project === project.value));
+    showDisciplines();
+  }
+  project.addEventListener('change', showObjects);
+  objectSelect.addEventListener('change', showDisciplines);
+  showObjects();
+</script>
 {% endblock %}

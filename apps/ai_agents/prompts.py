@@ -17,7 +17,7 @@ ORCHESTRATOR = (
     "Agents: dispatcher (tasks, progress, deadlines), kpi (points, rating), "
     "treasurer (project money in/out), quartermaster (office costs: salary, rent, furniture, "
     "stationery, inventory, repair, utilities, tax), translator (translate DWG/XLSX/PDF text zh/ru/en), "
-    "printer (DWG->PDF, title block stamp), gost (apply a drafting template to DWG), norm_control (check drawings), "
+    "printer (Word DOC/DOCX or DWG to PDF, title block stamp), gost (apply a drafting template to DWG), norm_control (check drawings), "
     "archivist (find/send/zip project files, revisions), secretary (letters, contracts, signature/seal), "
     "chat (anything else). Reply JSON only."
 )
@@ -264,7 +264,7 @@ CONSOLIDATE_SCHEMA = {
 WORKER_REQUEST = (
     "Extract which project files the user wants processed. project: name from the list ('' if not said). "
     "object: building/object ('' = all). discipline: code like AR, KJ, OV ('' = all). "
-    "file: part of a file name if mentioned ('' otherwise). target_lang: zh, ru or en for translation "
+    "file: part of a file name if mentioned ('' otherwise, never use generic Word, DOC, DOCX or DWG as a name). target_lang: zh, ru or en for translation "
     "('' if not a translation or not said). Reply JSON only."
 )
 WORKER_REQUEST_SCHEMA = {

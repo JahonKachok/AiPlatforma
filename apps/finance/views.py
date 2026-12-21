@@ -745,6 +745,54 @@ def employee_contract_delete(request, pk):
 
 
 @login_required
+@transaction.atomic
+def payroll_batch(request):
+    from django import forms
+
+    target = _finance_home_url("payroll")
+    if request.method != "POST":
+        return redirect(target)
+    ids = set(request.POST.getlist("contract"))
+    if not ids or not all(_valid_uuid(pk) for pk in ids):
+        messages.error(request, _("Select employees."))
+        return redirect(target)
+    eligible = _salary_contracts(visible_projects_for(request.user)).filter(pk__in=ids)
+    contracts = list(EmployeeContract.objects.select_for_update().filter(pk__in=eligible).order_by("pk"))
+    if len(contracts) != len(ids):
+        raise PermissionDenied
+    for contract in contracts:
+        _ensure_salary_editor(request.user, contract)
+    if request.POST.get("action") == "edit" and len(contracts) == 1:
+        contract = contracts[0]
+        try:
+            contract.amount = forms.FloatField(min_value=max(0, contract.paid)).clean(request.POST.get("amount"))
+        except forms.ValidationError:
+            messages.error(request, _("Salary cannot be less than the amount already paid."))
+            return redirect(target)
+        contract.save(update_fields=["amount", "updated_at"])
+        messages.success(request, _("Salary updated."))
+    elif request.POST.get("action") == "pay":
+        account = request.POST.get("account")
+        if account not in ACCOUNT_CURRENCY or any(
+            c.currency != ACCOUNT_CURRENCY[account] or c.balance <= 0
+            or request.POST.get(str(c.pk)) != str(c.balance) for c in contracts
+        ):
+            messages.error(request, _("Check balances and select one account matching all salary currencies."))
+            return redirect(target)
+        for c in contracts:
+            FinancialRecord.objects.create(
+                project=c.project, sub_object=c.sub_object or c.pod_object,
+                type=RecordType.PAYMENT, account=account, amount=c.balance, currency=c.currency,
+                description=_("Salary payment — %(employee)s") % {"employee": c.user.get_short_name()},
+                date=timezone.localdate(), status=RecordStatus.CONFIRMED, created_by=request.user,
+            )
+            c.paid = c.amount
+            c.save(update_fields=["paid", "updated_at"])
+        messages.success(request, _("Payment recorded."))
+    return redirect(target)
+
+
+@login_required
 def employee_contract_pay(request):
     if request.method != "POST":
         return redirect(_finance_home_url("payroll"))

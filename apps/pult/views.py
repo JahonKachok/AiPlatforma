@@ -71,7 +71,23 @@ def api_data(request, body):
 @require_POST
 @api
 def api_create(request, body):
+    upload = request.FILES.get("file")
+    if request.content_type == "multipart/form-data":
+        try:
+            body = json.loads(request.POST.get("task_data", ""))
+        except ValueError:
+            raise PultError("Некорректные данные задачи.")
+        if not isinstance(body, dict):
+            raise PultError("Некорректные данные задачи.")
+    if upload:
+        from apps.tasks.forms import TaskAttachmentForm
+        form = TaskAttachmentForm({}, {"file": upload})
+        if not form.is_valid():
+            raise PultError(str(form.errors.as_text()))
     _task, wf = services.create_task(request.user, body)
+    if upload:
+        from apps.tasks.views import _save_attachment
+        _save_attachment(request, _task, upload)
     return {"id": wf.number}
 
 

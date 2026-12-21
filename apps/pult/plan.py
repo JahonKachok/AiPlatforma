@@ -641,6 +641,8 @@ def apply_sync(user, data, finance_allowed):
         wf.days = int(item["days"]) if str(item.get("days") or "").isdigit() else None
         wf.amount = float(item["amount"]) if item.get("amount") not in (None, "") else None
         save_workflow(task, wf)
+        from apps.tasks.services import platform_section
+        platform_section(task)
         log_status(task, wf, user, "Черновик: из состава проекта")
         ensure_project_member(project, assignee)
         task_map[item.get("id")] = wf.number

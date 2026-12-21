@@ -9,6 +9,25 @@ import uuid
 from django.db import models
 
 
+class AgentAssignment(models.Model):
+    owner = models.ForeignKey("accounts.User", on_delete=models.CASCADE)
+    batch = models.UUIDField(default=uuid.uuid4)
+    position = models.PositiveSmallIntegerField(default=0)
+    brief = models.TextField(max_length=2000)
+    agent = models.CharField(max_length=32, blank=True)
+    result = models.TextField(blank=True)
+    job = models.OneToOneField("worker.WorkerJob", null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["owner", "batch", "position"], name="unique_agent_batch_item"),
+        ]
+
+
 class AILog(models.Model):
     class Status(models.TextChoices):
         SUCCESS = "success", "Muvaffaqiyatli"

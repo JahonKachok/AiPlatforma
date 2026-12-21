@@ -6,7 +6,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.accounts.models import User
-from apps.projects.models import Project, ProjectMember
+from apps.projects.models import Project, ProjectMember, SubObject
 from apps.projects.permissions import visible_projects_for
 from apps.tasks.permissions import can_manage_task
 
@@ -115,6 +115,10 @@ def build_payload(user):
         **inquiries.payload(user),
         "progress": progress,
         "people": _people(),
+        "objects": [
+            {"id": str(o.pk), "name": o.name, "project": o.project.name}
+            for o in SubObject.objects.filter(project__in=projects).select_related("project")
+        ],
         "projects": [
             {"name": p.name, "status": "Закрыт" if p.status in CLOSED_PROJECT else "Открыт",
              "client": p.client_name or "", "full": p.description or p.name,

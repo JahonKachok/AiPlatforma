@@ -54,6 +54,19 @@ class TaskForm(StyledFormMixin, forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         project, section, assignee = cleaned.get("project"), cleaned.get("section"), cleaned.get("assignee")
+        if project and "object" in self.data:
+            from django.core.exceptions import ValidationError
+            obj_id = self.data.get("pod_object") or self.data.get("object")
+            try:
+                obj = project.sub_objects.get(pk=obj_id) if obj_id else None
+            except (ValidationError, project.sub_objects.model.DoesNotExist):
+                self.add_error("project", _("The object must belong to the selected project."))
+            else:
+                if obj and section and section.sub_object_id != obj.pk:
+                    self.add_error("section", _("Select a discipline of this object."))
+                self.instance.sub_object = obj if not section else None
+        elif project and project.pk != self.instance.project_id:
+            self.instance.sub_object = None
         if section and project and section.project_id != project.id:
             self.add_error("section", _("This section doesn't belong to the selected project."))
         if section and assignee and not assignee.disciplines.filter(pk=section.discipline_id).exists():

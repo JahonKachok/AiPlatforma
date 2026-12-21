@@ -20,6 +20,7 @@ from apps.telegram_bot.texts import t
 
 from . import learning, prompts
 from .models import AgentMemory, PendingAction
+from .printing import printer_kinds, word_pdf
 from .services import ask_json
 
 PENDING_TTL = timedelta(hours=24)
@@ -153,6 +154,8 @@ def route(text):
         return "quartermaster" if _OFFICE.search(text) or _SUPPLY_ITEMS.search(text) else "treasurer"
     if _SUPPLY_ASK.search(text) and _SUPPLY_ITEMS.search(text):
         return "supply"
+    if word_pdf(text):
+        return "printer"
     for agent, rx in _WORKER:
         if rx.search(text):
             return agent
@@ -620,7 +623,7 @@ def _worker(user, lang, text, agent):
     navbatga qo'yiladi; Sekretar — xat qoralamasi (secretary.py)."""
     from apps.documents.services import file_basename
     from apps.worker.models import JobKind
-    from apps.worker.services import accepts, create_job, is_online
+    from apps.worker.services import accepts, create_job, online_kinds
 
     if agent == "secretary":
         from .secretary import draft
@@ -647,9 +650,12 @@ def _worker(user, lang, text, agent):
         "drawing_pipeline": (JobKind.DWG_TRANSLATE,),
         "gost": (JobKind.GOST_FORMAT,),
         "translator": (JobKind.DWG_TRANSLATE, JobKind.XLSX_TRANSLATE),
-        "printer": (JobKind.DWG_PRINT,),
+        "printer": printer_kinds(text),
         "norm_control": (JobKind.NORM_CONTROL,),
     }[agent]
+    # Keep unqualified project-wide print commands scoped to drawings.
+    if agent == "printer" and not data["file"] and len(kinds) > 1:
+        kinds = (JobKind.DWG_PRINT,)
     jobs = []
     for doc in docs[:200]:
         kind = next((k for k in kinds if accepts(k, file_basename(doc))), None)
@@ -658,6 +664,8 @@ def _worker(user, lang, text, agent):
         if agent == "drawing_pipeline":
             jobs.append(create_job(kind, doc, user, params={"target_lang": "ru", "preserve_english": True},
                                    then="drawing_pipeline"))
+        elif kind == JobKind.DOCX_TO_PDF:
+            jobs.append(create_job(kind, doc, user, params={"separate_output": True}))
         else:
             jobs.append(create_job(kind, doc, user,
                                    params={"target_lang": data["target_lang"]} if agent == "translator" else {}))
@@ -670,4 +678,5 @@ def _worker(user, lang, text, agent):
 
     journal.record(user, agent, "worker_jobs", f"🏭 {project.name}: {created} × {jobs[0].get_kind_display()}",
                    {"kind": "jobs", "jobs": [str(j.pk) for j in jobs]})
-    return Reply(t("ag.jobs_queued" if is_online() else "ag.jobs_queued_offline", lang, count=created))
+    online = {job.kind for job in jobs}.issubset(online_kinds())
+    return Reply(t("ag.jobs_queued" if online else "ag.jobs_queued_offline", lang, count=created))

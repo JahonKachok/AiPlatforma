@@ -38,9 +38,7 @@
         <span aria-hidden="true">—</span>
         <label class="fin-sr" for="fin-to">{% trans "To" %}</label>
         <input type="date" id="fin-to" name="to" value="{{ filter_to }}" onchange="this.form.submit()">
-        {% if filter_from or filter_to %}
-          <a href="?tab={{ tab }}" class="fin-link-reset" style="margin-left:.25rem;color:var(--fin-muted)">{% trans "Reset" %}</a>
-        {% endif %}
+        {% with reset="?tab="|add:tab %}{% include "partials/filter_actions.html" %}{% endwith %}
       </form>
 
       <a class="btn btn-secondary btn-sm flex items-center" style="gap:.375rem" href="{% url 'finance:cash_flow_export' %}">
@@ -170,47 +168,6 @@
     </div>
   </div>
 
-  <!-- Filter bar -->
-  <form method="get" class="fin-card fin-filterbar fin-reveal" id="payroll-filters" style="--d: 300ms">
-    <input type="hidden" name="tab" value="payroll">
-    <input type="hidden" name="from" value="{{ filter_from }}">
-    <input type="hidden" name="to" value="{{ filter_to }}">
-
-    <span class="fin-filter-title">
-      <svg class="fin-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/></svg>
-      {% trans "Filter" %}
-    </span>
-
-    <label class="fin-field">
-      <span class="fin-field-label">{% trans "Employee" %}</span>
-      <select name="employee" class="fin-select" onchange="this.form.submit()">
-        <option value="">{% trans "All employees" %}</option>
-        {% for e in employees %}<option value="{{ e.pk }}" {% if filter_employee == e.pk|stringformat:"s" %}selected{% endif %}>{{ e.get_short_name }}</option>{% endfor %}
-      </select>
-    </label>
-
-    <label class="fin-field">
-      <span class="fin-field-label">{% trans "Discipline" %}</span>
-      <select name="discipline" class="fin-select" onchange="this.form.submit()">
-        <option value="">{% trans "All disciplines" %}</option>
-        {% for d in disciplines %}<option value="{{ d.pk }}" {% if filter_discipline == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.code }} — {{ d.name }}</option>{% endfor %}
-      </select>
-    </label>
-
-    <div class="fin-filter-end">
-      <noscript><button type="submit" class="btn btn-primary btn-sm">{% trans "Apply filters" %}</button></noscript>
-      {% if has_payroll_filter %}
-        <a href="?tab=payroll" class="btn btn-secondary btn-sm">{% trans "Reset" %}</a>
-      {% endif %}
-    </div>
-  </form>
-
-  <!-- Primary payroll actions -->
-  <div class="fin-actionrow fin-reveal" style="--d: 340ms">
-    <button type="button" class="btn btn-secondary btn-sm" data-modal-open="employee-contract-modal">{% trans "+ Assign salary" %}</button>
-    <button type="button" class="btn btn-primary btn-sm" data-modal-open="employee-contract-pay-modal">{% trans "Give salary" %}</button>
-  </div>
-
   <!-- Analytics: payments over time + fund structure -->
   <div class="fin-main-grid">
     <section class="fin-card fin-reveal" style="--d: 380ms" aria-labelledby="fin-pay-title">
@@ -308,12 +265,59 @@
       </div>
     </header>
 
+  <!-- Filter bar -->
+  <form method="get" class="fin-card fin-filterbar fin-reveal" id="payroll-filters" style="--d: 300ms">
+    <input type="hidden" name="tab" value="payroll">
+    <input type="hidden" name="from" value="{{ filter_from }}">
+    <input type="hidden" name="to" value="{{ filter_to }}">
+
+    <span class="fin-filter-title">
+      <svg class="fin-ico" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/></svg>
+      {% trans "Filter" %}
+    </span>
+
+    <label class="fin-field">
+      <span class="fin-field-label">{% trans "Employee" %}</span>
+      <select name="employee" class="fin-select" onchange="this.form.submit()">
+        <option value="">{% trans "All employees" %}</option>
+        {% for e in employees %}<option value="{{ e.pk }}" {% if filter_employee == e.pk|stringformat:"s" %}selected{% endif %}>{{ e.get_short_name }}</option>{% endfor %}
+      </select>
+    </label>
+
+    <label class="fin-field">
+      <span class="fin-field-label">{% trans "Discipline" %}</span>
+      <select name="discipline" class="fin-select" onchange="this.form.submit()">
+        <option value="">{% trans "All disciplines" %}</option>
+        {% for d in disciplines %}<option value="{{ d.pk }}" {% if filter_discipline == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.code }} — {{ d.name }}</option>{% endfor %}
+      </select>
+    </label>
+
+    <div class="fin-filter-end">
+      {% include "partials/filter_actions.html" with reset="?tab=payroll" %}
+    </div>
+  </form>
+
+  <!-- Primary payroll actions -->
+  <div class="fin-actionrow fin-reveal" style="--d: 340ms">
+    <button type="button" class="btn btn-secondary btn-sm" data-modal-open="employee-contract-modal">{% trans "+ Assign salary" %}</button>
+    <button type="button" class="btn btn-primary btn-sm" data-modal-open="employee-contract-pay-modal">{% trans "Give salary" %}</button>
+  </div>
+
     {% if payroll_rows %}
+      <form id="pay-selected" method="post" action="{% url 'finance:payroll_batch' %}" class="fin-actionrow"
+            onsubmit="return confirm('Выплатить весь остаток выбранным сотрудникам?')">
+        {% csrf_token %}
+        <select name="account" class="fin-select" required aria-label="Счёт">
+          <option value="">Выберите счёт</option><option value="uzs_bank">UZS · Банк</option>
+          <option value="usd_bank">USD · Банк</option><option value="usd_cash">USD · Касса</option>
+        </select>
+        <button class="btn btn-primary btn-sm" name="action" value="pay">Выплатить выбранным</button>
+      </form>
       <div class="fin-table-scroll">
         <table class="fin-table fin-table-payroll">
           <thead>
             <tr>
-              <th scope="col" class="fin-th-left">{% trans "Employee" %}</th>
+              <th scope="col" class="fin-th-left"><input type="checkbox" aria-label="Выбрать всех" onchange="document.querySelectorAll('[data-pay-row]').forEach(el => el.checked=this.checked)"> {% trans "Employee" %}</th>
               <th scope="col" class="fin-th-left">{% trans "Discipline" %}</th>
               <th scope="col">{% trans "Salary" %}</th>
               <th scope="col">{% trans "Paid" %}</th>
@@ -327,6 +331,10 @@
               {% with ec=row.contract %}
               <tr>
                 <td>
+                  {% if ec.balance > 0 %}
+                    <input type="checkbox" form="pay-selected" data-pay-row name="contract" value="{{ ec.pk }}" aria-label="{{ ec.user.full_name }}">
+                    <input type="hidden" form="pay-selected" name="{{ ec.pk }}" value="{{ ec.balance|stringformat:'s' }}">
+                  {% endif %}
                   <span class="fin-emp">
                     <span class="fin-avatar" style="background-color: {{ ec.user.full_name|avatar_color }};" aria-hidden="true">{{ ec.user.full_name|initials }}</span>
                     <span class="fin-emp-text">
@@ -363,6 +371,12 @@
                       <svg class="fin-ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5h.01M12 12h.01M12 19h.01"/></svg>
                     </button>
                     <div class="fin-dd-menu" data-open="false" role="menu">
+                      <form method="post" action="{% url 'finance:payroll_batch' %}" onsubmit="const v=prompt('Новая зарплата ({{ ec.currency }})',this.elements.amount.value); if(!v)return false; this.elements.amount.value=v">
+                        {% csrf_token %}
+                        <input type="hidden" name="contract" value="{{ ec.pk }}">
+                        <input type="hidden" name="amount" value="{{ ec.amount|stringformat:'s' }}">
+                        <button type="submit" class="fin-dd-item" name="action" value="edit">Изменить зарплату</button>
+                      </form>
                       {% if ec.balance > 0 %}
                         <button type="button" class="fin-dd-item" role="menuitem"
                                 data-modal-open="employee-contract-pay-modal" data-contract-id="{{ ec.pk }}">
@@ -489,8 +503,7 @@
       </div>
     </div>
     <div class="mt-4 flex justify-end gap-2 border-t border-gray-200 dark:border-gray-700 pt-3">
-      <a href="?tab=cash_flow&month={{ filter_month }}" class="btn btn-secondary btn-sm">{% trans "Reset" %}</a>
-      <button type="submit" class="btn btn-primary btn-sm">{% trans "Apply filters" %}</button>
+      {% include "partials/filter_actions.html" with reset="?tab=cash_flow" %}
     </div>
   </form>
 
@@ -583,8 +596,7 @@
       </div>
     </div>
     <div class="mt-4 flex justify-end gap-2 border-t border-gray-200 dark:border-gray-700 pt-3">
-      <a href="?tab=admin_expenses" class="btn btn-secondary btn-sm">{% trans "Reset" %}</a>
-      <button type="submit" class="btn btn-primary btn-sm">{% trans "Apply filters" %}</button>
+      {% include "partials/filter_actions.html" with reset="?tab=admin_expenses" %}
     </div>
   </form>
 

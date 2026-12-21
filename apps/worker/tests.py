@@ -54,6 +54,77 @@ def png(color=(0, 0, 255, 120)):
 
 
 class TextFitTests(SimpleTestCase):
+    def test_coordinator_print_merges_paper_layouts_in_tab_order_without_stamping(self):
+        from types import SimpleNamespace
+        from pypdf import PdfReader
+        from worker.handlers.autocad import dwg_print
+
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root, True)
+        source = root / "plan.dwg"
+        source.write_bytes(b"input")
+        layouts = [SimpleNamespace(Name=name, TabOrder=i, ModelType=i == 0)
+                   for i, name in [(2, "Second"), (0, "Model"), (1, "First")]]
+        with mock.patch("worker.handlers.autocad.Drawing") as drawing, \
+                mock.patch("worker.handlers.autocad._com", side_effect=lambda fn, *args: fn(*args)), \
+                mock.patch("worker.handlers.autocad._fill_stamp") as stamp:
+            doc = drawing.return_value.__enter__.return_value
+            doc.Layouts.Count = len(layouts)
+            doc.Layouts.Item.side_effect = layouts.__getitem__
+
+            def plot(filename):
+                Path(filename).write_bytes(pdf_with((100, 300, doc.ActiveLayout.Name)))
+                return True
+
+            doc.Plot.PlotToFile.side_effect = plot
+            output = dwg_print({"params": {"separate_output": True}}, source, None)
+            drawing.assert_called_once_with(source, save=False)
+            stamp.assert_not_called()
+        self.assertEqual([p.extract_text().strip() for p in PdfReader(output.file).pages], ["First", "Second"])
+        self.assertEqual(source.read_bytes(), b"input")
+
+    def test_separate_drawing_uses_copy_and_checks_frame(self):
+        from types import SimpleNamespace
+        from worker.handlers.gost import format_drawing
+
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root, True)
+        source, profile = root / "input.dwg", root / "profile.json"
+        source.write_bytes(b"original")
+        rule = {"frame_block": "border", "stamp_block": "stamp", "page_setup": "A3", "attributes": {}}
+        profile.write_text(json.dumps({"fonts": {"Text": "note.shx"}, "media": {"A3": rule}}))
+        blocks = [SimpleNamespace(ObjectName="AcDbBlockReference", EffectiveName=name, HasAttributes=False)
+                  for name in ("border", "stamp")]
+        layout = SimpleNamespace(Name="Sheet", ModelType=False, TabOrder=1, Block=blocks,
+                                 CanonicalMediaName="A3", CopyFrom=mock.Mock())
+        with mock.patch("worker.handlers.gost.Drawing") as drawing:
+            doc = drawing.return_value.__enter__.return_value
+            doc.Layouts.Count, doc.Layouts.Item.return_value = 1, layout
+            job = {"file_name": source.name, "params": {"separate_output": True}}
+            ctx = SimpleNamespace(gost_profile=profile)
+            output = format_drawing(job, source, ctx)
+            self.assertNotEqual(output.file, source)
+            drawing.assert_called_once_with(output.file, save=True)
+            blocks.append(blocks[0])
+            with self.assertRaisesRegex(ValueError, "multiple blocks named border"):
+                format_drawing(job, source, ctx)
+        self.assertEqual(source.read_bytes(), b"original")
+
+    def test_vector_outside_frame_is_reported_without_ai(self):
+        from reportlab.pdfgen.canvas import Canvas
+        from worker.handlers.normcontrol import norm_control
+
+        path = Path(tempfile.mkdtemp()) / "drawing.pdf"
+        self.addCleanup(shutil.rmtree, path.parent, True)
+        canvas = Canvas(str(path))
+        canvas.line(90, 300, 5, 300)
+        canvas.rect(100, 300, 50, 50)
+        canvas.save()
+        ctx = mock.Mock()
+        out = norm_control({"file_name": path.name, "params": {"separate_output": True}}, path, ctx)
+        self.assertEqual(sum("stroke outside" in row["issue"] for row in out.result["remarks"]), 1)
+        ctx.ai.assert_not_called()
+
     def test_gost_profile_uses_named_setup_and_preserves_completed_stamp(self):
         from types import SimpleNamespace
         from worker.handlers.gost import apply_profile
@@ -209,6 +280,19 @@ class WorkerApiTests(TestCase):
         self.assertEqual(self.doc.versions.count(), 2)  # shtamp to'ldirilgan DWG — yangi reviziya
         self.assertEqual(self.send_doc.call_args.args[2], "plan 1.pdf")
 
+    def test_coordinator_always_keeps_source_and_creates_separate_documents(self):
+        from .services import finish
+
+        for kind in (JobKind.GOST_FORMAT, JobKind.DWG_PRINT, JobKind.NORM_CONTROL):
+            task = create_job(kind, self.doc, self.user, params={"separate_output": True})
+            task = claim("test-worker", [kind])
+            job = finish(task, True, result={"remarks": []}, data=b"copy", source_data=b"stamp")
+            self.assertEqual(job.status, JobStatus.DONE)
+            self.assertNotEqual(job.result_document_id, self.doc.pk)
+        self.assertEqual(self.doc.versions.count(), 1)
+        self.send.assert_not_called()
+        self.send_doc.assert_not_called()
+
     def test_translation_keeps_file_name_as_revision(self):
         job = create_job(JobKind.DWG_TRANSLATE, self.doc, self.user, params={"target_lang": "zh"})
         claim("pc1")
@@ -268,6 +352,35 @@ class WorkerApiTests(TestCase):
             reply = orchestrator.handle(self.user, "Zavod AR chizmalarini PDF qil", "uz")
         self.assertIn("1", reply.text)
         self.assertEqual(WorkerJob.objects.get().kind, JobKind.DWG_PRINT)
+
+    def test_word_pdf_and_secretary_jobs_have_separate_queues(self):
+        from apps.ai_agents import monitoring, orchestrator
+
+        doc = Document.objects.create(project=self.project, section=self.section, name="Report",
+                                      uploaded_by=self.user, file=SimpleUploadedFile("Report.docx", b"source"))
+        DocumentVersion.objects.create(document=doc, file=doc.file.name, version_number="1", uploaded_by=self.user)
+        data = {"project": "Zavod", "object": "", "discipline": "AR", "file": "", "target_lang": ""}
+        with mock.patch("apps.ai_agents.orchestrator.ask_json", return_value=data):
+            orchestrator.handle(self.user, "Zavod AR Word fayllarini PDFga o‘tkaz", "uz")
+        job = WorkerJob.objects.get()
+        self.assertEqual((job.kind, job.document_id, job.then), (JobKind.DOCX_TO_PDF, doc.pk, ""))
+        self.assertEqual(orchestrator.route("Переведи отчёт.docx в PDF"), "printer")
+        review = create_job(JobKind.DOCX_TO_PDF, doc, self.user, then="secretary_review")
+        stations = {s["key"]: s for s in monitoring.office_stations()["stations"]}
+        for key, expected in [("printer", job), ("secretary", review)]:
+            self.assertEqual(stations[key]["queued"], 1)
+            events = monitoring.monitor_context({"feed": "jobs", "agent": key})["events"]
+            self.assertEqual(list(events), [expected])
+        self.post("claim", {"worker": "word", "kinds": ["docx_to_pdf"]})
+        with mock.patch("apps.ai_agents.secretary.request_approval") as approve:
+            self.client.post(reverse("worker:result", args=[job.pk]), {
+                "ok": "1", "file": SimpleUploadedFile("Report.pdf", pdf_with((100, 100, "Result")))}, **self.auth)
+            approve.assert_not_called()
+        job.refresh_from_db()
+        self.assertEqual(job.status, JobStatus.DONE)
+        self.assertTrue(job.result_document.original_name.endswith(".pdf"))
+        self.assertEqual(doc.versions.count(), 1)
+        self.send_doc.assert_not_called()
 
     def test_drawing_pipeline_chains_revisions_and_skips_duplicate_result(self):
         from apps.ai_agents import orchestrator

@@ -5495,8 +5495,8 @@ msgstr "Переводит надписи в DWG и текст в таблица
 msgid "PDF printer"
 msgstr "Печатник"
 
-msgid "Fills existing stamps and merges drawing layouts into a PDF."
-msgstr "Заполняет существующие штампы и объединяет листы чертежа в PDF."
+msgid "Converts Word files (DOC, DOCX) and DWG layouts to PDF."
+msgstr "Преобразует документы Word (DOC, DOCX) и листы чертежей DWG в PDF."
 
 msgid "GOST formatter"
 msgstr "Оформитель ГОСТ"

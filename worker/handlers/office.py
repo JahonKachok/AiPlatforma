@@ -1,6 +1,8 @@
-"""Word va Excel: DOCX -> PDF (Sekretar), Excel tarjimasi."""
+"""Word (DOC/DOCX) to PDF for Printer and Secretary, plus Excel translation."""
 import shutil
 import subprocess
+import tempfile
+from pathlib import Path
 
 from ..common import Output, RetryableError
 from ..textfit import detect_lang, max_len, needs_translation
@@ -9,29 +11,63 @@ WD_FORMAT_PDF = 17
 BATCH = 150
 
 
-def docx_to_pdf(job, source, ctx):
-    out = source.with_suffix(".pdf")
+def _word_export(source, out):
     try:
         import pythoncom
         import win32com.client
-
-        pythoncom.CoInitialize()
-        word = win32com.client.DispatchEx("Word.Application")
-        word.Visible = False
-        try:
-            doc = word.Documents.Open(str(source), ReadOnly=True)
-            doc.ExportAsFixedFormat(str(out), WD_FORMAT_PDF)
-            doc.Close(False)
-        finally:
-            word.Quit()
-            pythoncom.CoUninitialize()
     except ImportError:
-        soffice = shutil.which("soffice") or shutil.which("libreoffice")
-        if not soffice:
-            raise RetryableError("neither MS Word nor LibreOffice is installed")
-        subprocess.run([soffice, "--headless", "--convert-to", "pdf", "--outdir", str(source.parent), str(source)],
-                       check=True, timeout=300)
-    return Output(file=out)
+        return False
+    pythoncom.CoInitialize()
+    try:
+        try:
+            word = win32com.client.DispatchEx("Word.Application")
+        except pythoncom.com_error:
+            return False
+        try:
+            word.Visible = False
+            word.DisplayAlerts = 0
+            word.AutomationSecurity = 3  # msoAutomationSecurityForceDisable
+            update_links = word.Options.UpdateLinksAtOpen
+            try:
+                word.Options.UpdateLinksAtOpen = False
+                doc = word.Documents.Open(str(source), ReadOnly=True, AddToRecentFiles=False,
+                                          ConfirmConversions=False, Visible=False, PasswordDocument="")
+                try:
+                    doc.ExportAsFixedFormat(str(out), WD_FORMAT_PDF)
+                finally:
+                    doc.Close(False)
+            finally:
+                word.Options.UpdateLinksAtOpen = update_links
+        finally:
+            word.Quit(False)
+    finally:
+        pythoncom.CoUninitialize()
+    return True
+
+
+def docx_to_pdf(job, source, ctx):
+    source = source.resolve()
+    if source.suffix.lower() not in (".doc", ".docx"):
+        raise ValueError("Expected a DOC or DOCX file")
+    out = source.with_suffix(".pdf")
+    with tempfile.TemporaryDirectory(dir=source.parent) as tmp:
+        folder = Path(tmp)
+        generated = folder / out.name
+        if not _word_export(source, generated):
+            soffice = shutil.which("soffice") or shutil.which("libreoffice")
+            if not soffice:
+                raise RetryableError("MS Word yoki LibreOffice kerak.")
+            profile = (folder / "profile").as_uri()
+            subprocess.run([soffice, f"-env:UserInstallation={profile}", "--headless", "--convert-to",
+                            "pdf:writer_pdf_Export", "--outdir", str(folder), str(source)],
+                           check=True, timeout=300)
+        if not generated.is_file():
+            raise ValueError("PDF fayli yaratilmadi.")
+        with generated.open("rb") as pdf:
+            if pdf.read(5) != b"%PDF-":
+                raise ValueError("Yaroqsiz PDF fayli.")
+        generated.replace(out)
+    return Output(file=out, result={"summary": f"Word → PDF · {out.name}"})
 
 
 def xlsx_translate(job, source, ctx):

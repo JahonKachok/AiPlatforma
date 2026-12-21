@@ -1,66 +1,51 @@
 {% extends "base.html" %}
-{% load i18n core_extras document_extras %}
+{% load i18n core_extras document_extras static %}
 {% block title %}{% trans "Documents" %}{% endblock %}
-{% block page_title %}{% trans "Documents" %}{% endblock %}
-{% block page_help %}{% trans "Store every project document (drawings, estimates, contracts), keep their versions, and move them through approval." as help_text %}{% with text=help_text %}{% include "partials/static_info.html" %}{% endwith %}{% endblock %}
-{% block extra_head %}
-<style>
-  /* Telegram'ga yuborish bloki: avval oluvchi, keyin tugma — alohida ajratilgan */
-  .doc-tg { border: 1px solid #7dd3fc; background: #f0f9ff; }
-  .dark .doc-tg { border-color: #0369a1; background: rgba(8, 47, 73, 0.4); }
-  .doc-tg-ico { color: #0284c7; }
-  .doc-tg-step { color: #075985; }
-  .dark .doc-tg-ico, .dark .doc-tg-step { color: #7dd3fc; }
-  [data-bulk-bar] button:disabled { opacity: .5; cursor: not-allowed; }
-  .doc-folder { display: inline-flex; vertical-align: middle; padding: 2px; border-radius: 4px; }
-  .doc-folder svg { width: 1rem; height: 1rem; }
-  .doc-folder:hover { background: rgba(100, 116, 139, .15); }
-  .doc-folder-local { color: #d97706; }
-  .doc-drive-off { margin: 0 0 .75rem; font-size: .75rem; color: #b45309; }
-  .dark .doc-drive-off { color: #fcd34d; }
-  .dark .doc-folder-local { color: #fbbf24; }
-</style>
-{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static_v 'css/document-registry.css' %}">{% endblock %}
 {% block content %}
-{# «Загрузить» — tepada, holatlar qatorining o'ng chetida. #}
-<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-  <div class="flex flex-wrap gap-2 text-sm">
-    <span class="badge badge-default">{% trans "Total" %}: {{ total }}</span>
-    {% for value, label in statuses %}
-      <span class="{{ value|document_status_badge }}">{{ label }}: {{ status_counts|get_item:value|default:0 }}</span>
-    {% endfor %}
+{% get_current_language as lang %}
+{% include "partials/side_panel.html" with panel_title="Загрузить документ" %}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="reg-file" viewBox="0 0 24 28">
+    <path fill="currentColor" d="M4 1h10v7a2 2 0 0 0 2 2h6v14a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V4a3 3 0 0 1 3-3M16 1l6 7h-6Z"/>
+    <path stroke="#154598" stroke-width="1.8" stroke-linecap="round" d="M7 14h10M7 19h8"/>
+  </symbol>
+</svg>
+<section class="registry">
+  <div class="reg-title">
+    <span class="reg-emblem"><svg width="34" height="39"><use href="#reg-file"/></svg></span>
+    <h1>{% if lang == "ru" %}Реестр документов{% else %}Hujjatlar reyestri{% endif %}</h1>
+    <details class="reg-info">
+      <summary aria-label="{% trans 'Total' %}">i</summary>
+      <div><b>{% trans "Total" %}: {{ total }}</b>
+        {% for value,label in statuses %}<span class="reg-status" data-state="{{ value }}">{{ label }}: {{ status_counts|get_item:value|default:0 }}</span>{% endfor %}
+      </div>
+    </details>
+    <a data-panel href="{% url 'documents:upload' %}" class="reg-upload" aria-label="{% trans 'Upload' %}">＋<span>{% trans "Upload" %}</span></a>
   </div>
-  <a href="{% url 'documents:upload' %}" class="btn btn-primary btn-md">{% trans "Upload" %}</a>
-</div>
-{% if not drive_configured %}
-  <p class="doc-drive-off">{% trans "Google Drive is not connected yet, so the folder icon opens the folder on the server. Connect it in Admin → Integrations (GOOGLE_DRIVE_CREDENTIALS, GOOGLE_DRIVE_ROOT_FOLDER_ID)." %}</p>
-{% endif %}
-
-<div class="mb-4">
-  <form method="get" class="flex flex-wrap items-center gap-2">
-    <input type="text" name="search" value="{{ filters.search }}" placeholder="{% trans 'Search...' %}" class="field-input w-48">
-    <select name="project" onchange="this.form.sub_object.value = ''; this.form.submit()" class="field-input w-auto" aria-label="{% trans 'Project' %}">
-      <option value="">{% trans "All projects" %}</option>
+  <form method="get" id="registry-filters">
+    <select name="project" onchange="this.form.sub_object.value = ''; syncObjects(this.value)" class="field-input w-auto" aria-label="{% trans 'Project' %}">
+      <option value="">{% trans "Project" %}</option>
       {% for project in projects %}
         <option value="{{ project.pk }}" {% if filters.project == project.pk|stringformat:"s" %}selected{% endif %}>{{ project.name }}</option>
       {% endfor %}
     </select>
     {% comment %} Filtr nomlari jadval ustunlari bilan bir xil: Объект → Дисциплина. «Исходные данные» — obyektlar
        ro'yxatida, uning turlari (АПЗ, Геология...) — disciplinalar ichida. {% endcomment %}
-    <select name="sub_object" onchange="this.form.submit()" class="field-input w-auto" aria-label="{% trans 'Object' %}">
-      <option value="">{% trans "All objects" %}</option>
+    <select name="sub_object" class="field-input w-auto" aria-label="{% trans 'Object' %}">
+      <option value="">{% trans "Object" %}</option>
       <option value="source" {% if filters.sub_object == "source" %}selected{% endif %}>{% trans "Source data" %}</option>
       {% regroup sub_objects by project as so_groups %}
       {% for group in so_groups %}
-        <optgroup label="{{ group.grouper.name }}">
+        <optgroup data-project="{{ group.grouper.pk }}" label="{{ group.grouper.name }}">
           {% for so in group.list %}
             <option value="{{ so.pk }}" {% if filters.sub_object == so.pk|stringformat:"s" %}selected{% endif %}>{% if so.parent %}{{ so.parent.name }} › {% endif %}{{ so.name }}</option>
           {% endfor %}
         </optgroup>
       {% endfor %}
     </select>
-    <select name="discipline" onchange="this.form.submit()" class="field-input w-auto" aria-label="{% trans 'Discipline' %}">
-      <option value="">{% trans "All disciplines" %}</option>
+    <select name="discipline" class="field-input w-auto" aria-label="{% trans 'Discipline' %}">
+      <option value="">{% trans "Discipline" %}</option>
       {% for d in disciplines %}
         <option value="{{ d.pk }}" {% if filters.discipline == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.code }} · {{ d.name }}</option>
       {% endfor %}
@@ -72,80 +57,68 @@
         {% endfor %}
       </optgroup>
     </select>
-    <select name="kind" onchange="this.form.submit()" class="field-input w-auto" aria-label="{% trans 'File type' %}">
-      <option value="">{% trans "All file types" %}</option>
+    <select name="kind" class="field-input w-auto" aria-label="{% trans 'File type' %}">
+      <option value="">{% trans "File type" %}</option>
       {% for value, label in file_kinds %}
         <option value="{{ value }}" {% if value == filters.kind %}selected{% endif %}>{{ label }}</option>
       {% endfor %}
     </select>
-    <select name="status" onchange="this.form.submit()" class="field-input w-auto" aria-label="{% trans 'Status' %}">
-      <option value="">{% trans "All statuses" %}</option>
+    <select name="status" class="field-input w-auto" aria-label="{% trans 'Status' %}">
+      <option value="">{% trans "Status" %}</option>
       {% for value, label in statuses %}
         <option value="{{ value }}" {% if value == filters.status %}selected{% endif %}>{{ label }}</option>
       {% endfor %}
     </select>
-    <button type="submit" class="btn btn-secondary btn-sm">{% trans "Filter" %}</button>
+    <div class="reg-filter-actions">
+      <button type="submit" class="reg-filter" title="{% trans 'Filter' %}" aria-label="{% trans 'Filter' %}">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20l-8 9v8l-4-2v-6Z"/></svg>
+      </button>
+      <a class="reg-reset" href="{% url 'documents:list' %}" title="{% trans 'Reset' %}" aria-label="{% trans 'Reset' %}">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 0 5"/></svg>
+      </a>
+    </div>
   </form>
-</div>
-
 <form method="post" id="bulk-form">
   {% csrf_token %}
-  {# Tanlanganlar bilan amallar: avval fayllarni belgilang, keyin amalni tanlang. #}
-  <div class="mb-2 flex flex-wrap items-center gap-2" data-bulk-bar>
-    <span class="text-sm text-gray-500 dark:text-gray-400" data-bulk-count data-empty="{% trans 'Select files in the table' %}" data-label="{% trans 'Selected' %}">{% trans "Select files in the table" %}</span>
-    <button type="button" class="btn btn-secondary btn-sm" onclick="submitBulkGet()" data-bulk-need title="{% trans 'One file is downloaded as is, several files as a ZIP' %}">{% trans "Download selected" %}</button>
-    {% if recipients %}
-    <span class="doc-tg flex flex-wrap items-center gap-2 rounded-lg px-2 py-1">
-      <svg class="doc-tg-ico h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.1l-4.8-1.5c-1-.3-1-1 .2-1.5L20.5 2.9c.9-.3 1.6.2 1.4 1.4z"/></svg>
-      <label for="tg-recipient" class="doc-tg-step text-xs font-medium">{% trans "1. Recipient" %}</label>
-      <select name="recipient" id="tg-recipient" class="field-input w-auto py-1 text-sm">
-        {% for u in recipients %}
-          <option value="{{ u.pk }}" {% if u.pk == request.user.pk %}selected{% endif %}>{% if u.pk == request.user.pk %}{% trans "Me" %}{% else %}{{ u.get_short_name }}{% endif %}</option>
-        {% endfor %}
-      </select>
-      <span class="doc-tg-step text-xs font-medium">{% trans "2." %}</span>
-      <button type="submit" name="send_telegram" value="1" class="btn btn-primary btn-sm" data-bulk-need title="{% trans 'One file is sent as is, several files as a ZIP' %}">{% trans "Send to Telegram" %}</button>
-    </span>
-    {% endif %}
-    <button type="submit" name="delete_selected" value="1" class="btn btn-danger btn-sm" data-bulk-need onclick="return confirm('{% trans "Delete selected documents?" %}')">{% trans "Delete selected" %}</button>
+  <div data-bulk-bar hidden>
+    <span class="bulk-count" aria-live="polite">{% trans "Selected" %} <strong data-bulk-count>0</strong></span>
+    <div class="bulk-actions">
+      <button type="button" onclick="submitBulkGet()" title="{% trans 'One file is downloaded as is, several files as a ZIP' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+        {% trans "Download" %}
+      </button>
+      <button type="button" data-send-selected title="{% trans 'One file is sent as is, several files as a ZIP' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-4 18-7-5-4 3 1-6-5-3 19-7ZM7 13l14-10M10 16l-3-3"/></svg>
+        {% trans "Send to Telegram" %}
+      </button>
+      <button type="submit" name="delete_selected" value="1" onclick="return confirm('{% trans "Delete selected documents?" %}')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
+        {% trans "Delete" %}
+      </button>
+    </div>
+    <button type="button" data-clear-selection aria-label="{% trans 'Reset' %}" title="{% trans 'Reset' %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
   </div>
-  <div class="card overflow-x-auto">
+  <div class="registry-table">
     <table class="w-full text-left text-sm">
       <thead class="border-b border-gray-200 text-gray-500 dark:border-gray-700 dark:text-gray-400">
         <tr>
           <th class="px-3 py-2"><input type="checkbox" aria-label="{% trans 'Select all' %}" onclick="document.querySelectorAll('.doc-checkbox').forEach(c=>c.checked=this.checked); updateBulkBar()"></th>
-          <th class="px-3 py-2">{% trans "Name" %}</th><th class="px-3 py-2">{% trans "Project" %}</th>
+          <th class="px-3 py-2"><span class="reg-desktop">{% trans "Name" %}</span><span class="reg-mobile">{% trans "Select all" %}</span></th><th class="px-3 py-2">{% trans "Project" %}</th>
           <th class="px-3 py-2">{% trans "Object" %}</th>
           <th class="px-3 py-2">{% trans "Discipline" %}</th>
           <th class="px-3 py-2">{% trans "Version" %}</th><th class="px-3 py-2">{% trans "Size" %}</th>
-          <th class="px-3 py-2">{% trans "Uploaded by" %}</th><th class="px-3 py-2">{% trans "Status" %}</th>
-          <th class="px-3 py-2"></th>
+          <th class="px-3 py-2">{% trans "Status" %}</th>
+          <th>{% trans "Actions" %}</th>
         </tr>
       </thead>
       <tbody>
         {% for document in page_obj %}
           <tr class="border-b border-gray-100 dark:border-gray-700">
-            <td class="px-3 py-2"><input type="checkbox" class="doc-checkbox" name="selected" value="{{ document.pk }}" onchange="updateBulkBar()"></td>
-            <td class="px-3 py-2"><a href="{% url 'documents:detail' document.pk %}" class="text-blue-600 hover:underline dark:text-blue-400">{{ document.name }}</a></td>
-            <td class="px-3 py-2">{{ document.project.name }}</td>
-            {% with s=document.section %}
-            <td class="px-3 py-2" title="{% trans 'Folder' %}: {{ document|folder_path }}">
-              {% if s and s.sub_object %}<span class="text-gray-700 dark:text-gray-300">{% if s.sub_object.parent %}{{ s.sub_object.parent.name }} › {% endif %}{{ s.sub_object.name }}</span>
-              {% elif document.doc_type|source_type_label %}<span class="text-gray-700 dark:text-gray-300">{% trans "Source data" %}</span>
-              {% else %}<span class="text-gray-400 dark:text-gray-500">—</span>{% endif %}
-            </td>
-            <td class="px-3 py-2">
-              {% if s %}<span class="badge badge-info" title="{{ s.discipline.name }}">{{ s.discipline.code }}</span>
-              {% elif document.doc_type|source_type_label %}<span class="badge badge-purple">{{ document.doc_type|source_type_label }}</span>
-              {% else %}<span class="text-gray-400 dark:text-gray-500">—</span>{% endif %}
-            </td>
-            {% endwith %}
-            <td class="px-3 py-2">v{{ document.version }}</td>
-            <td class="px-3 py-2">{{ document.file_size|filesizeformat_short }}</td>
-            <td class="px-3 py-2">{{ document.uploaded_by.get_short_name }}</td>
-            <td class="px-3 py-2"><span class="{{ document.status|document_status_badge }}">{{ document.get_status_display }}</span></td>
-            <td class="whitespace-nowrap px-3 py-2 text-right">
-              {# Papka: Drive'ga sinxronlangan bo'lsa — Google Drive'dagi papka, aks holda serverdagi papka (shu filtr bilan) #}
+            <td class="px-3 py-2"><input type="checkbox" aria-label="{{ document.name }}" class="doc-checkbox" name="selected" value="{{ document.pk }}" onchange="updateBulkBar()"></td>
+            <td class="reg-name"><a title="{{ document.name }} · {{ document.uploaded_by.get_short_name }}" href="{% url 'documents:detail' document.pk %}" class="text-blue-600 hover:underline dark:text-blue-400"><svg width="24" height="28" aria-hidden="true"><use href="#reg-file"/></svg><span>{{ document.name }}</span></a></td>
+            <td data-label="{% trans 'Project' %}"><div class="reg-project">
               {% if document.drive_folder_id %}
                 <a href="{{ document.drive_folder_id|drive_folder_url }}" target="_blank" rel="noopener" class="doc-folder mr-2" title="{% trans 'Open the folder in Google Drive' %}" aria-label="{% trans 'Open the folder in Google Drive' %}">
                   <svg viewBox="0 0 87.3 78" aria-hidden="true"><path d="M6.6 66.85l3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3L27.5 53H0c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="M43.65 25L29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3L1.2 48.5A9.06 9.06 0 000 53h27.5z" fill="#00ac47"/><path d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5H59.8l5.85 11.5z" fill="#ea4335"/><path d="M43.65 25L57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="M73.4 26.5l-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg>
@@ -155,28 +128,76 @@
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
                 </a>
               {% endif %}
-              {% if document.file %}
-                <a href="{% url 'documents:download' document.pk %}" class="text-xs text-blue-600 hover:underline dark:text-blue-400">{% trans "Download" %}</a>
-              {% else %}
-                <span class="text-xs text-gray-400 dark:text-gray-500">—</span>
-              {% endif %}
+              {{ document.project.name }}</div></td>
+            {% with s=document.section %}
+            <td class="px-3 py-2" data-label="{% trans 'Object' %}" title="{% trans 'Folder' %}: {{ document|folder_path }}">
+              {% if s and s.sub_object %}<span class="text-gray-700 dark:text-gray-300">{% if s.sub_object.parent %}{{ s.sub_object.parent.name }} › {% endif %}{{ s.sub_object.name }}</span>
+              {% elif document.doc_type|source_type_label %}<span class="text-gray-700 dark:text-gray-300">{% trans "Source data" %}</span>
+              {% else %}<span class="text-gray-400 dark:text-gray-500">—</span>{% endif %}
             </td>
+            <td data-label="{% trans 'Discipline' %}">
+              {% if s %}<span class="reg-pill" data-code="{{ s.discipline.code }}" title="{{ s.discipline.name }}">{{ s.discipline.code }}</span>
+              {% elif document.doc_type|source_type_label %}<span class="reg-pill source" data-code="{{ document.doc_type }}">{{ document.doc_type|source_type_label }}</span>
+              {% else %}<span class="text-gray-400 dark:text-gray-500">—</span>{% endif %}
+            </td>
+            {% endwith %}
+            <td data-label="{% trans 'Version' %}">{% if document.file %}<a class="reg-version" title="{% trans 'Download' %}" href="{% url 'documents:download' document.pk %}" download>v{{ document.version }} ↓</a>{% else %}v{{ document.version }}{% endif %}</td>
+            <td data-label="{% trans 'Size' %}">{{ document.file_size|filesizeformat_short }}</td>
+
+            <td data-label="{% trans 'Status' %}"><span class="reg-status" data-state="{{ document.status }}">{{ document.get_status_display }}</span></td>
+            <td><div class="reg-actions">
+              {% if document.file %}
+              <button type="button" class="reg-tg" data-send="{{ document.pk }}" data-name="{{ document.name }}" title="{% trans 'Send to Telegram' %}" aria-label="{% trans 'Send to Telegram' %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M22 3 18 21 11 16 7 19 8 14 18 6 6 13 1 11Z"/></svg>
+              </button>
+              {% endif %}
+              {% if document.can_delete %}
+              <a class="reg-delete" href="{% url 'documents:delete' document.pk %}" title="{% trans 'Delete' %}" aria-label="{% trans 'Delete' %}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
+              </a>
+              {% endif %}
+            </div></td>
+
           </tr>
         {% empty %}
-          <tr><td colspan="10" class="px-4 py-6 text-center text-gray-500 dark:text-gray-400">{% trans "No documents found." %}</td></tr>
+          <tr><td colspan="9" class="px-4 py-6 text-center text-gray-500 dark:text-gray-400">{% trans "No documents found." %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 </form>
 
-{% if page_obj.has_other_pages %}
-  <div class="mt-6 flex justify-center gap-2 text-sm">
-    {% if page_obj.has_previous %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" class="btn btn-secondary btn-sm">{% trans "Previous" %}</a>{% endif %}
-    <span class="px-2 py-1">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-    {% if page_obj.has_next %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}" class="btn btn-secondary btn-sm">{% trans "Next" %}</a>{% endif %}
-  </div>
-{% endif %}
+<div class="reg-footer">
+  <span>{% if lang == "ru" %}Показано {{ page_obj.start_index }}–{{ page_obj.end_index }} из {{ filtered_total }} документов{% else %}{{ filtered_total }} ta hujjatdan {{ page_obj.start_index }}–{{ page_obj.end_index }}{% endif %}</span>
+  <nav aria-label="{% trans 'Documents' %}">
+    <a aria-label="{% trans 'Previous' %}" {% if page_obj.has_previous %}href="{% querystring page=page_obj.previous_page_number %}"{% else %}aria-disabled="true"{% endif %}>‹</a>
+    {% for n in page_numbers %}
+      {% if n == page_obj.paginator.ELLIPSIS %}<span>{{ n }}</span>{% else %}<a href="{% querystring page=n %}" {% if n == page_obj.number %}aria-current="page"{% endif %}>{{ n }}</a>{% endif %}
+    {% endfor %}
+    <a aria-label="{% trans 'Next' %}" {% if page_obj.has_next %}href="{% querystring page=page_obj.next_page_number %}"{% else %}aria-disabled="true"{% endif %}>›</a>
+  </nav>
+</div>
+<dialog id="reg-send" aria-labelledby="reg-send-title">
+  <button type="button" class="reg-send-close" onclick="this.closest('dialog').close()" aria-label="{% trans 'Close' %}">✕</button>
+  <h2 id="reg-send-title">{% trans "Send to Telegram" %}</h2>
+  <form method="post">
+    {% csrf_token %}
+    <ul data-send-files></ul>
+    <p data-zip-note hidden>{% if lang == "ru" %}Файлы будут отправлены одним ZIP-архивом.{% else %}Fayllar bitta ZIP arxivda yuboriladi.{% endif %}</p>
+    <p data-missing-note hidden>{% if lang == "ru" %}Документы без файлов пропущены.{% else %}Fayli yo‘q hujjatlar yuborilmaydi.{% endif %}</p>
+    {% if recipients %}
+      <select class="field-input" name="recipient" required aria-label="{% trans '1. Recipient' %}">
+        <option value="">{% if lang == "ru" %}Выберите получателя{% else %}Qabul qiluvchini tanlang{% endif %}</option>
+        {% for u in recipients %}<option value="{{ u.pk }}">{{ u.full_name }}{% if u.pk == request.user.pk %} ({% trans 'Me' %}){% endif %}</option>{% endfor %}
+      </select>
+      <button name="send_telegram" value="1" class="btn btn-primary btn-md">{% trans "Send to Telegram" %}</button>
+    {% else %}
+      <p>{% if lang == "ru" %}Нет получателей с подключённым Telegram.{% else %}Telegram hisobini ulagan qabul qiluvchi yo‘q.{% endif %}</p>
+      <a href="{% url 'accounts:profile' %}" class="btn btn-secondary btn-md">{% if lang == "ru" %}Подключить Telegram в профиле{% else %}Profilda Telegramni ulash{% endif %}</a>
+    {% endif %}
+  </form>
+</dialog>
+</section>
 {% endblock %}
 {% block extra_scripts %}
 <script>
@@ -189,10 +210,59 @@ function submitBulkGet() {
 }
 function updateBulkBar() {
   const n = document.querySelectorAll(".doc-checkbox:checked").length;
-  const label = document.querySelector("[data-bulk-count]");
-  if (label) { label.textContent = n ? label.dataset.label + ": " + n : label.dataset.empty; }
-  document.querySelectorAll("[data-bulk-need]").forEach(b => { b.disabled = !n; });
+  document.querySelector("[data-bulk-bar]").hidden = !n;
+  const all = document.querySelector(".registry-table thead input");
+  const total = document.querySelectorAll(".doc-checkbox").length;
+  all.checked = n > 0 && n === total;
+  all.indeterminate = n > 0 && n < total;
+  document.querySelector("[data-bulk-count]").textContent = n;
 }
+document.querySelector("[data-clear-selection]").addEventListener("click", () => {
+  document.querySelectorAll(".doc-checkbox:checked").forEach(box => box.checked = false);
+  updateBulkBar();
+  document.querySelector(".registry-table thead input").focus();
+});
+function syncObjects(id) {
+  document.querySelectorAll("optgroup[data-project]").forEach(group => {
+    group.hidden = !!id && group.dataset.project !== id;
+    group.disabled = group.hidden;
+  });
+}
+document.addEventListener("click", event => {
+  document.querySelectorAll(".reg-info[open],.reg-profile[open]").forEach(menu => {
+    if (!menu.contains(event.target)) menu.open = false;
+  });
+});
+syncObjects(document.querySelector("#registry-filters [name=project]").value);
+function openSendDialog(files, missing = false) {
+  const dialog = document.getElementById("reg-send");
+  const list = dialog.querySelector("[data-send-files]");
+  dialog.querySelector("form").reset();
+  list.replaceChildren();
+  for (const file of files) {
+    const row = document.createElement("li");
+    row.textContent = file.dataset.name;
+    const field = document.createElement("input");
+    field.type = "hidden";
+    field.name = "selected";
+    field.value = file.dataset.send;
+    row.append(field);
+    list.append(row);
+  }
+  list.hidden = !files.length;
+  dialog.querySelector("[data-zip-note]").hidden = files.length < 2;
+  dialog.querySelector("[data-missing-note]").hidden = !missing;
+  dialog.querySelectorAll("[name=recipient], [name=send_telegram]").forEach(el => el.disabled = !files.length);
+  dialog.showModal();
+}
+document.querySelectorAll("[data-send]").forEach(button => button.addEventListener("click", () => {
+  openSendDialog([button]);
+}));
+document.querySelector("[data-send-selected]").addEventListener("click", () => {
+  const checked = Array.from(document.querySelectorAll(".doc-checkbox:checked"));
+  const files = checked.map(box => box.closest("tr").querySelector("[data-send]")).filter(Boolean);
+  if (checked.length) openSendDialog(files, files.length !== checked.length);
+});
 updateBulkBar();
 </script>
 {% endblock %}

@@ -678,3 +678,12 @@ button.hw-row:hover .hw-name { color: var(--ink); text-decoration: underline; }
 .embed:not(.dash) #p-money .money-ov { display: none; }
 .dash #p-money > :not(.money-ov) { display: none; }
 .dash #p-money .money-ov > :last-child { margin-bottom: 0; }
+
+/* Keep the controls next to the register they filter. */
+.embed:has(#p-contracts:not([hidden])) :is(#f-project,#f-person,#f-reset),
+.embed:has(#p-work:not([hidden])) :is(#f-project,#f-person,#f-reset) { display:none; }
+#p-contracts .card-h:has(#mc-object) { flex-direction:column; align-items:flex-start; gap:.75rem; }
+#mw.mw-wrap { display:flex; flex-direction:column; align-items:stretch; gap:1rem; }
+#mw .mw-cards { grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr)); gap:1rem; }
+#mw .mw-group { width:100%; min-width:0; }
+#mw .mw-group summary { cursor:pointer; padding-block:.6rem; }

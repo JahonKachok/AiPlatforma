@@ -19,39 +19,8 @@
 
 <div class="prj-scope">
 
-  {# ===== Ixcham statistika + amallar: bitta ingichka qator (ilgari 4 ta katta kartochka edi) ===== #}
-  <div class="prj-topbar">
-    {# «Все статусы»dagi har bir holat shu qatorda (bosilsa — filtr) #}
-    <dl class="prj-stats">
-      {% for kpi in kpi_cards %}
-        {% if kpi.href %}
-        <a class="prj-stat prj-stat-link{% if kpi.active %} is-active{% endif %}" href="{{ kpi.href }}" data-tone="{{ kpi.tone }}" title="{{ kpi.hint }}"{% if kpi.active %} aria-current="true"{% endif %}>
-          <dt>{{ kpi.label }}</dt>
-          <dd>{{ kpi.value }}</dd>
-        </a>
-        {% else %}
-        <div class="prj-stat" data-tone="{{ kpi.tone }}" title="{{ kpi.hint }}">
-          <dt>{{ kpi.label }}</dt>
-          <dd>{{ kpi.value }}</dd>
-        </div>
-        {% endif %}
-      {% endfor %}
-    </dl>
-    {# «Экспорт отчёта» olib tashlandi — hisobot bosh ekranda ko'rinadi #}
-    <div class="prj-topbar-actions">
-      {% if can_create %}
-        <a href="{% url 'projects:create' %}" class="btn btn-primary btn-sm">
-          <svg class="prj-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <path d="M12 5v14"/><path d="M5 12h14"/>
-          </svg>
-          {% trans "New project" %}
-        </a>
-      {% endif %}
-    </div>
-  </div>
-
   {# ========================= Search / filters / view ========================= #}
-  <div class="prj-toolbar">
+  <div class="prj-toolbar card p-4">
     <form method="get" class="prj-toolbar-form">
       <input type="hidden" name="view" value="{{ view_mode }}">
       <label class="prj-search">
@@ -77,8 +46,18 @@
         {% endfor %}
       </select>
 
-      <button type="submit" class="btn btn-secondary btn-sm">{% trans "Filter" %}</button>
+      {% include "partials/filter_actions.html" %}
     </form>
+    <div class="prj-topbar-actions">
+      {% if can_create %}
+        <a href="{% url 'projects:create' %}" class="btn btn-primary btn-sm">
+          <svg class="prj-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14"/><path d="M5 12h14"/>
+          </svg>
+          {% trans "New project" %}
+        </a>
+      {% endif %}
+    </div>
 
     <div class="prj-viewtoggle" role="group" aria-label="{% trans 'View' %}">
       <a href="?view=grid&amp;search={{ search|urlencode }}&amp;status={{ status }}&amp;stage={{ stage }}"

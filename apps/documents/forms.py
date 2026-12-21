@@ -10,9 +10,23 @@ from .models import Document
 
 
 class DocumentUploadForm(StyledFormMixin, forms.ModelForm):
+    sub_object = forms.ModelChoiceField(queryset=SubObject.objects.none(), required=False, label=_("Object"))
+    assignment = forms.ChoiceField(required=False, label=_("Discipline"))
+
+    def clean(self):
+        data = super().clean()
+        obj, project, section = data.get("sub_object"), data.get("project"), data.get("section")
+        if obj and obj.project != project:
+            self.add_error("sub_object", _("The object must belong to the selected project."))
+        if section and (section.project != project or (obj and section.sub_object != obj)):
+            self.add_error("section", _("Select a discipline of this object."))
+        if obj and not section and not data.get("assignment"):
+            self.add_error("assignment", _("Select a discipline of this object."))
+        return data
+
     class Meta:
         model = Document
-        fields = ["name", "doc_type", "project", "section", "version", "deadline", "file"]
+        fields = ["name", "project", "sub_object", "assignment", "section", "version", "file"]
         widgets = {"deadline": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
         help_texts = {
             "name": _("The document's name — shown under this name in lists."),
@@ -26,6 +40,8 @@ class DocumentUploadForm(StyledFormMixin, forms.ModelForm):
 
     def __init__(self, *args, project=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["version"].widget = forms.HiddenInput()
+        self.fields["section"].widget = forms.HiddenInput()
         if project is not None:
             self.fields["section"].queryset = project.sections.all()
             self.fields["project"].initial = project

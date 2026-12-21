@@ -48,6 +48,11 @@ def is_online():
     return WorkerNode.objects.filter(last_seen__gte=timezone.now() - ONLINE_WITHIN).exists()
 
 
+def online_kinds():
+    nodes = WorkerNode.objects.filter(last_seen__gte=timezone.now() - ONLINE_WITHIN)
+    return {kind for kinds in nodes.values_list("kinds", flat=True) for kind in kinds}
+
+
 def heartbeat(name, kinds=None, version=""):
     WorkerNode.objects.update_or_create(name=name[:64], defaults={
         "last_seen": timezone.now(), "kinds": list(kinds or []), "version": str(version)[:32],
@@ -78,6 +83,12 @@ def _output_name(job, uploaded_name):
 
     source = file_basename(job.version)
     stem = source.rsplit(".", 1)[0]
+    if job.params.get("separate_output"):
+        if job.kind == JobKind.DOCX_TO_PDF:
+            return f"{stem[:150]}-{job.pk.hex[:10]}.pdf"
+        suffix = {JobKind.GOST_FORMAT: "GOST.dwg", JobKind.DWG_PRINT: "layouts.pdf",
+                  JobKind.NORM_CONTROL: "remarks.xlsx"}[job.kind]
+        return f"{stem[:150]}-{job.pk.hex[:10]}-{suffix}"
     if job.kind == JobKind.NORM_CONTROL:
         return f"{stem}.remarks.xlsx"
     if job.kind in PDF_OUTPUT:
@@ -93,12 +104,13 @@ def _store(job, filename, data):
     upload = ContentFile(data, name=filename)
     user = job.requested_by or source.uploaded_by
     note = f"{job.get_kind_display()} · ishchi kompyuter {job.worker}"
-    target = find_same_file(source.project, source.section, filename)
+    separate = job.params.get("separate_output")
+    target = None if separate else find_same_file(source.project, source.section, filename)
     if target is not None:
         add_revision(target, upload, user, notes=note)
     else:
         target = Document.objects.create(
-            name=f"{source.name} (PDF)" if job.kind in PDF_OUTPUT else source.name,
+            name=filename if separate else (f"{source.name} (PDF)" if job.kind in PDF_OUTPUT else source.name),
             doc_type=source.doc_type, project=source.project, section=source.section, uploaded_by=user,
             file=upload, file_size=len(data),
         )
@@ -117,6 +129,8 @@ def finish(job, ok, result=None, filename="", data=None, error="", source_data=N
         if job.status != JobStatus.RUNNING:
             return job
         _store_result(job, ok, result, filename, data, error, source_data)
+    if job.params.get("separate_output"):
+        return job  # Coordinator results stay in the requesting user's workspace.
     if job.status == JobStatus.ERROR:
         _notify(job, f"⚠️ {job.get_kind_display()}: {job.document.name} — {job.error[:300]}")
     elif job.status == JobStatus.DONE:
@@ -126,9 +140,11 @@ def finish(job, ok, result=None, filename="", data=None, error="", source_data=N
 
 def _store_result(job, ok, result, filename, data, error, source_data):
     job.result = result or {}
-    if ok and job.then == "drawing_pipeline":
+    if ok and (job.then == "drawing_pipeline" or job.params.get("separate_output")):
         if not data or (job.kind == JobKind.NORM_CONTROL and not isinstance(job.result.get("remarks"), list)):
-            ok, error = False, "Missing drawing pipeline result"
+            ok, error = False, "Missing worker result"
+        elif job.kind == JobKind.DOCX_TO_PDF and not data.startswith(b"%PDF-"):
+            ok, error = False, "Invalid PDF returned by Word converter"
         elif job.document.versions.filter(revision__gt=job.version.revision).exists():
             ok, error = False, "Source revision changed during processing"
     job.finished_at = timezone.now()
@@ -137,7 +153,7 @@ def _store_result(job, ok, result, filename, data, error, source_data):
         job.status = JobStatus.QUEUED if job.attempts < MAX_ATTEMPTS and job.result.get("retry") else JobStatus.ERROR
         job.save(update_fields=["result", "finished_at", "error", "status"])
         return
-    if source_data:
+    if source_data and not job.params.get("separate_output"):
         from apps.documents.services import file_basename
 
         _store(job, file_basename(job.version), source_data)

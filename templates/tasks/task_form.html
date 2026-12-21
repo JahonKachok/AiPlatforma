@@ -3,7 +3,7 @@
 {% block title %}{% if is_create %}{% trans "New task" %}{% else %}{% trans "Edit task" %}{% endif %}{% endblock %}
 {% block page_title %}{% if is_create %}{% trans "New task" %}{% else %}{% trans "Edit task" %}{% endif %}{% endblock %}
 {% block content %}
-<form method="post" class="card max-w-4xl space-y-4 p-6">
+<form method="post" target="_self" class="card max-w-4xl space-y-4 p-6">
   {% csrf_token %}
   <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
     {% for field in form %}
@@ -20,13 +20,13 @@
       {% if field.name == 'project' %}
         <div>
           <label class="field-label" for="task-object-select">{% trans "Object" %}</label>
-          <select id="task-object-select" class="field-input" data-placeholder="{% trans 'Select an object...' %}">
+          <select id="task-object-select" name="object" data-initial="{{ task.sub_object_id|default:'' }}" class="field-input" data-placeholder="{% trans 'Select an object...' %}">
             <option value="">{% trans "Select an object..." %}</option>
           </select>
         </div>
         <div>
           <label class="field-label" for="task-pod-select">{% trans "Pod object" %}</label>
-          <select id="task-pod-select" class="field-input">
+          <select id="task-pod-select" name="pod_object" class="field-input">
             <option value="">—</option>
           </select>
         </div>
@@ -35,11 +35,11 @@
   </div>
   <div class="flex gap-3">
     <button type="submit" class="btn btn-primary btn-md">{% trans "Save" %}</button>
-    <a href="{% if task %}{% url 'tasks:detail' task.pk %}{% else %}{% url 'tasks:board' %}{% endif %}" class="btn btn-secondary btn-md">{% trans "Cancel" %}</a>
+    <a href="{% if task %}{% url 'tasks:detail' task.pk %}{% if request.GET.drawer %}?drawer=1{% endif %}{% else %}{% url 'tasks:board' %}{% endif %}" target="_self" class="btn btn-secondary btn-md">{% trans "Cancel" %}</a>
   </div>
 </form>
 {% endblock %}
 {% block extra_scripts %}
   <script>window.TASK_FORM_CASCADE = {{ task_form_cascade_json|safe }};</script>
-  <script src="{% static 'js/task-form-cascade.js' %}?v=3"></script>
+  <script src="{% static 'js/task-form-cascade.js' %}?v=4"></script>
 {% endblock %}

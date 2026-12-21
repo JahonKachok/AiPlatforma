@@ -8,7 +8,7 @@
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
   <form method="get" class="flex gap-2">
     <input type="text" name="search" value="{{ search }}" placeholder="{% trans 'Search...' %}" class="field-input w-56">
-    <button type="submit" class="btn btn-secondary btn-sm">{% trans "Search" %}</button>
+    {% include "partials/filter_actions.html" %}
   </form>
 </div>
 

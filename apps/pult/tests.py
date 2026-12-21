@@ -44,6 +44,31 @@ class PultTestBase(TestCase):
 
 
 class WorkflowRowTests(PultTestBase):
+    def test_create_with_object_deadline_and_attachment(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from apps.projects.models import SubObject
+        from apps.documents.models import Document
+
+        obj = SubObject.objects.create(project=self.project, name="Block 5")
+        self.client.force_login(self.gip)
+        body = {"task": "Check plan", "assignee": "Worker", "project": "P1", "flow": "Нестандартная",
+                "object": str(obj.pk), "start": "2026-12-20", "deadline": "2026-12-25"}
+        response = self.client.post(reverse("pult:api_create"), {
+            "task_data": json.dumps(body), "file": SimpleUploadedFile("plan.pdf", b"data", content_type="application/pdf")
+        })
+        self.assertEqual(response.status_code, 200, response.content)
+        task = Task.objects.get(title="Check plan")
+        self.assertEqual(task.sub_object, obj)
+        self.assertEqual(str(task.deadline), body["deadline"])
+        self.assertEqual(task.attachments.count(), 1)
+        self.assertTrue(Document.objects.filter(project=self.project, name="plan.pdf").exists())
+        from .services import _a_accept, save_workflow
+        _a_accept(task, task.workflow, {})
+        save_workflow(task, task.workflow)
+        task.refresh_from_db()
+        self.assertEqual(str(task.deadline), body["deadline"])
+
+
     def test_every_platform_task_gets_a_number(self):
         second = Task.objects.create(title="KJ", project=self.project, creator=self.boss)
         self.assertEqual(second.workflow.number, self.wf.number + 1)

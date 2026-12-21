@@ -1,7 +1,9 @@
 import calendar
+from django.db.models import Q
 from datetime import date, timedelta
 
 from django.contrib import messages
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.http import FileResponse, Http404, JsonResponse
@@ -30,7 +32,7 @@ from .services import submit_task_for_approval
 
 def _visible_tasks(user):
     return Task.objects.filter(project__in=visible_projects_for(user)).select_related(
-        "project", "assignee", "creator", "section", "section__sub_object"
+        "project", "assignee", "creator", "section", "section__sub_object", "sub_object"
     )
 
 
@@ -133,7 +135,7 @@ def task_board(request):
         tasks = tasks.filter(project_id=project_id)
     object_id = request.GET.get("object")
     if object_id:
-        tasks = tasks.filter(section__sub_object_id=object_id)
+        tasks = tasks.filter(Q(section__sub_object_id=object_id) | Q(section=None, sub_object_id=object_id))
     subobject_id = request.GET.get("subobject")
     if subobject_id:
         tasks = tasks.filter(section_id=subobject_id)
@@ -152,11 +154,12 @@ def task_board(request):
     else:
         kind = ""
 
-    objects_qs = SubObject.objects.none()
+    all_objects = SubObject.objects.filter(project__in=visible_projects_for(request.user)).select_related("project")
+    objects_qs = all_objects
     subobjects_qs = Section.objects.none()
     if project_id:
-        objects_qs = SubObject.objects.filter(project_id=project_id)
-        subobjects_qs = Section.objects.filter(project_id=project_id)
+        objects_qs = all_objects.filter(project_id=project_id)
+        subobjects_qs = Section.objects.filter(project_id=project_id, project__in=visible_projects_for(request.user))
         if object_id:
             subobjects_qs = subobjects_qs.filter(sub_object_id=object_id)
 
@@ -183,7 +186,7 @@ def task_board(request):
         "assignee_id": assignee_id or "",
         "search": search or "",
         "projects": visible_projects_for(request.user),
-        "objects": objects_qs,
+        "objects": objects_qs, "all_objects": all_objects,
         "subobjects": subobjects_qs,
         "assignees": User.objects.filter(is_active=True),
         "stat_cards": stat_cards,
@@ -294,6 +297,7 @@ def task_create(request):
 
 
 @login_required
+@xframe_options_sameorigin
 def task_detail(request, pk):
     task = get_object_or_404(_visible_tasks(request.user), pk=pk)
     if request.method == "POST" and "content" in request.POST:
@@ -303,6 +307,8 @@ def task_detail(request, pk):
             comment.task = task
             comment.user = request.user
             comment.save()
+            if request.FILES.get("file"):
+                _save_attachment(request, task, request.FILES["file"])
             if task.assignee and task.assignee_id != request.user.id:
                 notify_user(
                     task.assignee, "comment", _("New comment"),
@@ -342,7 +348,12 @@ def _save_attachment(request, task, upload):
     # Fayl «Документы» bo'limida ham ko'rinadi (shu loyiha va fan hujjati)
     from .services import mirror_upload_to_documents
 
-    mirror_upload_to_documents(task, upload, request.user)
+    # A temporary upload can be moved by storage during attachment.save().
+    from django.core.files import File
+    with attachment.file.open("rb") as saved:
+        copy = File(saved, name=attachment.filename)
+        copy.content_type = getattr(upload, "content_type", "")
+        mirror_upload_to_documents(task, copy, request.user)
     return attachment
 
 
@@ -381,6 +392,7 @@ def task_pult_action(request, pk):
 
 
 @login_required
+@xframe_options_sameorigin
 def task_update(request, pk):
     task = get_object_or_404(_visible_tasks(request.user), pk=pk)
     if not can_manage_task(request.user, task):
@@ -409,6 +421,8 @@ def task_update(request, pk):
                     link=f"/tasks/{task.pk}/",
                 )
             messages.success(request, _("Task updated."))
+            if request.GET.get("drawer"):
+                return redirect(reverse("tasks:detail", args=[pk]) + "?drawer=1&saved=1")
             return redirect("tasks:detail", pk=pk)
     else:
         form = TaskForm(instance=task, project=task.project, user=request.user)

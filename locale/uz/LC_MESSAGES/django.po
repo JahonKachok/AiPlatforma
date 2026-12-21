@@ -5488,11 +5488,10 @@ msgid "Translates DWG text and spreadsheet cells."
 msgstr "DWG matnlari va Excel kataklarini tarjima qiladi."
 
 msgid "PDF printer"
-msgstr "PDF çop etuvçi"
+msgstr "PDF chop etuvchi"
 
-msgid "Fills existing stamps and merges drawing layouts into a PDF."
-msgstr ""
-"Mavjud ştamplarni töldiradi va çizma varaqlarini bitta PDFga yiğadi."
+msgid "Converts Word files (DOC, DOCX) and DWG layouts to PDF."
+msgstr "Word fayllari (DOC, DOCX) va DWG chizma varaqlarini PDFga o‘tkazadi."
 
 msgid "GOST formatter"
 msgstr "GOST rasmiylaştiruvçisi"

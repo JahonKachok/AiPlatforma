@@ -1,10 +1,12 @@
 from django.urls import path
 
-from . import views
+from . import coordination_views, views
 
 app_name = "ai_agents"
 
 urlpatterns = [
+    path("coordinator/", coordination_views.board, name="coordinator"),
+    path("coordinator/<int:pk>/", coordination_views.update, name="assignment"),
     path("", views.ai_dashboard, name="dashboard"),
     path("office/", views.office, name="office"),
     path("office/data/", views.office_data, name="office_data"),

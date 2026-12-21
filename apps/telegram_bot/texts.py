@@ -690,15 +690,12 @@ T = {
     },
     "agent.printer": {"uz": "Pechatnik-Shtampovshik", "ru": "Печатник-штамповщик", "en": "Printer-Stamper"},
     "agent.printer.how": {
-        "uz": "DWG'ni PDF'ga chiqaradi va shtampni (asosiy yozuv) to'ldiradi.\n"
-              "<i>Misol:</i> «Zavod KJ chizmalarini pdf qil».\n"
-              "<i>Qanday:</i> ishchi kompyuterda AutoCAD orqali; shtamp maydonlarini loyiha ma'lumotidan AI to'ldiradi.",
-        "ru": "Выводит DWG в PDF и заполняет штамп (основную надпись).\n"
-              "<i>Пример:</i> «Сделай в pdf чертежи КЖ по Заводу».\n"
-              "<i>Как:</i> на рабочем компьютере через AutoCAD; поля штампа AI заполняет из данных проекта.",
-        "en": "Plots DWG to PDF and fills in the title block.\n"
-              "<i>Example:</i> «Make PDFs of the Zavod KJ drawings».\n"
-              "<i>How:</i> on the worker PC via AutoCAD; AI fills title-block fields from project data.",
+        "uz": "Word (DOC, DOCX) fayllarini PDFga o‘tkazadi. DWG chizmalarini chop etadi va shtampni to‘ldiradi.\n"
+              "«Zavod loyihasidagi hisobot.docx faylini PDFga o‘tkaz» yoki «Zavod KJ chizmalarini PDF qil».",
+        "ru": "Преобразует документы Word (DOC, DOCX) в PDF. Печатает чертежи DWG и заполняет штамп.\n"
+              "«Переведи отчёт.docx по Заводу в PDF» или «Сделай в PDF чертежи КЖ по Заводу».",
+        "en": "Converts Word files (DOC, DOCX) to PDF. Plots DWG drawings and fills in title blocks.\n"
+              "“Convert report.docx in Zavod to PDF” or “Make PDFs of the Zavod KJ drawings”.",
     },
     "agent.gost": {"uz": "GOST rasmiylashtirish", "ru": "Оформление по ГОСТ", "en": "GOST formatting"},
     "agent.gost.how": {

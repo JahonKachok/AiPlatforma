@@ -1,0 +1,11 @@
+TEST-01 loyihasi uchun 3 ta vazifa tayyorla: gaz quvuri chizmasini ishlab chiqish, chizmani tekshirish va PDF tayyorlash. Muddatlarni 3 kunga taqsimla. Tasdiqlashimni kut.
+Oxirgi 7 kunlik xodimlar samaradorligini tahlil qil. Bajarilgan, kechiktirilgan va tugallanmagan vazifalarni ko‘rsat. Xodimlar reytingini tuz.
+Sinov uchun 15 000 000 so‘m budjetdan 4 500 000 so‘m materialga va 3 200 000 so‘m xizmatga sarflandi. Qoldiqni hisobla. Bazaga yozma.
+Ofis uchun 10 pachka A4 qog‘oz 55 000 so‘mdan, 3 ta kartrij 250 000 so‘mdan va 5 ta ruchka 8 000 so‘mdan xarid qilish smetasini tayyorla. Hozircha xarajatni saqlama.
+Quyidagi texnik atamalarni o‘zbek va ingliz tillariga tarjima qil: Газопровод высокого давления, Запорная арматура, Регулятор давления, Узел учета газа.
+Ushbu chizmaning barcha Layout sahifalarini PDF formatiga chiqar va bitta PDF faylga birlashtir. Asl faylni o‘zgartirma.
+Ushbu chizmaning ramkalari, shtamplari, shriftlari va sahifa formatlarini tekshir. GOST talablariga moslashtirilgan alohida nusxa tayyorla.
+Chizmani normakontroldan o‘tkaz. Ustma-ust tushgan matnlar, ramkadan tashqariga chiqqan elementlar va noto‘g‘ri formatlarni aniqlab, kamchiliklar ro‘yxatini ber.
+Arxivdan gaz ta’minoti bilan bog‘liq oxirgi 5 ta hujjatni top. Fayl nomi, sanasi va mavjud havolalarini ko‘rsat. Hech narsani o‘zgartirma.
+TEST-01 loyihasi bo‘yicha loyiha hujjatlarini kelishish uchun buyurtmachiga rasmiy xat loyihasini tayyorla. Imzolashga yoki boshqa odamlarga yuborma.
+Kompaniyaning bugungi faoliyati bo‘yicha rahbar uchun umumiy hisobot tayyorla. Kechikayotgan vazifalar, xodimlar samaradorligi, moliyaviy holat, kutilayotgan to‘lovlar va muammoli loyihalarni tahlil qil. Har bir muammo bo‘yicha yechim taklif qil. Ma’lumotlarni o‘zgartirma.

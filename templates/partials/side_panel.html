@@ -1,0 +1,22 @@
+{% load i18n %}
+<dialog id="side-panel" style="margin:0 0 0 auto;width:min(100%,43rem);height:100dvh;max-width:100%;max-height:100%;padding:0;border:0" class="dark:bg-gray-900 dark:text-gray-100">
+  <form method="dialog" class="flex justify-end p-2"><button class="btn btn-secondary btn-sm">{% trans "Close" %} ×</button></form>
+  <iframe style="width:100%;height:calc(100% - 3.2rem);border:0" title="{{ panel_title }}"></iframe>
+</dialog>
+<style>#side-panel::backdrop{background:rgba(10,20,36,.45)}</style>
+<script>
+  function openSidePanel(url) {
+    const panel = document.getElementById("side-panel");
+    const src = new URL(url, location.href);
+    src.searchParams.set("drawer", "1");
+    panel.querySelector("iframe").src = src;
+    panel.showModal();
+  }
+  document.addEventListener("click", event => {
+    const link = event.target.closest("a[data-panel]");
+    if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      event.preventDefault();
+      openSidePanel(link.href);
+    }
+  });
+</script>

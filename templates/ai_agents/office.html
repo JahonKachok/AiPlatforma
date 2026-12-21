@@ -7,7 +7,7 @@
 {% if agent_floor %}<script defer src="{% static 'js/office-agents.js' %}"></script>{% else %}<script defer src="{% static 'js/office-workspace.js' %}?v=3"></script>{% endif %}
 </head><body>
 <header class="top"><div class="brand"><img src="{% static 'img/logo-mark.svg' %}" alt="GASTEC"><h1>AI Ofis</h1></div>
-<nav>{% if agent_floor %}<a href="?team=office">Savdo ofisi</a>{% else %}<a href="{% url 'ai_agents:office' %}">GASTEC agentlari</a>{% endif %}
+<nav>{% if agent_floor %}<a href="{% url 'ai_agents:coordinator' %}">Koordinator</a><a href="?team=office">Savdo ofisi</a>{% else %}<a href="{% url 'ai_agents:office' %}">GASTEC agentlari</a>{% endif %}
 <a href="{% url 'ai_agents:dashboard' %}">Agentlar paneli</a>{% if not agent_floor %}<span class="mode">{% if office.demo %}Demo rejimi{% else %}AI ulangan{% endif %}</span>{% endif %}</nav></header>
 <main id="office" data-floor="{% if agent_floor %}agents{% else %}office{% endif %}" data-source="{% if agent_floor %}{% url 'ai_agents:office_status' %}{% else %}{% url 'ai_agents:office_data' %}{% endif %}" data-action="{% url 'ai_agents:office_action' 'ACTION' %}">
 {% csrf_token %}

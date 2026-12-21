@@ -10,7 +10,14 @@ document.addEventListener("DOMContentLoaded", function () {
   const err = panel.querySelector("[data-quick-err]");
   const saveBtn = panel.querySelector("[data-quick-save]");
   const task = document.getElementById("kbq-task"), person = document.getElementById("kbq-person");
+  const obj = document.getElementById("kbq-object");
+  function syncObjects() {
+    obj.value = "";
+    for (const option of obj.options) option.hidden = !!option.value && option.dataset.project !== project.value;
+  }
   const project = document.getElementById("kbq-project"), days = document.getElementById("kbq-days");
+  project.addEventListener("change", syncObjects);
+  syncObjects();
   const csrf = () => (document.querySelector("[name=csrfmiddlewaretoken]") || {}).value || "";
 
   function open() {
@@ -29,7 +36,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   saveBtn.addEventListener("click", async () => {
     const body = {
-      task: task.value.trim(), assignee: person.value, project: project.value,
+      task: task.value.trim(), assignee: person.value, project: project.value, object: obj.value,
       days: days.value === "" ? null : Number(days.value), status: days.value === "" ? "Новая" : "В работе",
       priority: 2, section: null, flow: "Нестандартная",
     };
@@ -56,7 +63,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
 document.addEventListener("DOMContentLoaded", function () {
   const board = document.querySelector("[data-kanban-board]");
-  if (!board) return;
+  const panelFrame = document.querySelector("#side-panel iframe");
+  panelFrame?.addEventListener("load", () => {
+    const url = new URL(panelFrame.contentDocument?.URL || "about:blank");
+    if (url.searchParams.get("saved") === "1") refresh();
+  });
 
   const REFRESH_MS = 30000;
   const toastBox = document.querySelector("[data-board-toast]");
@@ -211,14 +222,14 @@ document.addEventListener("DOMContentLoaded", function () {
       }
       if (suppressClick) return;
       const card = e.target.closest("[data-task-card]");
-      if (card && card.dataset.detailUrl) window.location = card.dataset.detailUrl;
+      if (card && card.dataset.detailUrl) openSidePanel(card.dataset.detailUrl);
     });
 
     // Klaviatura: Enter — ochish, ←/→ — qo'shni ustunga o'tkazish
     board.addEventListener("keydown", (e) => {
       const card = e.target.closest("[data-task-card]");
       if (!card || e.target.closest("button")) return;
-      if (e.key === "Enter") { window.location = card.dataset.detailUrl; return; }
+      if (e.key === "Enter") { openSidePanel(card.dataset.detailUrl); return; }
       if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && card.getAttribute("draggable") === "true") {
         const cols = [...board.querySelectorAll("[data-kanban-column]")];
         const next = cols[cols.indexOf(card.closest("[data-kanban-column]")) + (e.key === "ArrowRight" ? 1 : -1)];
@@ -236,16 +247,18 @@ document.addEventListener("DOMContentLoaded", function () {
       const res = await fetch(location.href, { credentials: "same-origin", headers: { "X-Requested-With": "fetch" }, cache: "no-store" });
       if (!res.ok || res.redirected) return;
       const doc = new DOMParser().parseFromString(await res.text(), "text/html");
-      const fresh = doc.querySelector("[data-kanban-board]");
+      const fresh = doc.querySelector("[data-kanban-board], [data-task-view]");
       if (!fresh || busy || draggedCard) return;
       const focused = document.activeElement && document.activeElement.closest("[data-task-card]");
       const focusId = focused && focused.dataset.taskCard;
-      const scroll = board.scrollLeft;
-      board.innerHTML = fresh.innerHTML;
-      board.scrollLeft = scroll;
+      const target = board || document.querySelector("[data-task-view]");
+      if (!target) return;
+      const scroll = target.scrollLeft;
+      target.innerHTML = fresh.innerHTML;
+      target.scrollLeft = scroll;
       const stats = document.querySelector("[data-board-stats]"), freshStats = doc.querySelector("[data-board-stats]");
       if (stats && freshStats) stats.innerHTML = freshStats.innerHTML;
-      if (focusId) { const again = board.querySelector(`[data-task-card="${focusId}"]`); if (again) again.focus(); }
+      if (board && focusId) { const again = board.querySelector(`[data-task-card="${focusId}"]`); if (again) again.focus(); }
     } catch (e) {
       /* tarmoq xatosi — keyingi safar */
     } finally {
@@ -253,6 +266,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
+  if (!board) return;
   bind();
   updateCounts();
   setInterval(refresh, REFRESH_MS);

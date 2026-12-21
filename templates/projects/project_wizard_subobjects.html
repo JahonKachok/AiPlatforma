@@ -17,6 +17,7 @@
           <option value="{{ sub.pk }}" {% if selected and sub.pk == selected.pk %}selected{% endif %}>{{ sub.name }}</option>
         {% endfor %}
       </select>
+      {% include "partials/filter_actions.html" %}
     </form>
   </div>
 

@@ -132,7 +132,7 @@ header:has(.registry-search) {background:var(--reg-surface);border-color:var(--r
 }
 
 
-header:has(.registry-search) .ap-menu-btn {display:inline-flex;font-size:19px;padding:6px;color:var(--reg-soft)}
+header:has(.registry-search) .ap-menu-btn {font-size:19px;padding:6px;color:var(--reg-soft)}
 .reg-brand,.reg-profile summary {display:flex;align-items:center;gap:12px;font-size:17px;font-weight:600;color:var(--reg-ink)}
 .reg-brand {margin-right:clamp(0px,2vw,48px)}
 .reg-profile {position:relative}
@@ -148,11 +148,6 @@ header:has(.registry-search) .ap-header-right {gap:clamp(8px,1.6vw,32px)}
 .registry-table td:nth-child(4) {width:10%}
 .registry-table td:nth-child(8) {width:12%}
 .registry-table .reg-name {width:29%}
-@media(min-width:768px) {
-  body:has(.registry) #ap-sidebar {position:fixed;inset:0 auto 0 0;z-index:65;transform:translateX(-100%);visibility:hidden}
-  body:has(.registry) #ap-sidebar.is-open {transform:none;visibility:visible}
-  body:has(.registry) #ap-sidebar-overlay.is-open {display:block;position:fixed;inset:0;z-index:64;background:#010b1c99}
-}
 @media(max-width:650px) {
   .reg-brand span {display:none}
   .reg-brand {margin:0}

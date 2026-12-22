@@ -22,7 +22,7 @@ from apps.telegram_bot.texts import t
 
 from . import prompts
 from .orchestrator import Reply, _memory_rules
-from .services import ask_json
+from .services import ask_json, format_chat_history
 
 logger = logging.getLogger(__name__)
 
@@ -132,13 +132,14 @@ def _safe_name(title):
     return name.replace(" ", "_")
 
 
-def draft(user, text, lang="uz"):
+def draft(user, text, lang="uz", *, history=None):
     from apps.documents.models import AuditLog, Document, DocumentVersion
     from apps.pult.services import internal_project
     from apps.worker.models import JobKind
     from apps.worker.services import create_job, is_online
 
-    context = f"today={timezone.localdate().isoformat()}\nauthor={user.full_name}\nrequest: {text[:3000]}"
+    context = (f"today={timezone.localdate().isoformat()}\nauthor={user.full_name}\n"
+               f"{format_chat_history(history)}request: {text[:3000]}")
     data = ask_json(prompts.SECRETARY + _memory_rules(user, "secretary"), context, prompts.SECRETARY_SCHEMA,
                     agent="secretary", max_tokens=4000)
     if not data or not data.get("body"):

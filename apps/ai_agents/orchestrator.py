@@ -21,7 +21,7 @@ from apps.telegram_bot.texts import t
 from . import learning, prompts
 from .models import AgentMemory, PendingAction
 from .printing import printer_kinds, word_pdf
-from .services import ask_json
+from .services import ask_json, format_chat_history
 
 PENDING_TTL = timedelta(hours=24)
 MEMORY_LIMIT = learning.MEMORY_LIMIT
@@ -93,6 +93,7 @@ class Reply:
     agent: str = ""  # javob bergan agent — bot «✏️ O'rgatish» tugmasini qo'yadi
     # Bot keyingi matnni kutishi kerak bo'lsa: {"a": "zr_amount", "n": №} (dispatcher.Reply bilan bir xil).
     wait: dict | None = None
+    followup: dict | None = None
 
 
 # ---------------------------------------------------------------- yordamchilar
@@ -108,9 +109,10 @@ def _projects(user, limit=40):
                 .values_list("name", flat=True)[:limit])
 
 
-def _context(user, text):
+def _context(user, text, history=None):
     names = "; ".join(n[:40] for n in _projects(user))
-    return f"today={timezone.localdate().isoformat()}\nprojects: {names or '-'}\nmessage: {text[:1500]}"
+    return (f"today={timezone.localdate().isoformat()}\nprojects: {names or '-'}\n"
+            f"{format_chat_history(history)}message: {text[:1500]}")
 
 
 def _find_project(user, name):
@@ -166,9 +168,13 @@ def route(text):
     return None
 
 
-def handle(user, text, lang="uz"):
+def handle(user, text, lang="uz", *, history=None, followup=None):
     """Xabarni agent bajaradi -> Reply; agentga tegishli bo'lmasa None (chat)."""
     text = (text or "").strip()
+    if followup:
+        reply = _resume(user, text, lang, followup)
+        if reply is not None:
+            return reply
     agent = route(text)
     if agent is None:
         if len(text) <= 160 and _PERSON_REPORT.search(text):
@@ -180,7 +186,7 @@ def handle(user, text, lang="uz"):
     if agent == "supply":
         from .supply import request_from_text
 
-        reply = request_from_text(user, text, lang)
+        reply = request_from_text(user, text, lang, history=history)
         reply.agent = "quartermaster"
         return reply
     if agent == "memory":
@@ -193,14 +199,64 @@ def handle(user, text, lang="uz"):
 
         reply = Reply(kpi_summary(user, lang), html=True)
     elif agent in ("treasurer", "quartermaster"):
-        reply = _finance(user, lang, text, agent)
+        reply = _finance(user, lang, text, agent, history)
     elif agent == "archivist":
-        reply = _archive(user, lang, text)
+        reply = _archive(user, lang, text, history=history)
     else:
-        reply = _worker(user, lang, text, agent)
+        reply = _worker(user, lang, text, agent, history=history)
     if reply is not None:
         reply.agent = agent
     return reply
+
+
+_TRANSLATION_LANGUAGES = {
+    "zh": r"zh|xitoy(?:cha(?:ga)?| tili(?:ga|da))?|китайск(?:ий|ом)|chinese",
+    "ru": r"ru|rus(?:cha(?:ga)?| tili(?:ga|da))?|русск(?:ий|ом)|russian",
+    "en": r"en|ingliz(?:cha(?:ga)?| tili(?:ga|da))?|английск(?:ий|ом)|english",
+}
+
+
+def _resume(user, text, lang, followup):
+    """Agent so'ragan qiymatni qabul qilib, boshlangan so'rovni davom ettiradi."""
+    value = text.strip(" \t\n.!")
+    if not value:
+        return None
+    field = followup["field"]
+    if field == "choice":
+        for label, callback in followup["choices"]:
+            if label.casefold() == value.casefold():
+                return confirm(user, callback, lang)
+        return None
+    if field == "project":
+        from apps.projects.permissions import visible_projects_for
+
+        matches = list(visible_projects_for(user).filter(name__iexact=value).values_list("name", flat=True)[:2])
+        if len(matches) != 1:
+            return None
+        value = matches[0]
+    elif field == "target_lang":
+        value = next((code for code, names in _TRANSLATION_LANGUAGES.items()
+                      if re.fullmatch(rf"(?:на |to |into )?(?:{names})", value, re.I)), None)
+        if value is None:
+            return None
+    else:
+        from apps.accounts.models import User
+
+        if not User.objects.filter(is_active=True, full_name__iexact=value).exists():
+            return None
+
+    data = {**followup["data"], field: value}
+    agent, request = followup["agent"], followup["request"]
+    if agent == "archivist":
+        reply = _archive(user, lang, request, data=data)
+    else:
+        reply = _worker(user, lang, request, agent, data=data)
+    reply.agent = agent
+    return reply
+
+
+def _file_followup(field, data, agent, text):
+    return {"field": field, "data": data, "agent": agent, "request": text[:1500]}
 
 
 def _remember(user, lang, text):
@@ -214,16 +270,16 @@ def _remember(user, lang, text):
 
 # ---------------------------------------------------------------- Kaznachey / Zavxoz
 
-def _finance(user, lang, text, agent):
+def _finance(user, lang, text, agent, history):
     from apps.pult.services import is_boss
 
     if not is_boss(user):
         if agent == "quartermaster":  # xodim — zayavka, rahbar tasdiqlaydi
             from .supply import request_from_text
 
-            return request_from_text(user, text, lang)
+            return request_from_text(user, text, lang, history=history)
         return Reply(t("ag.finance_denied", lang))
-    data = ask_json(prompts.FINANCE + _memory_rules(user, agent), _context(user, text),
+    data = ask_json(prompts.FINANCE + _memory_rules(user, agent), _context(user, text, history),
                     prompts.FINANCE_SCHEMA, agent=agent, max_tokens=600)
     if not data:
         return Reply(t("ag.not_understood", lang))
@@ -316,7 +372,8 @@ def _next_step(user, lang, pending):
             pending.save(update_fields=["payload"])
             buttons = [[(name[:40], f"ag:pj:{pending.pk}:{i}")] for i, name in enumerate(choices)]
             buttons.append([(t("ag.cancel", lang), f"ag:no:{pending.pk}")])
-            return Reply(t("ag.which_project", lang, name=data["project"] or "—"), buttons)
+            followup = {"field": "choice", "choices": [(name, row[0][1]) for name, row in zip(choices, buttons)]}
+            return Reply(t("ag.which_project", lang, name=data["project"] or "—"), buttons, followup=followup)
         data["project"], data["_project_ok"] = project.name, True
     from apps.projects.models import Project
 
@@ -333,7 +390,8 @@ def _next_step(user, lang, pending):
             buttons.append([(t("ag.person_as_is", lang, name=who[:30]), f"ag:pp:{pending.pk}:x")])
             buttons.append([(t("ag.cancel", lang), f"ag:no:{pending.pk}")])
             key = "ag.which_person" if matches else "ag.person_unknown"
-            return Reply(t(key, lang, name=who), buttons)
+            choices = [(name, row[0][1]) for name, row in zip(data["_choices"], buttons)]
+            return Reply(t(key, lang, name=who), buttons, followup={"field": "choice", "choices": choices})
         else:
             data["_person_ok"] = True
     contract = _open_contract(project, data.get("counterparty")) if project else None
@@ -361,6 +419,9 @@ def _choose(user, lang, pending_id, step, value):
         if pending is None:
             return Reply(t("pd.expired", lang))
         data, choices = pending.payload, pending.payload.get("_choices") or []
+        project_known = bool(data.get("_project_ok"))
+        if (step == "pj" and project_known) or (step == "pp" and (not project_known or data.get("_person_ok"))):
+            return Reply(t("pd.expired", lang))
         if step == "pp" and value == "x":
             data["_person_ok"] = True
         elif value.isdigit() and int(value) < len(choices):
@@ -577,18 +638,20 @@ def _discipline_filter(code):
     return q
 
 
-def _archive(user, lang, text):
+def _archive(user, lang, text, *, history=None, data=None):
     from apps.accounts.models import User
     from apps.documents.models import Document
     from apps.documents.tasks import send_documents_to_telegram
 
-    data = ask_json(prompts.ARCHIVIST + _memory_rules(user, "archivist"), _context(user, text),
-                    prompts.ARCHIVIST_SCHEMA, agent="archivist", max_tokens=300)
+    if data is None:
+        data = ask_json(prompts.ARCHIVIST + _memory_rules(user, "archivist"), _context(user, text, history),
+                        prompts.ARCHIVIST_SCHEMA, agent="archivist", max_tokens=300)
     if not data:
         return Reply(t("ag.not_understood", lang))
     project = _find_project(user, data["project"])
     if project is None:
-        return Reply(t("ag.project_unknown", lang, name=data["project"] or "—"))
+        return Reply(t("ag.project_unknown", lang, name=data["project"] or "—"),
+                     followup=_file_followup("project", data, "archivist", text))
     docs = Document.objects.filter(project=project).exclude(file="").exclude(file__isnull=True)
     if data["object"]:
         o = data["object"]
@@ -600,9 +663,13 @@ def _archive(user, lang, text):
         return Reply(t("ag.no_files", lang))
     recipient = user
     if data["recipient"]:
-        found = list(User.objects.filter(is_active=True, full_name__icontains=data["recipient"])[:2])
+        people = User.objects.filter(is_active=True)
+        found = list(people.filter(full_name__iexact=data["recipient"])[:2])
+        if not found:
+            found = list(people.filter(full_name__icontains=data["recipient"])[:2])
         if len(found) != 1:
-            return Reply(t("ag.recipient_unknown", lang, name=data["recipient"]))
+            return Reply(t("ag.recipient_unknown", lang, name=data["recipient"]),
+                         followup=_file_followup("recipient", data, "archivist", text))
         recipient = found[0]
     if not recipient.telegram_chat_id:
         return Reply(t("ag.recipient_no_tg", lang, name=recipient.full_name))
@@ -618,7 +685,7 @@ def _archive(user, lang, text):
 MAX_JOBS = 30
 
 
-def _worker(user, lang, text, agent):
+def _worker(user, lang, text, agent, *, history=None, data=None):
     """Tarjimon / Pechatnik-Shtampovshik / Normokontrol — fayllar uchun ish
     navbatga qo'yiladi; Sekretar — xat qoralamasi (secretary.py)."""
     from apps.documents.services import file_basename
@@ -628,16 +695,18 @@ def _worker(user, lang, text, agent):
     if agent == "secretary":
         from .secretary import draft
 
-        return draft(user, text, lang)
-    data = ask_json(prompts.WORKER_REQUEST + _memory_rules(user, agent), _context(user, text),
-                    prompts.WORKER_REQUEST_SCHEMA, agent=agent, max_tokens=300)
+        return draft(user, text, lang, history=history)
+    if data is None:
+        data = ask_json(prompts.WORKER_REQUEST + _memory_rules(user, agent), _context(user, text, history),
+                        prompts.WORKER_REQUEST_SCHEMA, agent=agent, max_tokens=300)
     if not data:
         return Reply(t("ag.not_understood", lang))
     project = _find_project(user, data["project"])
     if project is None:
-        return Reply(t("ag.project_unknown", lang, name=data["project"] or "—"))
+        return Reply(t("ag.project_unknown", lang, name=data["project"] or "—"),
+                     followup=_file_followup("project", data, agent, text))
     if agent == "translator" and not data["target_lang"]:
-        return Reply(t("ag.which_lang", lang))
+        return Reply(t("ag.which_lang", lang), followup=_file_followup("target_lang", data, agent, text))
     docs = project.documents.exclude(file="").exclude(file__isnull=True)
     if data["object"]:
         o = data["object"]

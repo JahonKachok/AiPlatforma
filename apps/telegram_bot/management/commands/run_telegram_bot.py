@@ -1,13 +1,17 @@
 import asyncio
 import time
-from html import escape
+from datetime import timedelta
+from html import escape, unescape
 
 from asgiref.sync import sync_to_async
 from django.conf import settings
 from django.core.management.base import BaseCommand
+from django.db import transaction
 from django.utils import timezone
+from django.utils.html import strip_tags
 
 from apps.core.validators import AllowedExtensionsValidator
+from apps.telegram_bot.models import TelegramConversation
 from apps.telegram_bot.texts import LANGUAGE_LABELS, all_menu_labels, menu_key_for, t
 
 
@@ -519,11 +523,9 @@ class Command(BaseCommand):
         AI_NOT_LINKED, AI_NOT_CONFIGURED, AI_RATE_LIMITED = "not_linked", "not_configured", "rate_limited"
 
         @sync_to_async
-        def _ai_answer(chat_id, text, lang, history, audio=None):
-            from apps.accounts.models import User
+        def _ai_answer(user, text, lang, history, audio=None):
             from apps.ai_agents import services
 
-            user = User.objects.filter(telegram_chat_id=str(chat_id), is_active=True).first()
             if user is None:
                 return AI_NOT_LINKED, "", [], []
             if not services.is_configured():
@@ -536,6 +538,33 @@ class Command(BaseCommand):
             if proposals:
                 return "ok", proposals[0].text, documents, proposals[0].buttons
             return "ok", answer, documents, []
+
+        @sync_to_async
+        def _load_conversation(user, chat_id):
+            if user is None:
+                return [], None
+            conversation = TelegramConversation.objects.filter(user=user, chat_id=str(chat_id)).first()
+            if conversation is None or not conversation.turns:
+                return [], None
+            history = [(role, turn[role]) for turn in conversation.turns
+                       for role in ("user", "assistant") if turn[role]]
+            followup = None
+            if conversation.updated_at >= timezone.now() - timedelta(minutes=30):
+                followup = conversation.turns[-1].get("followup")
+            return history, followup
+
+        @sync_to_async
+        def _save_turn(user, chat_id, text, answer, *, followup=None, html=False):
+            answer = unescape(strip_tags(answer)) if html else answer
+            turn = {"user": text[:800], "assistant": answer[:800]}
+            if followup:
+                turn["followup"] = followup
+            with transaction.atomic():
+                conversation, _ = TelegramConversation.objects.select_for_update().get_or_create(
+                    user=user, chat_id=str(chat_id),
+                )
+                conversation.turns = [*conversation.turns, turn][-TelegramConversation.TURN_LIMIT:]
+                conversation.save(update_fields=["turns", "updated_at"])
 
         # AI qidiruvida topilgan hujjatlardan chatga avtomatik yuboriladigan
         # eng ko'p soni — Telegram'ni fayllar bilan to'ldirib yubormaslik uchun.
@@ -649,22 +678,15 @@ class Command(BaseCommand):
 
         # --- Orchestrator (apps/ai_agents/orchestrator.py) -------------------
 
-        @sync_to_async
-        def _orchestrator_reply(chat_id, text, lang):
-            from apps.ai_agents import orchestrator
-
-            user = _user_by_chat_sync(chat_id)
-            if user is None:
-                return None
-            return orchestrator.handle(user, text, lang)
-
         def _user_by_chat_sync(chat_id):
             from apps.accounts.models import User
             return User.objects.filter(telegram_chat_id=str(chat_id), is_active=True).first()
 
-        async def _orchestrate(update, context, text, lang):
+        async def _orchestrate(chat, context, user, text, lang, history, followup):
             """True — xabarni agent bajardi (chat'ga berilmaydi)."""
-            reply = await _orchestrator_reply(update.effective_chat.id, text, lang)
+            from apps.ai_agents import orchestrator
+
+            reply = await sync_to_async(orchestrator.handle)(user, text, lang, history=history, followup=followup)
             if reply is None:
                 return False
             if reply.wait:
@@ -674,7 +696,8 @@ class Command(BaseCommand):
                 _remember_last(context, reply.agent, text, reply.text)
                 if not buttons:
                     buttons = _agent_buttons(reply.agent, lang)
-            await update.effective_chat.send_message(
+            await _save_turn(user, chat.id, text, reply.text, followup=reply.followup, html=reply.html)
+            await chat.send_message(
                 reply.text, parse_mode="HTML" if reply.html else None, reply_markup=_markup(buttons))
             return True
 
@@ -788,6 +811,9 @@ class Command(BaseCommand):
             lang = await get_lang(update, context)
             user = await sync_to_async(_user_by_chat_sync)(update.effective_chat.id)
             reply = await sync_to_async(orchestrator.confirm)(user, query.data, lang)
+            if user is not None:
+                await _save_turn(user, update.effective_chat.id, "", reply.text,
+                                 followup=reply.followup, html=reply.html)
             try:
                 await query.edit_message_reply_markup(reply_markup=None)
             except Exception:
@@ -810,11 +836,7 @@ class Command(BaseCommand):
             await update.effective_chat.send_message(reply.text)
 
         async def ai_chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
-            """Oddiy matnli xabarlarga platforma konteksti asosida AI javob beradi.
-
-            Oxirgi almashinuvlar user_data'da saqlanadi — AI "uni", "o'sha
-            loyihani" kabi murojaatlarni tushunadi (bot qayta ishga
-            tushirilganda tarix tozalanadi)."""
+            """Matnli xabarga AI suhbat tarixi va platforma konteksti bilan javob beradi."""
             lang = await get_lang(update, context)
             text = update.message.text or ""
             await _handle_text(update, context, text, lang)
@@ -848,13 +870,14 @@ class Command(BaseCommand):
             if teach:
                 await _apply_teach(update, context, teach, text, lang)
                 return
-            if await _orchestrate(update, context, text, lang):
-                return
-            history = context.user_data.get("ai_history", [])
             chat = update.effective_chat
+            user = await _get_user_by_chat_id(chat.id)
+            history, followup = await _load_conversation(user, chat.id)
+            if user and await _orchestrate(chat, context, user, text, lang, history, followup):
+                return
             await chat.send_action("typing")
             try:
-                state, answer, documents, buttons = await _ai_answer(chat.id, text, lang, history)
+                state, answer, documents, buttons = await _ai_answer(user, text, lang, history)
             except Exception:
                 await chat.send_message(t("ai.error", lang))
                 raise
@@ -866,10 +889,9 @@ class Command(BaseCommand):
                 await chat.send_message(t("ai.not_configured", lang))
             else:
                 said = f"[ovozli xabar, {voice_seconds}s] {text}" if voice_seconds else text
-                history.extend([("user", said), ("assistant", answer)])
-                context.user_data["ai_history"] = history[-8:]
                 _remember_last(context, "chat", text, answer)
                 await chat.send_message(answer, reply_markup=_markup(buttons or _teach_only(lang)))
+                await _save_turn(user, chat.id, said, answer)
                 if documents:
                     await _send_found_documents(update, documents)
 

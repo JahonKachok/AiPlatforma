@@ -60,11 +60,11 @@ def request_text(req, lang):
              cat=req.category, money=_money(req), date=timezone.localtime(req.created_at).strftime("%d.%m.%Y"))
 
 
-def request_from_text(user, text, lang="uz"):
+def request_from_text(user, text, lang="uz", *, history=None):
     """Xodimning erkin so'rovi -> zayavka; rahbarlarga tugmalar bilan yuboriladi."""
     from apps.telegram_bot.services import send_message
 
-    data = ask_json(prompts.SUPPLY + _memory_rules(user, "quartermaster"), _context(user, text),
+    data = ask_json(prompts.SUPPLY + _memory_rules(user, "quartermaster"), _context(user, text, history),
                     prompts.SUPPLY_SCHEMA, agent="quartermaster", max_tokens=400)
     if not data or not data.get("items"):
         data = {"items": text[:500], "category": "other", "amount": 0, "currency": "UZS", "period": "once"}

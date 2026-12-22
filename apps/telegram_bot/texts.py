@@ -344,9 +344,9 @@ T = {
     },
     "ag.no_files": {"uz": "Mos fayl topilmadi.", "ru": "Подходящих файлов нет.", "en": "No matching files."},
     "ag.recipient_unknown": {
-        "uz": "Qabul qiluvchi aniq emas: «{name}».",
-        "ru": "Не понял получателя: «{name}».",
-        "en": "Recipient is unclear: «{name}».",
+        "uz": "Qabul qiluvchi aniq emas: «{name}». To‘liq ismini yozing.",
+        "ru": "Не понял получателя: «{name}». Напишите полное имя.",
+        "en": "Recipient is unclear: «{name}». Please enter their full name.",
     },
     "ag.recipient_no_tg": {
         "uz": "{name} Telegram'ni platformaga ulamagan.",

@@ -58,6 +58,22 @@ class TelegramChat(models.Model):
         return f"{self.chat_id} · {self.language}"
 
 
+class TelegramConversation(models.Model):
+    """AI suhbatining oxirgi almashinuvlari, hisob va chat bo'yicha."""
+
+    TURN_LIMIT = 10
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    chat_id = models.CharField(max_length=64)
+    turns = models.JSONField(default=list)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "chat_id"], name="unique_telegram_conversation"),
+        ]
+
+
 class TelegramEvent(models.Model):
     """Botga kelgan xabar va buyruqlar jurnali.
 

@@ -65,6 +65,13 @@ class FakeTelegram(BaseRequest):
 @override_settings(TELEGRAM_BOT_TOKEN="1:TEST")
 class BotHandlerTests(TestCase):
     def setUp(self):
+        self.update_id = 0
+        self.user = User.objects.create_user(email="u@example.com", password="x",
+                                             full_name="Ali <Vali> & Co",
+                                             role=User.Role.ADMIN)
+        self._start_bot()
+
+    def _start_bot(self):
         self.api = FakeTelegram()
         original_builder = Application.builder
         captured = {}
@@ -84,10 +91,6 @@ class BotHandlerTests(TestCase):
 
         self.app.add_error_handler(on_error)
         async_to_sync(self.app.initialize)()
-        self.update_id = 0
-        self.user = User.objects.create_user(email="u@example.com", password="x",
-                                             full_name="Ali <Vali> & Co",
-                                             role=User.Role.ADMIN)
 
     def send(self, text=None, **extra):
         self.update_id += 1
@@ -170,22 +173,70 @@ class BotHandlerTests(TestCase):
         from apps.ai_agents.models import PendingAction
         from apps.finance.models import FinancialRecord
 
-        Project.objects.create(name="Zavod", created_by=self.user)
+        Project.objects.create(name="Zavod KPI", created_by=self.user)
         self.link(self.user)
-        data = {"scope": "project", "direction": "out", "amount": 50, "currency": "USD", "project": "Zavod",
+        data = {"scope": "project", "direction": "out", "amount": 50, "currency": "USD", "project": "",
                 "counterparty": "Usta", "project_category": "Оплата исполнителю", "office_category": "other",
                 "method": "transfer", "date": "", "period": "once", "note": ""}
         with mock.patch("apps.ai_agents.orchestrator.ask_json", return_value=data), \
              mock.patch("apps.ai_agents.services.answer_telegram") as chat:
-            self.send("Ustaga 50 dollar o'tkazdim, Zavod")
+            self.send("Ustaga 50 dollar o'tkazdim")
+            self.send("Zavod KPI")
         chat.assert_not_called()
         self.assertIn("«Usta»", self.api.sent[-1])  # «Люди»da yo'q — jimgina yozmaydi, so'raydi
         pending = PendingAction.objects.get()
         self.press(f"ag:pp:{pending.pk}:x")
         self.assertIn("Kaznachey", self.api.sent[-1])
+        self.assertFalse(FinancialRecord.objects.exists())
         self.press(f"ag:ok:{pending.pk}")
         self.assertEqual(FinancialRecord.objects.get().amount, 50)
-        self.assertIn("Zavod", self.api.sent[-1])
+        self.assertIn("Zavod KPI", self.api.sent[-1])
+        self.assertEqual(self.errors, [])
+
+    def test_conversation_survives_restart_and_is_shared_with_file_agent(self):
+        from apps.documents.models import Document, DocumentVersion
+        from apps.worker.models import WorkerJob
+
+        project = Project.objects.create(name="Zavod", created_by=self.user)
+        document = Document.objects.create(name="Planka", project=project, file="test.dwg", uploaded_by=self.user)
+        DocumentVersion.objects.create(document=document, version_number=document.version, file=document.file.name,
+                                       uploaded_by=self.user)
+        self.link(self.user)
+        with mock.patch("apps.ai_agents.services.is_configured", return_value=True), \
+             mock.patch("apps.ai_agents.services.ask_ai", return_value="Zavod loyihasida Planka nomli chizma bor."):
+            self.send("Zavod loyihasida qaysi chizmalar bor?")
+        self.assertEqual(self.errors, [])
+        async_to_sync(self.app.shutdown)()
+        self._start_bot()
+
+        extracted = {"project": "Zavod", "object": "", "discipline": "", "file": "Planka", "target_lang": ""}
+        with mock.patch("apps.ai_agents.orchestrator.ask_json", return_value=extracted) as parse, \
+             mock.patch("apps.ai_agents.services.answer_telegram") as chat:
+            self.send("O‘sha chizmani tarjima qil")
+            self.assertIn("Qaysi tilga", self.api.sent[-1])
+            self.send("Rus tiliga")
+        self.assertEqual(parse.call_count, 1)
+        self.assertIn("assistant: Zavod loyihasida Planka nomli chizma bor.", parse.call_args.args[1])
+        chat.assert_not_called()
+        self.assertEqual(self.errors, [])
+        self.assertEqual(WorkerJob.objects.get().params["target_lang"], "ru")
+
+        with mock.patch("apps.ai_agents.services.is_configured", return_value=True), \
+             mock.patch("apps.ai_agents.services.ask_ai", return_value="Navbatda.") as model:
+            self.send("U navbatdami?")
+        self.assertIn("user: Rus tiliga", model.call_args.args[1])
+        self.assertIn("Zavod loyihasida qaysi chizmalar bor?", model.call_args.args[1])
+        self.assertEqual(self.errors, [])
+
+    def test_relink_does_not_share_previous_accounts_conversation(self):
+        other = User.objects.create_user(email="o@example.com", password="x", full_name="Other")
+        self.link(self.user)
+        with mock.patch("apps.ai_agents.services.is_configured", return_value=True), \
+             mock.patch("apps.ai_agents.services.ask_ai", return_value="Javob") as model:
+            self.send("Maxsus matn 782")
+            self.link(other)
+            self.send("Oxirgi gap nima edi?")
+        self.assertNotIn("Maxsus matn 782", model.call_args.args[1])
         self.assertEqual(self.errors, [])
 
     def test_control_screens_and_commands(self):

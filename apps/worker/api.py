@@ -65,6 +65,7 @@ def claim(request):
         "discipline": section.discipline.code if section else "",
         "object": section.sub_object.name if section and section.sub_object else "",
         "executor": job.requested_by.full_name if job.requested_by else "",
+        "cipher": job.params.get("cipher", ""), "title": job.params.get("title", ""),
     }})
 
 

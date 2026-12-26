@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -21,6 +22,7 @@ from .forms import (
 )
 from .models import ApprovalStage, ApprovalStatus, AuditLog, Document, DocumentStatus, DocumentVersion
 from .archivist import add_revision, find_same_file, open_file, queue_drive_trash
+from .naming import standardize
 from .services import SOURCE_DOC_TYPES, SOURCE_FOLDER_NAMES, build_zip, file_basename, zip_filename
 from .services import resolve_gip_reviewer as _resolve_gip_reviewer
 from .tasks import send_documents_to_telegram
@@ -176,6 +178,7 @@ def document_list(request):
 
 @login_required
 @xframe_options_sameorigin
+@transaction.atomic
 def document_upload(request):
     projects = visible_projects_for(request.user)
     form = DocumentUploadForm(request.POST or None, request.FILES or None)
@@ -209,7 +212,7 @@ def document_upload(request):
             same = uploaded and find_same_file(form.cleaned_data["project"], form.cleaned_data.get("section"), uploaded.name)
             if same and _can_modify(request.user, same):
                 # Arxivarius: shu bo'limda shu nomli fayl bor — bu uning yangi reviziyasi.
-                version = add_revision(same, uploaded, request.user)
+                version = add_revision(same, standardize(uploaded, same.section, same), request.user)
                 AuditLog.log(obj=same, action="new_version", user=request.user, details={"version": version.version_number})
                 messages.success(request, _("A file with this name already exists here, so it was saved as revision %(rev)s of «%(name)s».") % {
                     "rev": version.revision, "name": same.name,
@@ -220,6 +223,8 @@ def document_upload(request):
             if document.file:
                 document.file_size = document.file.size
                 document.mime_type = getattr(document.file.file, "content_type", "")
+                document.source_name = uploaded.name[:255]
+                document.file = standardize(uploaded, document.section)
             document.save()
             DocumentVersion.objects.create(
                 document=document, version_number=document.version,
@@ -327,7 +332,9 @@ def document_add_version(request, pk):
     if request.method == "POST":
         form = DocumentVersionForm(request.POST, request.FILES)
         if form.is_valid():
-            version = add_revision(document, form.cleaned_data["file"], request.user, form.cleaned_data.get("notes"))
+            with transaction.atomic():
+                upload = standardize(form.cleaned_data["file"], document.section, document)
+                version = add_revision(document, upload, request.user, form.cleaned_data.get("notes"))
             new_version = version.version_number
             AuditLog.log(obj=document, action="new_version", user=request.user, details={"version": new_version})
             messages.success(request, _("New version uploaded."))
@@ -337,6 +344,7 @@ def document_add_version(request, pk):
 # --- Approval workflow ---------------------------------------------------
 
 @login_required
+@transaction.atomic
 def approval_submit(request):
     projects = visible_projects_for(request.user)
     if request.method == "POST":
@@ -374,7 +382,8 @@ def approval_submit(request):
                         uploaded = form.cleaned_data["file"]
                         document = Document.objects.create(
                             name=form.cleaned_data["title"], project=project, section=section,
-                            uploaded_by=request.user, file=uploaded, file_size=uploaded.size,
+                            uploaded_by=request.user, file=standardize(uploaded, section), file_size=uploaded.size,
+                            source_name=uploaded.name[:255],
                             mime_type=getattr(uploaded, "content_type", "") or "",
                             status=DocumentStatus.REVIEW,
                         )

@@ -136,15 +136,15 @@ T = {
     "upload.hint": {
         "uz": "📎 Faylni shu chatga yuboring va izohida (caption) hujjat "
               "mazmunini yozing — u hujjat nomi sifatida saqlanadi.\n"
-              "Keyin qaysi loyihaga saqlashni tanlaysiz.\n\n"
+              "Keyin loyiha, obyekt va intizomni tanlaysiz (uchalasi majburiy).\n\n"
               "Eslatma: fayl hajmi 20 MB gacha bo'lishi kerak.",
         "ru": "📎 Отправьте файл в этот чат и в подписи (caption) опишите "
               "содержание документа — это станет его названием.\n"
-              "Затем выберите проект для сохранения.\n\n"
+              "Затем выберите проект, объект и дисциплину (все три обязательны).\n\n"
               "Примечание: размер файла — до 20 МБ.",
         "en": "📎 Send a file to this chat with a caption describing the "
               "document — the caption becomes its name.\n"
-              "Then choose which project to save it to.\n\n"
+              "Then choose the project, object and discipline (all three are required).\n\n"
               "Note: file size must be under 20 MB.",
     },
     "upload.no_projects": {
@@ -204,14 +204,72 @@ T = {
         "en": "Failed to download the file from Telegram. Please try again.",
     },
     "upload.save_error": {
-        "uz": "Saqlashda xatolik: loyiha yoki hisob topilmadi.",
-        "ru": "Ошибка сохранения: проект или аккаунт не найден.",
-        "en": "Save failed: project or account not found.",
+        "uz": "Saqlanmadi: loyiha, obyekt, intizom yoki hisob topilmadi. Faylni qayta yuboring.",
+        "ru": "Не сохранено: проект, объект, дисциплина или аккаунт не найдены. Отправьте файл ещё раз.",
+        "en": "Not saved: project, object, discipline or account not found. Please resend the file.",
     },
     "upload.saved": {
-        "uz": "✅ Hujjat saqlandi: <b>{name}</b>\n📁 Loyiha: {project}\n🔗 {url}",
-        "ru": "✅ Документ сохранён: <b>{name}</b>\n📁 Проект: {project}\n🔗 {url}",
-        "en": "✅ Document saved: <b>{name}</b>\n📁 Project: {project}\n🔗 {url}",
+        "uz": "✅ Hujjat saqlandi: <b>{name}</b>\n📁 {place}\n📄 {file}\n🔢 Reviziya {rev}\n🔗 {url}",
+        "ru": "✅ Документ сохранён: <b>{name}</b>\n📁 {place}\n📄 {file}\n🔢 Ревизия {rev}\n🔗 {url}",
+        "en": "✅ Document saved: <b>{name}</b>\n📁 {place}\n📄 {file}\n🔢 Revision {rev}\n🔗 {url}",
+    },
+    "upload.choose_object": {
+        "uz": "📄 <b>{caption}</b>\n📁 {place}\nQaysi obyektga tegishli?",
+        "ru": "📄 <b>{caption}</b>\n📁 {place}\nК какому объекту относится?",
+        "en": "📄 <b>{caption}</b>\n📁 {place}\nWhich object does it belong to?",
+    },
+    "upload.choose_discipline": {
+        "uz": "📄 <b>{caption}</b>\n📁 {place}\nQaysi intizom?",
+        "ru": "📄 <b>{caption}</b>\n📁 {place}\nКакая дисциплина?",
+        "en": "📄 <b>{caption}</b>\n📁 {place}\nWhich discipline?",
+    },
+    "upload.choose_revision": {
+        "uz": "📄 <b>{caption}</b>\n📁 {place}\nBu yangi hujjatmi yoki mavjud hujjatning yangi reviziyasimi?",
+        "ru": "📄 <b>{caption}</b>\n📁 {place}\nЭто новый документ или новая ревизия существующего?",
+        "en": "📄 <b>{caption}</b>\n📁 {place}\nIs this a new document or a new revision of an existing one?",
+    },
+    "upload.new_document": {"uz": "➕ Yangi hujjat", "ru": "➕ Новый документ", "en": "➕ New document"},
+    "upload.no_objects": {
+        "uz": "«{project}» loyihasida intizom biriktirilgan obyekt yo'q. Obyekt va intizomsiz hujjat "
+              "qabul qilinmaydi — avval ularni saytda loyihaga qo'shing.",
+        "ru": "В проекте «{project}» нет объектов с дисциплинами. Без объекта и дисциплины документ "
+              "не принимается — сначала добавьте их в проект на сайте.",
+        "en": "Project «{project}» has no objects with disciplines. A document is not accepted without an "
+              "object and a discipline — add them to the project on the website first.",
+    },
+    "upload.no_cipher": {
+        "uz": "⚠️ Loyihada shifr qoidasi berilmagan, shuning uchun fayl nomi standartga keltirilmadi. "
+              "GIP yoki rahbar uni Pult → «Состав проекта» bo'limida kiritsin.",
+        "ru": "⚠️ Для проекта не заданы правила шифра, поэтому имя файла не приведено к стандарту. "
+              "ГИП или руководитель может задать их в Пульте → «Состав проекта».",
+        "en": "⚠️ The project has no cipher rule, so the file was not renamed to the standard. "
+              "The GIP or a manager can set it in Pult → «Состав проекта».",
+    },
+    "upload.stamping": {
+        "uz": "🖨 Shtampchi navbatida. Shtamp qo'yilgach, Reviziyachi tayyor faylni shu yerga qaytaradi.",
+        "ru": "🖨 В очереди у Штамповщика. После штампа Ревизор вернёт готовый файл сюда.",
+        "en": "🖨 Queued for the Stamper. Once stamped, the Revision agent will return the file here.",
+    },
+    "upload.stamping_offline": {
+        "uz": "🖨 Shtampchi navbatida, lekin ishchi kompyuter hozir o'chiq — yoqilgach bajariladi.",
+        "ru": "🖨 В очереди у Штамповщика, но рабочий компьютер сейчас выключен — выполнится, когда включится.",
+        "en": "🖨 Queued for the Stamper, but the worker PC is offline — it runs once it is back.",
+    },
+    "rv.ready": {
+        "uz": "🔢 Reviziyachi: «{name}» — Reviziya {rev}\n{stamp}\n📄 {file}\n🔗 {url}",
+        "ru": "🔢 Ревизор: «{name}» — Ревизия {rev}\n{stamp}\n📄 {file}\n🔗 {url}",
+        "en": "🔢 Revision agent: «{name}» — Revision {rev}\n{stamp}\n📄 {file}\n🔗 {url}",
+    },
+    "rv.stamped": {"uz": "🖨 Shtamp to'ldirildi.", "ru": "🖨 Штамп заполнен.", "en": "🖨 The title block is filled in."},
+    "rv.stamp_empty": {
+        "uz": "⚠️ Bo'sh shtamp maydoni topilmadi (shtamp yo'q yoki avval to'ldirilgan) — qo'lda tekshiring.",
+        "ru": "⚠️ Пустых полей штампа не найдено (штампа нет или он уже заполнен) — проверьте вручную.",
+        "en": "⚠️ No empty title block fields were found (no title block, or already filled in) — check it manually.",
+    },
+    "rv.stamp_failed": {
+        "uz": "⚠️ Shtamp qo'yilmadi, fayl shtampsiz saqlandi: {error}",
+        "ru": "⚠️ Штамп не поставлен, файл сохранён без штампа: {error}",
+        "en": "⚠️ Stamping failed, the file is saved without a stamp: {error}",
     },
 
     # --- AI chat --------------------------------------------------------------
@@ -696,6 +754,18 @@ T = {
               "«Переведи отчёт.docx по Заводу в PDF» или «Сделай в PDF чертежи КЖ по Заводу».",
         "en": "Converts Word files (DOC, DOCX) to PDF. Plots DWG drawings and fills in title blocks.\n"
               "“Convert report.docx in Zavod to PDF” or “Make PDFs of the Zavod KJ drawings”.",
+    },
+    "agent.revisor": {"uz": "Reviziyachi", "ru": "Ревизор", "en": "Revision agent"},
+    "agent.revisor.how": {
+        "uz": "Telegram orqali yuborilgan hujjatning reviziyasini saqlaydi va tayyor faylni ijrochiga qaytaradi.\n"
+              "<i>Qanday:</i> faylni izoh bilan yuboring, loyiha, obyekt va intizomni tanlang. Nom standartga keltiriladi, "
+              "DWG bo'lsa Shtampchi shtampni to'ldiradi, so'ng fayl reviziya raqami bilan qaytadi.",
+        "ru": "Сохраняет ревизию документа, отправленного в Telegram, и возвращает готовый файл исполнителю.\n"
+              "<i>Как:</i> отправьте файл с подписью, выберите проект, объект и дисциплину. Имя приводится к стандарту, "
+              "в DWG Штамповщик заполняет штамп, затем файл возвращается с номером ревизии.",
+        "en": "Saves the revision of a document sent via Telegram and returns the finished file.\n"
+              "<i>How:</i> send a file with a caption, choose the project, object and discipline. The name is standardised, "
+              "for DWG the Stamper fills in the title block, then the file comes back with its revision number.",
     },
     "agent.gost": {"uz": "GOST rasmiylashtirish", "ru": "Оформление по ГОСТ", "en": "GOST formatting"},
     "agent.gost.how": {

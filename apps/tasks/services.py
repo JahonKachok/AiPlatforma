@@ -1,5 +1,7 @@
 import logging
 
+from django.db import transaction
+from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 from apps.documents.models import ApprovalStage, AuditLog, Document, DocumentStatus, DocumentVersion
@@ -69,6 +71,7 @@ def mirror_upload_to_documents(task, upload, user):
     Fayl alohida nusxa bo'lib saqlanadi: Drive'ga tushgach lokal nusxa
     o'chirilishi mumkin (GOOGLE_DRIVE_DELETE_LOCAL) — vazifa ilovasi saqlanib qoladi."""
     from apps.documents.archivist import add_revision, find_same_file
+    from apps.documents.naming import standardize
     from apps.pult.models import PultSettings
 
     if not upload or task.project_id == PultSettings.load().internal_project_id:
@@ -77,21 +80,24 @@ def mirror_upload_to_documents(task, upload, user):
         platform_section(task)
         upload.seek(0)
         same = find_same_file(task.project, task.section, upload.name)
-        if same is not None:
-            version = add_revision(same, upload, user)
-            AuditLog.log(obj=same, action="new_version", user=user, details={"version": version.version_number, "task": str(task.pk)})
-            return same
-        document = Document(
-            name=upload.name[:255], project=task.project, section=task.section, uploaded_by=user,
-            file=upload, file_size=upload.size, mime_type=getattr(upload, "content_type", "") or "",
-        )
-        document.save()
-        DocumentVersion.objects.create(
-            document=document, version_number=document.version, file=document.file,
-            file_size=document.file_size, uploaded_by=user,
-        )
-        AuditLog.log(obj=document, action="uploaded", user=user, details={"task": str(task.pk)})
-        return document
+        with transaction.atomic():
+            renamed = standardize(upload, task.section, same)
+            if same is not None:
+                version = add_revision(same, renamed, user)
+                AuditLog.log(obj=same, action="new_version", user=user, details={"version": version.version_number, "task": str(task.pk)})
+                return same
+            document = Document(
+                name=upload.name[:255], project=task.project, section=task.section, uploaded_by=user,
+                file=renamed, file_size=upload.size, mime_type=getattr(upload, "content_type", "") or "",
+                source_name=upload.name[:255],
+            )
+            document.save()
+            DocumentVersion.objects.create(
+                document=document, version_number=document.version, file=document.file,
+                file_size=document.file_size, uploaded_by=user,
+            )
+            AuditLog.log(obj=document, action="uploaded", user=user, details={"task": str(task.pk)})
+            return document
     except Exception:  # noqa: BLE001 — hujjat nusxasi bo'lmasa ham vazifa ilovasi saqlanadi
         logger.exception("Task %s: attachment was not mirrored to documents", task.pk)
         return None
@@ -123,8 +129,8 @@ def submit_task_for_approval(task, actor):
     latest = task.attachments.first()
     if latest and not Document.objects.filter(source_task=task).exists():
         mirrored = (
-            Document.objects.filter(project=task.project, section=task.section,
-                                    original_name__iexact=latest.filename, source_task__isnull=True)
+            Document.objects.filter(Q(original_name__iexact=latest.filename) | Q(source_name__iexact=latest.filename),
+                                    project=task.project, section=task.section, source_task__isnull=True)
             .order_by("-updated_at").first()
         )
         if mirrored is not None:

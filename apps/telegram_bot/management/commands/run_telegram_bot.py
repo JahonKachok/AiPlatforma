@@ -352,48 +352,30 @@ class Command(BaseCommand):
             return user, projects
 
         @sync_to_async
-        def _save_document(chat_id, project_id, pending, data):
-            from django.core.exceptions import ValidationError
-            from django.core.files.base import ContentFile
-
+        def _intake(chat_id, func, *args, **kwargs):
+            """apps/documents/intake.py funksiyasi; None — tanlov yaroqsiz yoki
+            hisob uzilgan. callback_data soxtalashtirilishi mumkin, shuning uchun
+            ruxsatlar har qadamda qayta tekshiriladi."""
             from apps.accounts.models import User
-            from apps.core.validators import AllowedExtensionsValidator
-            from apps.documents.models import AuditLog, Document, DocumentVersion
-            from apps.projects.permissions import visible_projects_for
+            from apps.documents import intake
 
             user = User.objects.filter(telegram_chat_id=str(chat_id), is_active=True).first()
             if user is None:
                 return None
-            # callback_data mijoz tomonidan soxtalashtirilishi mumkin, shuning
-            # uchun loyiha yana foydalanuvchi ko'ra oladiganlar ichidan olinadi.
             try:
-                project = visible_projects_for(user).filter(pk=project_id).first()
-            except ValidationError:  # UUID bo'lmagan qiymat
+                return getattr(intake, func)(user, *args, **kwargs)
+            except intake.IntakeError:
                 return None
-            if project is None:
-                return None
-            # Saytdagi yuklash bilan bir xil oq ro'yxat (.html/.svg va h.k. yo'q).
-            try:
-                AllowedExtensionsValidator()(ContentFile(b"", name=pending["file_name"]))
-            except ValidationError:
-                return None
-            document = Document(
-                name=pending["caption"][:255],
-                doc_type="telegram",
-                project=project,
-                uploaded_by=user,
-                file_size=len(data),
-                mime_type=pending.get("mime_type") or "",
-            )
-            document.file.save(pending["file_name"], ContentFile(bytes(data)), save=False)
-            document.original_name = pending["file_name"][:255]
-            document.save()
-            DocumentVersion.objects.create(
-                document=document, version_number=document.version,
-                file=document.file.name, file_size=document.file_size, uploaded_by=user,
-            )
-            AuditLog.log(obj=document, action="uploaded", user=user, details={"source": "telegram"})
-            return document
+
+        MAX_PENDING_DOCS = 20
+
+        def _upload_keyboard(token, step, choices, lang):
+            """Tugma: tgdoc:<fayl>:<qadam>:<qiymat>. <fayl> — xabar raqami: bir nechta
+            fayl ketma-ket yuborilsa, tugmalar bir-biriga aralashmaydi."""
+            rows = [[InlineKeyboardButton(label[:60], callback_data=f"tgdoc:{token}:{step}:{value}")]
+                    for value, label in choices]
+            rows.append([InlineKeyboardButton(t("upload.cancel", lang), callback_data=f"tgdoc:{token}:x:")])
+            return InlineKeyboardMarkup(rows)
 
         async def receive_file(update: Update, context: ContextTypes.DEFAULT_TYPE):
             """Yuborilgan fayl/rasmni qabul qilib, loyiha tanlashni so'raydi."""
@@ -456,7 +438,7 @@ class Command(BaseCommand):
                 return
 
             # Ruxsat etilmagan turni loyiha so'ralmasdan oldin rad etamiz
-            # (_save_document'dagi tekshiruv — callback soxtalashtirilsa ham).
+            # (intake.save'dagi tekshiruv — callback soxtalashtirilsa ham).
             validator = AllowedExtensionsValidator()
             try:
                 validator(ContentFile(b"", name=file_name))
@@ -466,58 +448,111 @@ class Command(BaseCommand):
                 )
                 return
 
-            context.user_data["pending_doc"] = {
+            pending = context.user_data.setdefault("pending_docs", {})
+            token = str(message.message_id)
+            pending[token] = {
                 "file_id": attachment.file_id,
                 "file_name": file_name,
                 "mime_type": mime_type,
                 "caption": caption,
             }
-            keyboard = [
-                [InlineKeyboardButton(name[:60], callback_data=f"tgdoc:{pid}")]
-                for pid, name in projects
-            ]
-            keyboard.append(
-                [InlineKeyboardButton(t("upload.cancel", lang), callback_data="tgdoc:cancel")]
-            )
+            while len(pending) > MAX_PENDING_DOCS:
+                pending.pop(next(iter(pending)))
             await message.reply_text(
                 t("upload.choose_project", lang, caption=escape(caption)),
                 parse_mode="HTML",
-                reply_markup=InlineKeyboardMarkup(keyboard),
+                reply_markup=_upload_keyboard(token, "p", [(str(pid), name) for pid, name in projects], lang),
             )
 
-        async def choose_project(update: Update, context: ContextTypes.DEFAULT_TYPE):
+        async def upload_step(update: Update, context: ContextTypes.DEFAULT_TYPE):
+            """Qat'iy tartib: loyiha (p) -> obyekt (o) -> intizom (d) -> [reviziya (r)] -> saqlash."""
             query = update.callback_query
             await query.answer()
             lang = await get_lang(update, context)
-            if query.data == "tgdoc:cancel":
-                context.user_data.pop("pending_doc", None)
-                await query.edit_message_text(t("upload.cancelled", lang))
-                return
-
-            pending = context.user_data.get("pending_doc")
+            chat_id = update.effective_chat.id
+            _prefix, token, step, value = (query.data.split(":", 3) + ["", "", ""])[:4]
+            waiting = context.user_data.get("pending_docs", {})
+            pending = waiting.get(token)
             if not pending:
                 await query.edit_message_text(t("upload.expired", lang))
                 return
+            if step == "x":
+                waiting.pop(token)
+                await query.edit_message_text(t("upload.cancelled", lang))
+                return
+            # Har qadam faqat o'z navbatida qabul qilinadi — obyekt yoki intizomni o'tkazib yuborib bo'lmaydi.
+            if step != pending.get("step", "p"):
+                return
 
-            project_id = query.data.split(":", 1)[1]
+            async def ask(key, next_step, choices):
+                pending["step"], pending["labels"] = next_step, dict(choices)
+                await query.edit_message_text(
+                    t(key, lang, caption=escape(pending["caption"]), place=escape(" / ".join(pending["place"]))),
+                    parse_mode="HTML", reply_markup=_upload_keyboard(token, next_step, choices, lang),
+                )
+
+            async def fail():
+                waiting.pop(token, None)
+                await query.edit_message_text(t("upload.save_error", lang))
+
+            revise = None
+            if step == "p":
+                project = await _intake(chat_id, "get_project", value)
+                if project is None:
+                    return await fail()
+                objects = await _intake(chat_id, "object_choices", value)
+                if not objects:
+                    waiting.pop(token)
+                    await query.edit_message_text(t("upload.no_objects", lang, project=project.name))
+                    return
+                pending.update(target=[value], place=[project.name])
+                return await ask("upload.choose_object", "o", objects)
+            label = pending["labels"].get(value)
+            if label is None:
+                return await fail()
+            if step == "o":
+                disciplines = await _intake(chat_id, "discipline_choices", *pending["target"], value)
+                if not disciplines:
+                    return await fail()
+                pending["target"].append(value)
+                pending["place"].append(label)
+                return await ask("upload.choose_discipline", "d", disciplines)
+            if step == "d":
+                pending["target"].append(value)
+                pending["place"].append(label)
+                existing = await _intake(chat_id, "revision_choices", *pending["target"], pending["file_name"])
+                if existing is None:
+                    return await fail()
+                if existing:
+                    return await ask("upload.choose_revision", "r",
+                                     [("new", t("upload.new_document", lang)), *((pk, f"🔢 {name}") for pk, name in existing)])
+            elif value != "new":
+                revise = value
+
             await query.edit_message_text(t("upload.downloading", lang))
+            waiting.pop(token, None)
             try:
                 tg_file = await context.bot.get_file(pending["file_id"])
                 data = await tg_file.download_as_bytearray()
             except Exception:
                 await query.edit_message_text(t("upload.download_error", lang))
                 raise
-            document = await _save_document(update.effective_chat.id, project_id, pending, data)
-            context.user_data.pop("pending_doc", None)
-            if document is None:
-                await query.edit_message_text(t("upload.save_error", lang))
-                return
-            await query.edit_message_text(
-                t("upload.saved", lang,
-                  name=escape(document.name), project=escape(document.project.name),
-                  url=f"{settings.FRONTEND_URL}/documents/{document.pk}/"),
-                parse_mode="HTML",
-            )
+            saved = await _intake(chat_id, "save", *pending["target"], filename=pending["file_name"],
+                                  caption=pending["caption"], data=data, mime_type=pending["mime_type"], revise=revise)
+            if saved is None:
+                return await fail()
+            file_name = saved.version.original_name
+            text = t("upload.saved", lang, name=escape(saved.document.name), place=escape(" / ".join(pending["place"])),
+                     file=escape(file_name), rev=saved.version.revision,
+                     url=f"{settings.FRONTEND_URL}/documents/{saved.document.pk}/")
+            if not saved.named:
+                text += "\n" + t("upload.no_cipher", lang)
+            if saved.stamping:
+                text += "\n" + t("upload.stamping" if saved.online else "upload.stamping_offline", lang)
+            await query.edit_message_text(text, parse_mode="HTML")
+            if not saved.stamping:
+                # Shtamp bosqichi yo'q — Reviziyachi standart nomli faylni darhol qaytaradi.
+                await update.effective_chat.send_document(document=InputFile(bytes(data), filename=file_name))
 
         # ai_chat holatlari uchun ichki belgilar (sentinel qiymatlar)
         AI_NOT_LINKED, AI_NOT_CONFIGURED, AI_RATE_LIMITED = "not_linked", "not_configured", "rate_limited"
@@ -1091,7 +1126,7 @@ class Command(BaseCommand):
         application.add_handler(CallbackQueryHandler(ai_callback, pattern=r"^ai:"))
         application.add_handler(MessageHandler(filters.Document.ALL | filters.PHOTO, receive_file))
         application.add_handler(MessageHandler(filters.VOICE | filters.AUDIO, voice_message))
-        application.add_handler(CallbackQueryHandler(choose_project, pattern=r"^tgdoc:"))
+        application.add_handler(CallbackQueryHandler(upload_step, pattern=r"^tgdoc:"))
         application.add_handler(CallbackQueryHandler(pd_callback, pattern=r"^pd:"))
         application.add_handler(CallbackQueryHandler(ag_callback, pattern=r"^ag:"))
         application.add_handler(CallbackQueryHandler(sg_callback, pattern=r"^sg:"))

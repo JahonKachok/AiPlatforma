@@ -58,6 +58,9 @@ class Document(models.Model):
         validators=[MaxFileSizeValidator(50), AllowedExtensionsValidator()],
     )
     original_name = models.CharField(max_length=255, blank=True, default="", editable=False)
+    # Foydalanuvchi yuklagan nom: standart nomga (naming.py) o'tkazilgandan keyin ham
+    # shu nomli fayl qayta yuklansa, u yangi hujjat emas, reviziya bo'ladi.
+    source_name = models.CharField(max_length=255, blank=True, default="", editable=False)
     # Joriy reviziyaning Google Drive'dagi fayli va papkasi (Arxivarius to'ldiradi).
     drive_file_id = models.CharField(max_length=128, blank=True, default="", editable=False)
     drive_folder_id = models.CharField(max_length=128, blank=True, default="", editable=False)

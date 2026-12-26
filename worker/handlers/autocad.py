@@ -112,7 +112,7 @@ def _fill_stamp(doc, job, ctx):
     data = {
         "project": job.get("project", ""), "object": job.get("object", ""), "discipline": job.get("discipline", ""),
         "executor": job.get("executor", ""), "date": date.today().strftime("%m.%y"),
-        "sheet_name": Path(job["file_name"]).stem,
+        "cipher": job.get("cipher", ""), "sheet_name": job.get("title") or Path(job["file_name"]).stem,
     }
     answer = ctx.ai("printer", {"tags": sorted(attrs), "data": data})
     filled = 0

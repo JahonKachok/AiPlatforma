@@ -37,6 +37,7 @@ CATALOG = {
     "archivist": "🗄",
     "translator": "🌐",
     "printer": "🖨",
+    "revisor": "🔢",
     "gost": "📐",
     "norm_control": "✅",
     "drawing_pipeline": "🏭",
@@ -45,7 +46,7 @@ CATALOG = {
 # AILog.agent nomlari (chat AI'si "telegram" deb yoziladi)
 _LOG_NAMES = {"chat": ["telegram"]}
 # O'rgatib bo'lmaydigan agentlar: qat'iy kod qoidalari bilan ishlaydi
-NOT_TRAINABLE = {"kpi", "dispatcher"}
+NOT_TRAINABLE = {"kpi", "dispatcher", "revisor"}
 
 
 def label(key, lang):

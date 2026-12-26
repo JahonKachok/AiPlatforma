@@ -18,6 +18,7 @@ from html import escape
 from django.conf import settings as django_settings
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
@@ -200,6 +201,7 @@ def handle_file(chat_id, wait, filename, data, mime_type=""):
     tushadi — Arxivarius uni Drive'ga joylaydi."""
     from apps.documents.archivist import add_revision, find_same_file
     from apps.documents.models import AuditLog, Document, DocumentVersion
+    from apps.documents.naming import standardize
 
     user = user_by_chat(chat_id)
     lang = chat_language(chat_id)
@@ -219,20 +221,22 @@ def handle_file(chat_id, wait, filename, data, mime_type=""):
     task = wf.task
     upload = ContentFile(bytes(data), name=filename)
     same = find_same_file(task.project, task.section, filename)
-    if same is not None:
-        add_revision(same, upload, user, notes=f"№{wf.number}: промежуточный файл")
-        document = same
-    else:
-        document = Document.objects.create(
-            name=f"№{wf.number} {task.title} — промежуточный"[:255], doc_type="intermediate",
-            project=task.project, section=task.section, uploaded_by=user,
-            file=upload, file_size=len(data), mime_type=mime_type or "",
-        )
-        DocumentVersion.objects.create(
-            document=document, version_number=document.version,
-            file=document.file.name, file_size=document.file_size, uploaded_by=user,
-            notes=f"№{wf.number}: промежуточный файл",
-        )
+    with transaction.atomic():
+        upload = standardize(upload, task.section, same)
+        if same is not None:
+            add_revision(same, upload, user, notes=f"№{wf.number}: промежуточный файл")
+            document = same
+        else:
+            document = Document.objects.create(
+                name=f"№{wf.number} {task.title} — промежуточный"[:255], doc_type="intermediate",
+                project=task.project, section=task.section, uploaded_by=user,
+                file=upload, file_size=len(data), mime_type=mime_type or "", source_name=filename[:255],
+            )
+            DocumentVersion.objects.create(
+                document=document, version_number=document.version,
+                file=document.file.name, file_size=document.file_size, uploaded_by=user,
+                notes=f"№{wf.number}: промежуточный файл",
+            )
     AuditLog.log(obj=document, action="uploaded", user=user, details={"source": "telegram", "pult": wf.number})
     wf.mid_file_ok = True
     wf.save(update_fields=["mid_file_ok", "updated_at"])

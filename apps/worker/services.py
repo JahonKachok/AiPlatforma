@@ -9,6 +9,7 @@ from datetime import timedelta
 
 from django.core.files.base import ContentFile
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from .models import JobKind, JobStatus, WorkerJob, WorkerNode
@@ -18,6 +19,8 @@ logger = logging.getLogger(__name__)
 STALE_AFTER = timedelta(minutes=30)  # osilib qolgan ish qayta navbatga
 ONLINE_WITHIN = timedelta(minutes=3)
 MAX_ATTEMPTS = 3
+# Telegram zanjiri (apps/documents/intake.py): Shtampchi -> Reviziyachi.
+STAMP_REVISION = "stamp_revision"
 
 # Ish turi -> qabul qilinadigan kirish fayllari
 INPUT_EXT = {
@@ -42,6 +45,13 @@ def create_job(kind, document, user=None, params=None, then=""):
         raise ValueError("document has no revision")
     return WorkerJob.objects.create(kind=kind, document=document, version=version, requested_by=user,
                                     params=params or {}, then=then)
+
+
+def awaiting_stamp(version):
+    """Reviziya Shtampchi navbatida — shtampsiz nusxa Drive'ga chiqmasligi kerak."""
+    dead = Q(status=JobStatus.RUNNING, attempts__gte=MAX_ATTEMPTS, started_at__lt=timezone.now() - STALE_AFTER)
+    return WorkerJob.objects.filter(version=version, then=STAMP_REVISION,
+                                    status__in=(JobStatus.QUEUED, JobStatus.RUNNING)).exclude(dead).exists()
 
 
 def is_online():
@@ -120,6 +130,23 @@ def _store(job, filename, data):
     return target
 
 
+def _replace_revision_file(job, data):
+    """Shtamplangan DWG o'sha reviziyaning o'ziga yoziladi (yangi reviziya emas).
+    Ijrochi yuborgan nusxa omborda qoladi, yo'li auditga yoziladi."""
+    from apps.documents.models import AuditLog, Document
+    from apps.documents.services import file_basename
+
+    version, before = job.version, job.version.file.name
+    version.file.save(file_basename(version), ContentFile(data), save=False)
+    version.file_size = len(data)
+    version.save(update_fields=["file", "file_size"])
+    # Bu orada yangi reviziya yuklangan bo'lsa, hujjatning joriy fayliga tegilmaydi.
+    Document.objects.filter(pk=job.document_id, file=before).update(file=version.file.name, file_size=len(data))
+    job.result = {**job.result, "stamped": True}
+    AuditLog.log(obj=job.document, action="stamped", user=job.requested_by,
+                 details={"job": str(job.pk), "revision": version.revision, "unstamped_file": before})
+
+
 def finish(job, ok, result=None, filename="", data=None, error="", source_data=None):
     """Kompyuter natijasini qabul qiladi va kerakli joyga yetkazadi.
     source_data — o'zgartirilgan asl fayl (shtamp to'ldirilgan DWG): asl
@@ -131,7 +158,9 @@ def finish(job, ok, result=None, filename="", data=None, error="", source_data=N
         _store_result(job, ok, result, filename, data, error, source_data)
     if job.params.get("separate_output"):
         return job  # Coordinator results stay in the requesting user's workspace.
-    if job.status == JobStatus.ERROR:
+    if job.then == STAMP_REVISION and job.status in (JobStatus.DONE, JobStatus.ERROR):
+        _return_revision(job)
+    elif job.status == JobStatus.ERROR:
         _notify(job, f"⚠️ {job.get_kind_display()}: {job.document.name} — {job.error[:300]}")
     elif job.status == JobStatus.DONE:
         _after(job)
@@ -156,7 +185,10 @@ def _store_result(job, ok, result, filename, data, error, source_data):
     if source_data and not job.params.get("separate_output"):
         from apps.documents.services import file_basename
 
-        _store(job, file_basename(job.version), source_data)
+        if job.then == STAMP_REVISION:
+            _replace_revision_file(job, source_data)
+        else:
+            _store(job, file_basename(job.version), source_data)
     if data:
         job.result_document = _store(job, _output_name(job, filename), data)
         if job.then == "drawing_pipeline" and job.kind == JobKind.DWG_PRINT:
@@ -189,6 +221,37 @@ def _notify(job, text, document=None):
 
         with open_file(document) as fh:
             send_document(user.telegram_chat_id, fh, file_basename(document), document.name)
+
+
+def _return_revision(job):
+    """Reviziyachi: reviziyani Drive navbatiga qo'yadi va tayyor fayllarni
+    (DWG va PDF) ijrochiga qaytaradi."""
+    from django.conf import settings
+
+    from apps.documents.archivist import open_file, queue_sync
+    from apps.documents.services import TELEGRAM_FILE_LIMIT, file_basename
+    from apps.telegram_bot.services import chat_language, send_document, send_message
+    from apps.telegram_bot.texts import t
+
+    version = job.version
+    version.refresh_from_db()
+    queue_sync(version)
+    user = job.requested_by
+    if user is None or not user.telegram_chat_id:
+        return
+    chat, lang = user.telegram_chat_id, chat_language(user.telegram_chat_id)
+    if job.status == JobStatus.ERROR:
+        stamp = t("rv.stamp_failed", lang, error=job.error[:300])
+    else:
+        stamp = t("rv.stamped" if job.result.get("stamped") else "rv.stamp_empty", lang)
+    send_message(chat, t("rv.ready", lang, name=job.document.name, file=file_basename(version), rev=version.revision,
+                         stamp=stamp, url=f"{settings.FRONTEND_URL}/documents/{job.document_id}/"), parse_mode=None)
+    if job.status == JobStatus.ERROR:
+        return
+    for item in filter(None, (version, job.result_document)):
+        if item.file_size <= TELEGRAM_FILE_LIMIT:
+            with open_file(item) as handle:
+                send_document(chat, handle, file_basename(item), job.document.name)
 
 
 def _remarks_text(job):

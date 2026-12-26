@@ -304,16 +304,75 @@ class BotHandlerTests(TestCase):
             ["o@example.com"],
         )
 
-    def test_upload_with_html_caption_is_saved_and_confirmed(self):
-        Project.objects.create(name="Bino <A>", created_by=self.user)
+    def _upload_target(self):
+        from apps.accounts.models import Discipline
+        from apps.projects.models import SubObject, SubObjectDiscipline
+
+        project = Project.objects.create(name="Bino <A>", created_by=self.user)
+        obj = SubObject.objects.create(project=project, name="Blok <1>")
+        ar, _ = Discipline.objects.get_or_create(code="AR", defaults={"name": "Arxitektura"})
+        SubObjectDiscipline.objects.create(sub_object=obj, discipline=ar, weight=100)
+        return project, obj, ar
+
+    def _send_file(self, name="smeta.pdf", caption="Smeta <v2> & B"):
+        self.send(document={"file_id": "F", "file_unique_id": "U", "file_name": name}, caption=caption)
+        return self.update_id  # message_id — tugmalardagi fayl belgisi
+
+    def test_upload_requires_project_object_and_discipline(self):
+        from apps.pult.models import CipherRule
+
+        project, obj, ar = self._upload_target()
+        CipherRule.objects.create(project=project, prefix="GTP", client="MIM", code="D125")
         self.link(self.user)
-        self.send(document={"file_id": "F", "file_unique_id": "U", "file_name": "smeta.pdf"},
-                  caption="Smeta <v2> & B")
-        project = Project.objects.get()
-        self.press(f"tgdoc:{project.pk}")
+        n = self._send_file()
+        self.press(f"tgdoc:{n}:d:{ar.pk}")  # qadamni o'tkazib yuborib bo'lmaydi
+        self.press(f"tgdoc:{n}:p:{project.pk}")
+        self.assertIn("Qaysi obyektga", self.api.sent[-1])
+        self.press(f"tgdoc:{n}:o:{obj.pk}")
+        self.assertIn("Qaysi intizom", self.api.sent[-1])
+        self.assertFalse(project.documents.exists())
+        self.press(f"tgdoc:{n}:d:{ar.pk}")
         self.assertEqual(self.errors, [])
-        self.assertIn("Smeta &lt;v2&gt; &amp; B", self.api.sent[-1])
-        self.assertTrue(project.documents.filter(name="Smeta <v2> & B").exists())
+        saved, returned = self.api.sent[-2:]
+        self.assertIn("Smeta &lt;v2&gt; &amp; B", saved)
+        self.assertIn("Reviziya 1", saved)
+        self.assertEqual(returned, "")  # sendDocument: tayyor fayl qaytdi
+        document = project.documents.get()
+        self.assertEqual((document.name, document.section.sub_object, document.section.discipline),
+                         ("Smeta <v2> & B", obj, ar))
+        self.assertEqual(document.original_name, f"GTP_MIM_D125_ZZ01_AR_001 AR {ar.name}.pdf")
+        self.press(f"tgdoc:{n}:d:{ar.pk}")  # ikkinchi bosish dublikat yaratmaydi
+        self.assertEqual(project.documents.count(), 1)
+
+        n = self._send_file(caption="Tuzatilgan")
+        for step, value in (("p", project.pk), ("o", obj.pk), ("d", ar.pk)):
+            self.press(f"tgdoc:{n}:{step}:{value}")
+        self.assertIn("yangi reviziyasimi", self.api.sent[-1])
+        self.press(f"tgdoc:{n}:r:{document.pk}")
+        self.assertIn("Reviziya 2", self.api.sent[-2])
+        self.assertEqual(project.documents.get().versions.count(), 2)
+        self.assertEqual(self.errors, [])
+
+    def test_buttons_of_two_files_do_not_mix(self):
+        project, obj, ar = self._upload_target()
+        self.link(self.user)
+        first, second = self._send_file("a.pdf", "A"), self._send_file("b.pdf", "B")
+        for n in (first, second):
+            self.press(f"tgdoc:{n}:p:{project.pk}")
+            self.press(f"tgdoc:{n}:o:{obj.pk}")
+        self.press(f"tgdoc:{first}:d:{ar.pk}")
+        self.assertEqual(project.documents.get().original_name, "a.pdf")  # shifr qoidasi yo'q — nom o'zgarmaydi
+        self.assertIn("shifr qoidasi", self.api.sent[-2])
+        self.assertEqual(self.errors, [])
+
+    def test_project_without_objects_does_not_accept_files(self):
+        project = Project.objects.create(name="Bo'sh", created_by=self.user)
+        self.link(self.user)
+        n = self._send_file()
+        self.press(f"tgdoc:{n}:p:{project.pk}")
+        self.assertIn("obyekt yo'q", self.api.sent[-1])
+        self.assertFalse(project.documents.exists())
+        self.assertEqual(self.errors, [])
 
     def test_disallowed_file_type_is_rejected_before_choosing_project(self):
         Project.objects.create(name="P", created_by=self.user)

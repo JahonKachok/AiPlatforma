@@ -2,7 +2,7 @@
 
 Drive tuzilmasi: <ildiz>/<Loyiha>/<Obyekt>/<Pod-obyekt>/<Intizom>/<fayl>.
 Hujjatning yangi reviziyasi papkaga tushadi, oldingilari shu papka ichidagi
-«Old» papkasiga ko'chiriladi. Fayl nomlari o'zgartirilmaydi.
+«Old» papkasiga ko'chiriladi. Fayl nomi platformadagi bilan bir xil (naming.py).
 
 Reviziyalar reyestri — DocumentVersion (revision, drive_status, ...).
 """
@@ -11,6 +11,7 @@ import logging
 import requests
 from django.core.files import File
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.core.runtime_config import get_config
@@ -79,6 +80,10 @@ def sync_version(version):
         return True
     if not drive.is_configured() or not version.file:
         return False
+    from apps.worker.services import awaiting_stamp
+
+    if awaiting_stamp(version):
+        return False  # shtamp qo'yilgach navbatga qayta tushadi (worker/services.py)
     document = version.document
     latest = is_latest(version)
     try:
@@ -150,7 +155,8 @@ def find_same_file(project, section, filename):
     if not filename:
         return None
     return (
-        Document.objects.filter(project=project, section=section, original_name__iexact=filename)
+        Document.objects.filter(Q(original_name__iexact=filename) | Q(source_name__iexact=filename),
+                                project=project, section=section)
         .order_by("-updated_at").first()
     )
 

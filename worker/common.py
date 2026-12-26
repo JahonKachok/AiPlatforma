@@ -3,7 +3,7 @@ from pathlib import Path
 
 
 class RetryableError(Exception):
-    """Vaqtinchalik xato (AutoCAD band, fayl qulflangan, AI vaqtincha yo'q) — ish qayta navbatga."""
+    """Vaqtinchalik xato (AutoCAD band, fayl qulflangan, AI vaqtincha yo'q!) — ish qayta navbatga."""
 
 
 @dataclass

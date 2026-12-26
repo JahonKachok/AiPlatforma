@@ -16,6 +16,7 @@ __pycache__/
 
 # Django
 .venv/
+.venv-local/
 
 staticfiles/
 media/

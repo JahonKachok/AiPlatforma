@@ -32,6 +32,7 @@
         {% endif %}
       </div>
       <p class="td-next">{{ card.next_step }}</p>
+      {% if card.telegram %}<p class="td-muted">Telegram · {{ card.telegram }}</p>{% endif %}
       {% if card.started %}
         <div class="td-bars">
           <span>{% trans "done" %}</span><span class="td-track"><i style="width: {{ card.done_pct }}%"></i></span><b>{{ card.done_pct }}%</b>

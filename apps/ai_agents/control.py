@@ -88,20 +88,25 @@ def review_view(user, lang="uz"):
 
 
 def my_tasks(user, lang="uz"):
-    """Xodim: faol vazifalar — har biri foiz tugmalari bilan."""
-    from apps.pult.dispatcher import active_for, percent_buttons
-    from apps.pult.services import plan_date
+    """New offers stay accessible even if the initial message was missed."""
+    from apps.pult.dispatcher import active_for, assignment_reply, percent_buttons
+    from apps.pult.models import TaskWorkflow, WorkflowStatus
+    from apps.pult.services import effective_status, plan_date
 
     workflows = active_for(user)
-    if not workflows:
-        return [Reply(t("pd.no_active", lang))]
     out = []
+    offers = TaskWorkflow.objects.filter(task__assignee=user, status=WorkflowStatus.NEW).select_related(
+        "task", "task__project").order_by("-number")
+    for wf in offers[:10]:
+        if effective_status(wf.task, wf) == WorkflowStatus.NEW:
+            offer = assignment_reply(wf, user, lang)
+            out.append(Reply(offer.text, offer.buttons))
     for wf in workflows[:10]:
         plan = plan_date(wf.task, wf)
         out.append(Reply(t("ctl.task_item", lang, n=wf.number, title=wf.task.title, project=wf.task.project.name,
                            status=wf.status, pct=round(wf.done * 100), plan=plan.strftime("%d.%m.%Y") if plan else "—"),
                          percent_buttons(wf, user)))
-    return out
+    return out or [Reply(t("pd.no_active", lang))]
 
 
 # ---------------------------------------------------------------- moliya va zavxoz

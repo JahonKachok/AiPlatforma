@@ -140,6 +140,32 @@ class BotHandlerTests(TestCase):
         save_workflow(task, wf)
         return wf
 
+    def test_dispatcher_days_wait_and_reply_to_specific_offer(self):
+        from datetime import timedelta
+        from django.utils import timezone
+
+        self.link(self.user)
+        first = self._pult_task(status="Новая", telegram_prompted_at=timezone.now())
+        second = self._pult_task(status="Новая", telegram_prompted_at=timezone.now())
+        self.send("4 kun")
+        self.assertIn("№12", self.api.sent[-1])
+        self.send("4 kun", reply_to_message={
+            "message_id": 100, "date": 0, "chat": {"id": CHAT, "type": "private"},
+            "from": {"id": self.app.bot.id, "is_bot": True, "first_name": "Bot"},
+            "text": f"📋 Yangi vazifa №{second.number}\nAR",
+        })
+        first.refresh_from_db()
+        second.refresh_from_db()
+        self.assertIsNone(first.task.deadline)
+        self.assertEqual(second.task.deadline, timezone.localdate()+timedelta(days=4))
+        self.press(f"pd:k:{first.number}")
+        self.send("0")
+        self.assertIn(f"№{first.number}", self.api.sent[-1])
+        self.send("2 дня")
+        first.refresh_from_db()
+        self.assertEqual(first.task.deadline, timezone.localdate()+timedelta(days=2))
+        self.assertEqual(self.errors, [])
+
     def test_decline_button_then_reason_text(self):
         wf = self._pult_task(status="Новая", days=5)
         self.link(self.user)

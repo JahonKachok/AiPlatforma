@@ -11,7 +11,8 @@ from django.utils.translation import gettext_lazy as _
 from apps.pult.models import PlanRow, ProgressReport, PultSettings
 from apps.pult.models import WorkflowStatus as WS
 from apps.pult.services import (
-    ACTIVE, CLOSED, _approver_for, can_approve, effective_status, ensure_workflow, is_boss, task_metrics, today,
+    ACTIVE, CLOSED, _approver_for, can_approve, effective_status, ensure_workflow, is_boss, task_metrics,
+    telegram_delivery_status, today,
 )
 
 STATUS_LABELS = {
@@ -51,8 +52,10 @@ def _actions(user, task, wf, status):
 
     if mine:
         if status == WS.NEW:
-            if wf.days:
-                add("accept", _("Accept · %(n)s d.") % {"n": wf.days}, primary=True)
+            if task.deadline or wf.days:
+                label = (f"{_('Accept')} · {task.deadline:%d.%m.%Y}" if task.deadline
+                         else _("Accept · %(n)s d.") % {"n": wf.days})
+                add("accept", label, primary=True)
                 add("accept_own", _("I need a different term"), [F_DAYS, F_NOTE],
                     intro=_("The GIP will confirm the term; it counts from that day."))
             else:
@@ -104,6 +107,8 @@ def _next_step(task, wf, status, plan):
     if status == WS.DRAFT:
         return _("Waiting for the brief from the GIP. This is a plan: work has not started yet.")
     if status == WS.NEW:
+        if task.deadline:
+            return f"{_('Deadline')} · {task.deadline:%d.%m.%Y}"
         if wf.days:
             return _("The brief is issued. Accept the task: the term is %(n)s d. from acceptance.") % {"n": wf.days}
         return _("The brief is issued. Accept the task and name your term.")
@@ -168,6 +173,7 @@ def task_card(user, task):
         "status_label": STATUS_LABELS.get(status, status),
         "status_tone": STATUS_TONE.get(status, "badge-default"),
         "next_step": _next_step(task, wf, status, plan),
+        "telegram": telegram_delivery_status(task, wf) if is_boss(user) or can_approve(user, task, wf) else "",
         "actions": _actions(user, task, wf, status),
         "plan": plan,
         "days_left": (plan - today()).days if plan and status not in CLOSED else None,

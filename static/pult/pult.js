@@ -1705,17 +1705,21 @@
     const sch = schedule(planSubset(rows), S.d.cal, S.d.tasks || []);
     const out = rows.map((r) => { const x = sch.byId.get(r.id); const o = { id: r.id, project: r.project }; PF.slice(2).forEach((k) => { o[k] = cellOut(k, k === 'cs' ? x?.Sd : k === 'cf' ? x?.Fd : r[k]); }); return o; });
     await apiFetch(API.plan, { rows: out, version: fresh.version });
-    if (touched.length) autoSync(touched);
+    if (touched.length) await autoSync(touched);
   }
   // Состав'da ijrochi belgilanganda vazifa «Задачи»ga o'zi tushadi (avval «Задачи и договоры» tugmasi edi).
-  // Fonda ishlaydi; huquqi bo'lmasa yoki xato bo'lsa — jim, keyingi o'zgarishda yana urinadi.
+  // Saqlangan tarkib va vazifalar sinxronlashuvidagi xatoni rahbarga ko'rsatamiz.
   let syncing = Promise.resolve();
   function autoSync(projs) {
     syncing = syncing.then(async () => {
       let made = 0;
       for (const proj of projs) {
-        const P = await applySync(proj, () => {}).catch(() => null);
-        if (P) made += P.taskNew.length;
+        try {
+          const P = await applySync(proj, () => {});
+          made += P.taskNew.length;
+        } catch (e) {
+          toast(`Не удалось синхронизировать задачи проекта «${proj}». ${e.userText || errText(e)}`);
+        }
       }
       if (made) toast(`Исполнителям поставлено задач: ${made}. Они уже в разделе «Задачи».`);
       refreshAll();
@@ -2871,7 +2875,7 @@
       }
       const w = want(s, pay);
       if (!t || (t.status === 'Принята' && t.assignee !== owner)) {
-        const id = ++maxTask; out.taskNew.push({ id, ...w, status: 'Черновик', s });
+        const id = ++maxTask; out.taskNew.push({ id, ...w, status: 'Новая', s });
         setSec(s, 'task', id); return;
       }
       setSec(s, 'task', t.id);
@@ -2962,7 +2966,7 @@
     modal(`Задачи и договоры · ${proj}`, (m, close) => {
       const sec = (title, items, cls) => { if (!items.length) return null; const d = el('div', 'sy-sec'); d.append(el('h4', null, `${title} · ${items.length}`)); const ul = el('ul', 'sy-list' + (cls ? ' ' + cls : '')); items.forEach((t) => ul.append(el('li', null, t))); d.append(ul); return d; };
       const parts = [
-        sec('Новые задачи (черновики — ждут ТЗ)', P.taskNew.map((t) => `№${t.id} ${t.assignee}: ${t.task}${t.days !== '' ? ` · план ${t.planned ? 'с ' + fD(t.planned) + ', ' : ''}${t.days} дн.` : ' · срок появится после переноса в график'}${t.amount !== '' ? ' · ' + fNum(t.amount) + ' сум' : ''}`)),
+        sec('Новые задачи для исполнителей', P.taskNew.map((t) => `№${t.id} ${t.assignee}: ${t.task}${t.days !== '' ? ` · план ${t.planned ? 'с ' + fD(t.planned) + ', ' : ''}${t.days} дн.` : ' · диспетчер запросит срок у исполнителя'}${t.amount !== '' ? ' · ' + fNum(t.amount) + ' сум' : ''}`)),
         sec('Изменения задач', P.taskUpd.map((u) => u.why)),
         sec('Новые договоры', P.conNew.map((c) => `${c.id} ${c.name} · ${c.section} · ${fMoney(c.amount, c.cur)} · ${c.places.join(', ')}`)),
         sec('Изменения договоров', P.conUpd.map((u) => u.why)),
@@ -3259,7 +3263,11 @@
   function actionsFor(t) {
     const out = []; const st = t.status; const mine = isMine(t); const ap = canApprove(t);
     if (mine) {
-      if (st === 'Новая') { if (isNum(t.days) && t.days > 0) out.push({ k: 'accept', label: `Принять · ${t.days} дн.`, primary: true }); out.push({ k: 'accept_own', label: isNum(t.days) && t.days > 0 ? 'Мне нужен другой срок' : 'Принять и назвать срок', primary: !(isNum(t.days) && t.days > 0) }); }
+      if (st === 'Новая') {
+        const fixed = !!t.plan || (isNum(t.days) && t.days > 0);
+        if (fixed) out.push({ k: 'accept', label: t.plan ? 'Принять · до ' + fD(t.plan) : `Принять · ${t.days} дн.`, primary: true });
+        out.push({ k: 'accept_own', label: fixed ? 'Мне нужен другой срок' : 'Принять и назвать срок', primary: !fixed });
+      }
       if (st === 'В работе' || st === 'На доработке') out.push({ k: 'submit', label: 'Сдать работу', primary: true }, { k: 'to_appr', label: 'На согласование' }, { k: 'question', label: 'Есть вопрос' });
     }
     if (ap) {
@@ -3274,6 +3282,7 @@
   function nextStepText(t) {
     const st = t.status; const days = daysLeft(t);
     if (st === 'Черновик') return 'Ждёт ТЗ от ГИПа. Это план: работа ещё не началась.';
+    if (st === 'Новая' && t.plan) return 'Примите задачу. Сдать до ' + fD(t.plan) + '.';
     if (st === 'Новая') return isNum(t.days) && t.days > 0 ? `ТЗ выдано. Примите задачу: срок ${t.days} дн. с момента принятия.` : 'ТЗ выдано. Примите задачу и назовите свой срок.';
     if (st === 'На согласовании') return `Вы предложили срок ${t.days ?? '—'} дн. Ждёт подтверждения ГИПа.`;
     if (st === 'Согласование') return t.approver === 'Заказчик' ? 'На согласовании у заказчика (ведёт ГИП). Срок на паузе.' : 'На согласовании у ГИПа. Срок на паузе.';
@@ -3428,6 +3437,7 @@
     const pr = problem(t); if (pr && pr.key <= 3) head.append(el('span', 'pill ' + pr.cls, pr.text));
     box.append(head, el('div', 'tc-title', t.task || '—'));
     box.append(el('div', 'note', [t.assignee || '—', t.project || '', t.plan ? 'сдать до ' + fD(t.plan) : isNum(t.days) ? `${t.days} дн. после принятия` : 'срок не назван'].filter(Boolean).join(' · ')));
+    if (t.telegram) box.append(el('div', 'note', 'Telegram · ' + t.telegram));
     box.append(el('div', 'tc-next', nextStepText(t)));
     if (t.tz) { const z = el('div', 'tc-tz'); z.append(el('b', null, 'ТЗ: ')); if (/^https?:\/\//.test(t.tz)) { const a = el('a', null, t.tz); a.href = t.tz; a.target = '_blank'; a.rel = 'noopener'; z.append(a); } else z.append(document.createTextNode(t.tz)); box.append(z); }
     if (!['Черновик', 'Новая', 'На согласовании'].includes(t.status)) { const bar = el('div', 'track'); const f = el('div', 'fill'); f.style.width = Math.round((t.done || 0) * 100) + '%'; f.style.background = taskColor(t); bar.append(f); const r = el('div', 'prog-row'); r.append(el('span', null, 'сделано'), bar, el('span', 'num', fPct(t.done))); box.append(r); }

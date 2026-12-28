@@ -45,6 +45,8 @@ class TaskWorkflow(models.Model):
     source_ok = models.BooleanField(default=False, verbose_name=_("Source files handed over"))
     # Dispetcher: 50% da so'raladigan oraliq fayl (isxodnik) topshirildimi.
     mid_file_ok = models.BooleanField(default=False, verbose_name=_("Intermediate file handed over"))
+    telegram_prompted_at = models.DateTimeField(null=True, blank=True)
+    telegram_reminded_on = models.DateField(null=True, blank=True)
     finished_at = models.DateField(null=True, blank=True, verbose_name=_("Actual finish"))
     reworks = models.PositiveIntegerField(default=0, verbose_name=_("Reworks"))
     missed_reports = models.PositiveIntegerField(default=0, verbose_name=_("Missed reports"))

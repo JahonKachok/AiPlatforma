@@ -17,6 +17,7 @@ from apps.accounts.models import User
 from apps.core.json_utils import script_json
 from apps.documents.models import AuditLog
 from apps.notifications.services import notify_user
+from apps.pult.services import notify_assignment
 from apps.projects.models import Section, SubObject
 from apps.projects.permissions import ensure_project_member, visible_projects_for
 
@@ -270,12 +271,7 @@ def task_create(request):
             AuditLog.log(obj=task, action="created", user=request.user)
             if task.assignee:
                 ensure_project_member(task.project, task.assignee)
-            if task.assignee and task.assignee_id != request.user.id:
-                notify_user(
-                    task.assignee, "task", _("New task assigned"),
-                    _('You were assigned to "%(title)s".') % {"title": task.title},
-                    link=f"/tasks/{task.pk}/",
-                )
+                notify_assignment(request.user, task)
             messages.success(request, _("Task created."))
             return redirect("tasks:detail", pk=task.pk)
     else:
@@ -408,12 +404,8 @@ def task_update(request, pk):
             AuditLog.log(obj=task, action="updated", user=request.user)
             if task.assignee:
                 ensure_project_member(task.project, task.assignee)
-            if task.assignee and task.assignee_id != old_assignee_id and task.assignee_id != request.user.id:
-                notify_user(
-                    task.assignee, "task", _("Task assigned to you"),
-                    _('You were assigned to "%(title)s".') % {"title": task.title},
-                    link=f"/tasks/{task.pk}/",
-                )
+            if task.assignee and task.assignee_id != old_assignee_id:
+                notify_assignment(request.user, task)
             elif task.status != old_status and task.assignee and task.assignee_id != request.user.id:
                 notify_user(
                     task.assignee, "task", _("Task status changed"),

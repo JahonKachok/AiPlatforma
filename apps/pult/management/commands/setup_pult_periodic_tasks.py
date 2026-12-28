@@ -3,9 +3,9 @@ from django_celery_beat.models import CrontabSchedule, PeriodicTask
 from django.conf import settings
 from django.core.management.base import BaseCommand
 
-# Har kuni ishga tushadi; dam olish va bayram kunlarini vazifaning o'zi
-# Pult kalendari bo'yicha o'tkazib yuboradi.
+# Ertalabki eslatma har kuni yuboriladi. Hisobot so‘rovi ish kalendariga bog‘liq.
 TASKS = [
+    ("pult_morning_tasks", "apps.pult.tasks.remind_morning_tasks", "0", "9", "har kuni 09:00"),
     ("pult_daily_report_reminder", "apps.pult.tasks.remind_daily_reports", "30", "17", "har kuni 17:30"),
     ("pult_pending_decisions_digest", "apps.pult.tasks.digest_pending_decisions", "30", "8", "har kuni 08:30"),
     ("pult_task_alarms", "apps.pult.tasks.send_task_alarms", "0", "10", "har kuni 10:00"),

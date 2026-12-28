@@ -18,7 +18,7 @@ from apps.tasks.permissions import resolve_reviewer
 
 from .models import ProgressReport, TaskWorkflow
 from .models import WorkflowStatus as WS
-from .dispatcher import ask_daily_reports, send_alarms
+from .dispatcher import ask_daily_reports, deliver_assignment, send_alarms
 from .services import ACTIVE, BOSS, GIP, WorkCalendar, can_approve, effective_status, pult_role, today
 
 REPORT_TITLE = "Пульт: отметьте процент за сегодня"
@@ -41,6 +41,34 @@ def _plural(n, one, few, many):
     if 10 < n100 < 20:
         return many
     return one if n10 == 1 else few if 1 < n10 < 5 else many
+
+
+@shared_task(bind=True, max_retries=3, default_retry_delay=60)
+def dispatch_assignment(self, workflow_id, user_id, morning=None):
+    result = deliver_assignment(workflow_id, user_id, morning)
+    if result is False:
+        raise self.retry(exc=RuntimeError(f"Telegram delivery failed for workflow {workflow_id}"))
+    return bool(result)
+
+
+@shared_task
+def remind_morning_tasks():
+    """Daily, including weekends. Jobs recheck permissions and today's delivery marker."""
+    day = today()
+    workflows = TaskWorkflow.objects.filter(
+        task__assignee__is_active=True, task__assignee__telegram_chat_id__isnull=False,
+    ).exclude(task__assignee__telegram_chat_id="").exclude(
+        telegram_reminded_on=day).select_related("task", "task__assignee__notification_preference")
+    queued = 0
+    for wf in workflows.iterator():
+        if effective_status(wf.task, wf) not in (WS.NEW, *ACTIVE):
+            continue
+        prefs = getattr(wf.task.assignee, "notification_preference", None)
+        if prefs and not prefs.allows_channel("deadline", "telegram"):
+            continue
+        dispatch_assignment.delay(wf.pk, str(wf.task.assignee_id), day.isoformat())
+        queued += 1
+    return queued
 
 
 @shared_task

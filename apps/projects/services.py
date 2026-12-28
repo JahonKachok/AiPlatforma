@@ -1,4 +1,4 @@
-from django.utils.translation import gettext, gettext_lazy as _
+from django.utils.translation import gettext
 
 
 def ensure_discipline_task(assignment, actor):
@@ -10,7 +10,7 @@ def ensure_discipline_task(assignment, actor):
     person already has a task on this section (so pressing "Assign" again, or
     only changing the deadline, never piles up duplicates)."""
     from apps.documents.models import AuditLog
-    from apps.notifications.services import notify_user
+    from apps.pult.services import notify_assignment
     from apps.tasks.models import Task
 
     from .models import Section
@@ -48,10 +48,5 @@ def ensure_discipline_task(assignment, actor):
     )
     ensure_project_member(project, assignee)
     AuditLog.log(obj=task, action="created", user=actor)
-    if assignee.id != actor.id:
-        notify_user(
-            assignee, "task", _("New task assigned"),
-            _('You were assigned to "%(title)s".') % {"title": task.title},
-            link=f"/tasks/{task.pk}/",
-        )
+    notify_assignment(actor, task)
     return task

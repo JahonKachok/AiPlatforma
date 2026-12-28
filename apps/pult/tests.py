@@ -386,14 +386,14 @@ class PlanTests(PultTestBase):
         self.post(self.gip, self.plan_url(), {"rows": [], "version": state["version"]})
         self.assertTrue(PlanRow.objects.filter(pk=50).exists())
 
-    def test_sync_creates_draft_tasks_and_links_them(self):
+    def test_sync_issues_assigned_tasks_and_links_them(self):
         PlanRow.objects.create(id=7, project=self.project, wbs="1.1", code="АР", name="Архитектура", kind="Раздел", owner="Worker")
         body = {"project": "P1", "taskNew": [{"id": 999, "assignee": "Worker", "task": "АР — Архитектура", "days": 6, "section": 7, "comment": "Из состава проекта"}],
                 "sec": [[7, {"task": 999}]]}
         response = self.post(self.gip, reverse("pult:api_sync"), body)
         self.assertEqual(response.status_code, 200)
         wf = TaskWorkflow.objects.get(section=7)
-        self.assertEqual(wf.status, "Черновик")
+        self.assertEqual(wf.status, "Новая")
         self.assertEqual(wf.flow, "Проект")
         self.assertEqual(PlanRow.objects.get(pk=7).task, wf.number)
 
@@ -758,8 +758,9 @@ class CompositionCleanupTests(PultTestBase):
         return {"id": rid, "project": "P1", "wbs": f"1.{rid}", "code": "AR", "name": "Архитектура", "kind": "Раздел", "owner": "Worker", **kw}
 
     def draft(self, section):
-        body = {"project": "P1", "taskNew": [{"id": 900 + section, "assignee": "Worker", "task": "x", "section": section}]}
-        self.post(self.gip, reverse("pult:api_sync"), body)
+        body = {"project": "P1", "flow": "Проект", "assignee": "Worker", "task": "x",
+                "section": section, "status": "Черновик"}
+        self.post(self.gip, reverse("pult:api_create"), body)
         return TaskWorkflow.objects.get(section=section)
 
     def test_removed_section_drops_its_draft(self):
@@ -1016,7 +1017,9 @@ class DispatcherTests(PultTestBase):
 
     def test_new_task_offer_has_accept_and_decline_buttons(self):
         from .services import create_task
-        _task, wf = create_task(self.gip, {"task": "OV", "assignee": "Worker", "project": "P1", "status": "Новая", "amount": 1500000})
+        with self.captureOnCommitCallbacks(execute=True):
+            _task, wf = create_task(self.gip, {"task": "OV", "assignee": "Worker", "project": "P1", "status": "Новая", "amount": 1500000})
+            self.send.assert_not_called()
         self.assertEqual(wf.status, "Новая")
         self.assertIn(f"pd:o:{wf.number}:5", self.buttons_sent())
         self.assertIn(f"pd:d:{wf.number}", self.buttons_sent())
@@ -1029,11 +1032,100 @@ class DispatcherTests(PultTestBase):
         self.assertEqual((self.wf.status, self.wf.start_date), ("В работе", self.day))
         self.assertIn("В работе", reply.text)
 
-    def test_propose_own_term(self):
+    def test_composition_offer_and_text_answer_update_manager_board(self):
+        from .dispatcher import day_answer
+
+        PlanRow.objects.create(id=7, project=self.project, name="AR", kind="Раздел", owner="Worker")
+        body = {"project": "P1", "taskNew": [{"id": 999, "assignee": "Worker", "task": "Fasad", "section": 7}],
+                "sec": [[7, {"task": 999}]]}
+        for _ in range(2):
+            with self.captureOnCommitCallbacks(execute=True):
+                self.assertEqual(self.post(self.gip, reverse("pult:api_sync"), body).status_code, 200)
+        wf = TaskWorkflow.objects.get(section=7)
+        self.send.assert_called_once()
+        self.assertEqual(self.send.call_args.args[0], "900")
+        for part in ("P1", "Fasad", "necha kunda"):
+            self.assertIn(part, self.send.call_args.args[1])
+        self.assertIn(f"pd:k:{wf.number}", self.buttons_sent())
+        self.assertIsNone(day_answer("901", "3 kun"))
+        self.assertIn("01.11.2026", day_answer("900", "4 kunda").text)
+        self.client.force_login(self.boss)
+        board = self.client.get(reverse("pult:api_data")).json()["tasks"]
+        card = next(r for r in board if r["id"] == wf.number)
+        self.assertEqual((card["status"], card["plan"], card["days"]), ("В работе", "2026-11-01", 4))
+        self.assertIn("Отправлено", card["telegram"])
+        self.assertTrue(ProgressReport.objects.filter(task=wf.task, author=self.worker, comment__contains="Telegram").exists())
+
+    def test_fixed_deadline_is_not_replaced_by_an_answer(self):
+        from .dispatcher import day_answer
+
+        due = self.day + timedelta(days=2)
+        PlanRow.objects.create(id=7, project=self.project, name="KJ", owner="Worker", calc_finish=due)
+        body = {"project": "P1", "taskNew": [{"id": 1, "assignee": "Worker", "section": 7}]}
+        with self.captureOnCommitCallbacks(execute=True):
+            self.post(self.gip, reverse("pult:api_sync"), body)
+        wf = TaskWorkflow.objects.get(section=7)
+        self.assertIn("30.10.2026", self.send.call_args.args[1])
+        self.assertNotIn("necha kunda", self.send.call_args.args[1])
+        self.assertIn(f"pd:a:{wf.number}", self.buttons_sent())
+        day_answer("900", "9 kun", wf.number)
+        self.cb(f"pd:a:{wf.number}")
+        wf.refresh_from_db()
+        self.assertEqual((wf.status, wf.task.deadline), ("В работе", due))
+
+    def test_reassignment_invalidates_previous_offer_and_does_not_resend_on_title_edit(self):
+        from .dispatcher import deliver_assignment
+
+        for changes in ({"assignee": "Other"}, {"task": "New title"}):
+            with self.captureOnCommitCallbacks(execute=True):
+                data = {"project": "P1", "taskUpd": [{"id": self.wf.number, "set": changes}]}
+                self.assertEqual(self.post(self.boss, reverse("pult:api_sync"), data).status_code, 200)
+        self.assertIsNone(deliver_assignment(self.wf.pk, self.worker.pk))
+        self.send.assert_called_once()
+        self.assertEqual(self.send.call_args.args[0], "901")
+        self.cb(f"pd:o:{self.wf.number}:5")
+        self.refresh()
+        self.assertIsNone(self.task.deadline)
+
+    def test_morning_delivery_retries_failure_and_skips_finished_or_disabled(self):
+        from apps.accounts.models import NotificationPreference
+        from .dispatcher import deliver_assignment
+        from .tasks import remind_morning_tasks
+
+        self.set_wf(status="В работе", start_date=self.day, days=3)
+        self.send.return_value = False
+        self.assertFalse(deliver_assignment(self.wf.pk, self.worker.pk, self.day.isoformat()))
+        self.send.return_value = True
+        self.assertEqual(remind_morning_tasks(), 1)
+        self.assertEqual(remind_morning_tasks(), 0)
+        self.assertIn("31.10.2026", self.send.call_args.args[1])
+        self.assertIn(f"pd:p:{self.wf.number}:50", self.buttons_sent())
+        self.refresh()
+        self.set_wf(status="Принята", telegram_reminded_on=None)
+        self.assertEqual(remind_morning_tasks(), 0)
+        self.set_wf(status="Новая")
+        NotificationPreference.objects.update_or_create(user=self.worker, defaults={
+            "channels": {"task": {"telegram": False}, "deadline": {"telegram": False}}})
+        self.assertEqual(remind_morning_tasks(), 0)
+        self.assertIsNone(deliver_assignment(self.wf.pk, self.worker.pk))
+
+    def test_invalid_sync_does_not_deliver_phantom_tasks(self):
+        PlanRow.objects.create(id=7, project=self.project, name="AR", owner="Worker")
+        body = {"project": "P1", "taskNew": [{"assignee": "Worker", "section": 7}, {"section": -1}]}
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.post(self.gip, reverse("pult:api_sync"), body).status_code, 400)
+        self.send.assert_not_called()
+        self.assertFalse(TaskWorkflow.objects.filter(section=7).exists())
+
+    def test_first_telegram_term_sets_the_deadline_without_approval(self):
         self.set_wf(status="Новая", days=None)
         self.cb(f"pd:o:{self.wf.number}:7")
         self.refresh()
-        self.assertEqual((self.wf.status, self.wf.days), ("На согласовании", 7))
+        self.assertEqual((self.wf.status, self.wf.days), ("В работе", 7))
+        self.assertEqual(self.task.deadline, self.day + timedelta(days=7))
+        self.cb(f"pd:o:{self.wf.number}:3")
+        self.refresh()
+        self.assertEqual(self.task.deadline, self.day + timedelta(days=7))
 
     def test_confirm_price_and_term_then_approve_and_accept(self):
         from .dispatcher import handle_text

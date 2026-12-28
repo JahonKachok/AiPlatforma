@@ -47,7 +47,7 @@ ALARM_TITLE = "Пульт: тревога №{n}"
 class Reply:
     text: str
     buttons: list = field(default_factory=list)
-    # Bot keyingi matn/faylni kutishi kerak bo'lsa: {"a": "decline"|"mid", "n": №}.
+    # Bot keyingi matn/faylni kutishi kerak bo'lsa: {"a": "days"|"decline"|"mid", "n": №}.
     wait: dict | None = None
 
 
@@ -64,11 +64,44 @@ def user_by_chat(chat_id):
 def offer_buttons(wf, user):
     """Yangi vazifa: qabul / muddat taklifi / rad etish."""
     lang, n = _lang(user), wf.number
-    if wf.days:
+    if wf.task.deadline:
+        first = [(t("pd.accept", lang), f"pd:a:{n}")]
+    elif wf.days:
         first = [(t("pd.accept_days", lang, days=wf.days), f"pd:a:{n}")]
     else:
         first = [(t("pd.own_days", lang, days=d), f"pd:o:{n}:{d}") for d in OWN_DAYS]
-    return [first, [(t("pd.offer_terms", lang), f"pd:q:{n}")], [(t("pd.decline", lang), f"pd:d:{n}")]]
+    rows = [first]
+    if not wf.days and not wf.task.deadline:
+        rows.append([(t("pd.custom_days", lang), f"pd:k:{n}")])
+    return rows + [[(t("pd.offer_terms", lang), f"pd:q:{n}")], [(t("pd.decline", lang), f"pd:d:{n}")]]
+
+
+def assignment_reply(wf, user, lang, morning=False):
+    task = wf.task
+    status = effective_status(task, wf)
+    due = plan_date(task, wf)
+    title = t("pd.morning" if morning else "pd.assignment", lang)
+    lines = [f"{title} №{wf.number}", task.project.name, task.title]
+    if not morning:
+        detail = wf.tz or task.description
+        if detail:
+            lines.append(detail[:1400])
+        if wf.amount:
+            lines.append(f"{wf.amount:,.0f} UZS".replace(",", " "))
+    if due:
+        lines.append(t("pd.due", lang, date=due.strftime("%d.%m.%Y")))
+    elif wf.days:
+        lines.append(t("pd.duration", lang, days=wf.days))
+    else:
+        lines.append(t("pd.ask_days", lang, n=wf.number))
+    if status == WS.NEW:
+        buttons = offer_buttons(wf, user)
+    else:
+        lines.append(f"{status} · {wf.done:.0%}")
+        buttons = percent_buttons(wf, user)
+        if not due and not wf.days:
+            buttons.insert(0, [(t("pd.custom_days", lang), f"pd:k:{wf.number}")])
+    return Reply("\n".join(lines), buttons)
 
 
 def review_buttons(wf, user):
@@ -99,6 +132,15 @@ def _status_reply(lang, wf):
     return Reply(t("pd.done", lang, n=wf.number, status=wf.status))
 
 
+def _deadline_reply(user, lang, number, days=None):
+    if days is None:
+        task, wf = run_action(user, number, "accept", {"expect_status": WS.NEW})
+    else:
+        task, wf = run_action(user, number, "set_days", {"days": days})
+    due = t("pd.due", lang, date=task.deadline.strftime("%d.%m.%Y"))
+    return Reply(t("pd.done", lang, n=number, status=wf.status) + "\n" + due, percent_buttons(wf))
+
+
 def handle_callback(chat_id, data):
     """Tugma bosilganda: holatni o'zgartiradi va javob matnini qaytaradi."""
     user = user_by_chat(chat_id)
@@ -112,11 +154,15 @@ def handle_callback(chat_id, data):
     value = parts[3] if len(parts) > 3 else ""
     try:
         if action == "a":
-            _task, wf = run_action(user, number, "accept", {"expect_status": WS.NEW})
-            return Reply(t("pd.done", lang, n=number, status=wf.status))
-        if action == "o" and value.isdigit():
-            _task, wf = run_action(user, number, "accept_own", {"days": int(value), "expect_status": WS.NEW})
-            return Reply(t("pd.done", lang, n=number, status=wf.status))
+            return _deadline_reply(user, lang, number)
+        if action == "o" and re.fullmatch(r"[1-9][0-9]{0,3}", value):
+            return _deadline_reply(user, lang, number, int(value))
+        if action == "k":
+            wf = _wf(number)
+            if (not wf or wf.task.assignee_id != user.pk or wf.days or wf.task.deadline
+                    or effective_status(wf.task, wf) not in (WS.NEW, *ACTIVE)):
+                return Reply(t("pd.expired", lang))
+            return Reply(t("pd.enter_days", lang, n=number), wait={"a": "days", "n": number})
         if action in ("v", "c"):
             action_name, expected = ("review_ok", WS.REVIEW) if action == "v" else ("approve_days", WS.DAYS_PROPOSED)
             _task, wf = run_action(user, number, action_name, {"expect_status": expected})
@@ -172,12 +218,50 @@ def _report(user, lang, number, pct):
     return reply
 
 
+DAY_ANSWER = re.compile(r"\s*(?:[№#]\s*([0-9]{1,10})[\s:,-]+)?([1-9][0-9]{0,3})"
+                        r"\s*(?:kun(?:da)?|кун(?:да)?|день|дня|дней|дн|days?)?[.!]?\s*", re.I)
+
+
+def day_answer(chat_id, text, number=None, *, prompt=False):
+    """Bind a reply to its message, or to the only recent unanswered offer."""
+    match = DAY_ANSWER.fullmatch(text)
+    if not match:
+        if prompt:
+            return Reply(t("pd.enter_days", chat_language(chat_id), n=number), wait={"a": "days", "n": number})
+        return None
+    user = user_by_chat(chat_id)
+    lang = chat_language(chat_id)
+    if not user:
+        return Reply(t("pd.not_linked", lang)) if number else None
+    if match[1]:
+        if number and number != int(match[1]):
+            return Reply(t("pd.pick_task", lang))
+        number = int(match[1])
+    if number is None:
+        candidates = list(TaskWorkflow.objects.filter(
+            Q(days__isnull=True) | Q(days=0),
+            task__assignee=user, task__deadline=None, status__in=(WS.NEW, *ACTIVE),
+            telegram_prompted_at__gte=timezone.now() - timedelta(hours=24),
+        ).values_list("number", flat=True)[:2])
+        if not candidates:
+            return None
+        if len(candidates) != 1:
+            return Reply(t("pd.pick_task", lang))
+        number = candidates[0]
+    try:
+        return _deadline_reply(user, lang, number, int(match[2]))
+    except PultError as exc:
+        return Reply(f"⚠️ {exc.message}")
+
+
 def handle_text(chat_id, wait, text):
     """Kutilgan matn (rad etish sababi) keldi."""
     user = user_by_chat(chat_id)
     lang = chat_language(chat_id)
     if user is None:
         return Reply(t("pd.not_linked", lang))
+    if wait.get("a") == "days":
+        return day_answer(chat_id, text, wait["n"], prompt=True)
     if wait.get("a") == "terms":
         number = wait["n"]
         match = re.fullmatch(r"\s*([1-9][0-9]{0,3})\s*[,;/]\s*([0-9][0-9 ]*)\s*", text)
@@ -254,6 +338,36 @@ def _send(user, text, buttons):
     from apps.telegram_bot.services import send_message
 
     return send_message(user.telegram_chat_id, text, parse_mode=None, buttons=buttons)
+
+
+def deliver_assignment(workflow_id, user_id, morning=None):
+    """Read current data at delivery time, including reassignment and channel preferences."""
+    qs = TaskWorkflow.objects.filter(pk=workflow_id, task__assignee_id=user_id,
+                                     task__assignee__is_active=True)
+    wf = qs.select_related("task__assignee__notification_preference", "task__project").first()
+    if not wf or effective_status(wf.task, wf) not in (WS.NEW, *ACTIVE):
+        return None
+    user = wf.task.assignee
+    prefs = getattr(user, "notification_preference", None)
+    channel = "deadline" if morning else "task"
+    if not user.telegram_chat_id or (prefs and not prefs.allows_channel(channel, "telegram")):
+        return None
+    if morning and (morning != today().isoformat() or wf.telegram_reminded_on == today()):
+        return None
+    if not morning and wf.telegram_prompted_at:
+        return None
+    reply = assignment_reply(wf, user, _lang(user), morning=bool(morning))
+    if morning and not qs.exclude(telegram_reminded_on=today()).update(telegram_reminded_on=today()):
+        return None
+    sent = False
+    try:
+        sent = _send(user, reply.text, reply.buttons)
+    finally:
+        if morning and not sent:
+            qs.filter(telegram_reminded_on=today()).update(telegram_reminded_on=None)
+    if sent:
+        qs.update(telegram_prompted_at=timezone.now())
+    return bool(sent)
 
 
 def ask_daily_reports(user, workflows):

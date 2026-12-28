@@ -240,12 +240,9 @@ class ZavxozReminderTests(TestCase):
         from .zavxoz import send_payment_reminders
 
         boss = User.objects.create_user(email="b@example.com", password="x", full_name="Boss", role=User.Role.MANAGER)
-        from .zavxoz import _add_period
-
-        today = timezone.localdate()
-        # Oxirgi to'lov shunday tanlanadiki, keyingisi aynan 3 kundan keyin bo'lsin.
-        last = next(today - timedelta(days=back) for back in range(25, 40)
-                    if (_add_period(today - timedelta(days=back), "month") - today).days == 3)
+        # A fixed pair also works when the actual previous month had no 31st.
+        from datetime import date
+        today, last = date(2026, 12, 10), date(2026, 11, 13)
         AdministrativeExpense.objects.create(category="rent", amount=5000000, currency="UZS", period="month",
                                              date=last, created_by=boss)
         self.assertEqual(send_payment_reminders(today), 1)

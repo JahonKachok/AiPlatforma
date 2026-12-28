@@ -17,7 +17,7 @@ from .nav import allowed_pages
 from .plan import ciphers_json, comp_templates_json, composition_members, disciplines_json, plan_state, stages_json
 from .services import (
     BOSS, GIP, WorkCalendar, can_approve, ensure_workflow, is_boss, kpi_config, pult_role, task_payload,
-    today, visible_tasks,
+    telegram_delivery_status, today, visible_tasks,
 )
 
 REPORT_HISTORY_DAYS = 180
@@ -97,6 +97,8 @@ def build_payload(user):
     for t in tasks:
         row = task_payload(t, workflows[t.pk], settings)
         row["canApprove"] = can_approve(user, t, workflows[t.pk], visible_ids)
+        if boss or row["canApprove"]:
+            row["telegram"] = telegram_delivery_status(t, workflows[t.pk])
         # «Удалить» kartochkada: vazifa muallifi, loyihani tahrirlay oladigan (ГИП) yoki rahbar
         row["canDelete"] = boss or can_manage_task(user, t)
         task_rows.append(row)

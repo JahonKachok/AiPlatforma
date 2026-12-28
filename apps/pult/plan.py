@@ -19,7 +19,7 @@ from .models import CipherRule, CompositionTemplate, Contract, DisciplineConfig,
 from .models import WorkflowStatus as WS
 from .services import (
     BOSS, DESIGN_STAGE, GIP, PultError, ensure_workflow, get_task, log_status, open_section_task, pult_role,
-    resolve_person, save_workflow,
+    notify_assignment, resolve_person, save_workflow,
 )
 
 # JSON kaliti (pult.js PF) -> model maydoni
@@ -618,7 +618,7 @@ def apply_sync(user, data, finance_allowed):
     from .finance import create_contract, next_contract_code, update_contract
 
     project = _manager_project(user, data.get("project"))
-    plan = {r.pk: r for r in PlanRow.objects.filter(project=project)}
+    plan = {r.pk: r for r in PlanRow.objects.select_for_update().filter(project=project).order_by("pk")}
     task_map, con_map = {}, {}
     counts = {"taskNew": 0, "taskUpd": 0, "conNew": 0, "conUpd": 0}
 
@@ -634,22 +634,27 @@ def apply_sync(user, data, finance_allowed):
             continue
         task = Task.objects.create(
             title=str(item.get("task") or "").strip()[:255] or plan[section].name, project=project,
+            deadline=plan[section].calc_finish if plan[section].in_plan != "Нет" else None,
             assignee=assignee, creator=user, description=str(item.get("comment") or "") or None,
         )
         wf = ensure_workflow(task)
-        wf.status, wf.flow, wf.stage, wf.section = WS.DRAFT, Flow.PROJECT, DESIGN_STAGE, section
+        wf.status, wf.flow, wf.stage, wf.section = WS.NEW, Flow.PROJECT, DESIGN_STAGE, section
         wf.days = int(item["days"]) if str(item.get("days") or "").isdigit() else None
         wf.amount = float(item["amount"]) if item.get("amount") not in (None, "") else None
         save_workflow(task, wf)
         from apps.tasks.services import platform_section
         platform_section(task)
-        log_status(task, wf, user, "Черновик: из состава проекта")
+        log_status(task, wf, user, "Новая: назначена из состава проекта")
         ensure_project_member(project, assignee)
+        notify_assignment(user, task, wf)
         task_map[item.get("id")] = wf.number
         counts["taskNew"] += 1
 
     for upd in data.get("taskUpd") or []:
         task, wf = get_task(user, upd.get("id"))
+        wf = TaskWorkflow.objects.select_for_update().get(pk=wf.pk)
+        task = Task.objects.select_for_update().get(pk=wf.task_id)
+        previous = task.assignee_id
         if task.project_id != project.pk:
             raise PultError(f"Задача №{wf.number} из другого проекта.")
         changes = upd.get("set") or {}
@@ -658,6 +663,8 @@ def apply_sync(user, data, finance_allowed):
         if "assignee" in changes:
             task.assignee = resolve_person(changes["assignee"])
             ensure_project_member(project, task.assignee)
+            if task.assignee_id != previous and wf.status == WS.DRAFT:
+                wf.status = WS.NEW
         if "task" in changes:
             task.title = str(changes["task"])[:255]
         task.save()
@@ -672,6 +679,9 @@ def apply_sync(user, data, finance_allowed):
         save_workflow(task, wf)
         if "status" in changes:
             log_status(task, wf, user, "Отменена: раздел снят из состава")
+        elif task.assignee_id != previous:
+            log_status(task, wf, user, f"Назначен исполнитель: {task.assignee.full_name}")
+            notify_assignment(user, task, wf)
         counts["taskUpd"] += 1
 
     if finance_allowed:

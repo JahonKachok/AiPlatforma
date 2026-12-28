@@ -671,7 +671,7 @@ class Command(BaseCommand):
                 await query.edit_message_reply_markup(reply_markup=None)  # bir marta bosiladi
             except Exception:
                 pass
-            if query.data.startswith("pd:m:"):
+            if query.data.startswith(("pd:m:", "pd:a:", "pd:o:")):
                 context.user_data.pop("pd_wait", None)
             await _send_reply(update.effective_chat, reply, context)
 
@@ -877,12 +877,25 @@ class Command(BaseCommand):
             await _handle_text(update, context, text, lang)
 
         async def _handle_waits(update, context, text):
-            """Bot kutayotgan javob (rad/doработка sababi, shartlar, zayavka summasi). True — ishlandi."""
-            wait = (_take_wait(context, "decline") or _take_wait(context, "terms")
-                    or _take_wait(context, "rework"))
-            if wait:
-                from apps.pult import dispatcher
+            """Route explicit replies to their own task before consuming any pending prompt."""
+            import re
+            from apps.pult import dispatcher
 
+            quoted = update.effective_message.reply_to_message
+            if quoted and quoted.from_user and quoted.from_user.id == context.bot.id:
+                header = (quoted.text or "").partition("\n")[0]
+                match = re.match(r"^(?:📋|☀️).*?№(\d+)$", header)
+                if match and dispatcher.DAY_ANSWER.fullmatch(text):
+                    reply = await sync_to_async(dispatcher.day_answer)(
+                        update.effective_chat.id, text, int(match[1]))
+                    pending = context.user_data.get("pd_wait") or {}
+                    if pending.get("a") == "days" and pending["n"] == int(match[1]):
+                        context.user_data.pop("pd_wait", None)
+                    await _send_reply(update.effective_chat, reply, context)
+                    return True
+            wait = (_take_wait(context, "decline") or _take_wait(context, "terms")
+                    or _take_wait(context, "rework") or _take_wait(context, "days"))
+            if wait:
                 reply = await sync_to_async(dispatcher.handle_text)(update.effective_chat.id, wait, text)
                 await _send_reply(update.effective_chat, reply, context)
                 return True
@@ -895,6 +908,11 @@ class Command(BaseCommand):
                 reply = await sync_to_async(supply.set_amount)(user, wait["n"], text, lang)
                 await _send_reply(update.effective_chat, reply, context)
                 return True
+            if not quoted and dispatcher.DAY_ANSWER.fullmatch(text):
+                reply = await sync_to_async(dispatcher.day_answer)(update.effective_chat.id, text)
+                if reply:
+                    await _send_reply(update.effective_chat, reply, context)
+                    return True
             return False
 
         async def _handle_text(update, context, text, lang, voice_seconds=None):

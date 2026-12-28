@@ -322,21 +322,53 @@ def log_status(task, wf, user, text):
 
 
 def _notify(user, target, title, message, task, wf=None):
+    if wf is not None and wf.status == WS.NEW and target is not None and target.id == task.assignee_id:
+        notify_assignment(user, task, wf)
+        return
     if target is not None and target.id != user.id:
         buttons = None
         if wf is not None and target.telegram_chat_id:
-            from .dispatcher import offer_buttons, review_buttons
-            if wf.status == WS.NEW and target.id == task.assignee_id:
-                buttons = offer_buttons(wf, target)
-            elif can_approve(target, task, wf):
+            from .dispatcher import review_buttons
+            if can_approve(target, task, wf):
                 buttons = review_buttons(wf, target)
         notify_user(target, "task", title, message, link=f"/tasks/{task.pk}/", telegram_buttons=buttons)
+
+
+def notify_assignment(actor, task, wf=None):
+    """Send Telegram only once the assignment has committed."""
+    from .tasks import dispatch_assignment
+
+    assignee = task.assignee
+    if not assignee or not assignee.is_active:
+        return
+    wf = wf or ensure_workflow(task)
+    if effective_status(task, wf) in (WS.DRAFT, *CLOSED):
+        return
+    if assignee.pk != actor.pk:
+        notify_user(assignee, "task", "Задача назначена вам", offer_text(task, wf),
+                    link=f"/tasks/{task.pk}/", send_telegram=False)
+    wf.telegram_prompted_at = wf.telegram_reminded_on = None
+    TaskWorkflow.objects.filter(pk=wf.pk).update(telegram_prompted_at=None, telegram_reminded_on=None)
+    if assignee.telegram_chat_id:
+        transaction.on_commit(lambda: dispatch_assignment.delay(wf.pk, str(assignee.pk)), robust=True)
+
+
+def telegram_delivery_status(task, wf):
+    if not task.assignee_id or effective_status(task, wf) == WS.DRAFT:
+        return ""
+    if not task.assignee.telegram_chat_id:
+        return "Не подключён"
+    if wf.telegram_prompted_at:
+        return timezone.localtime(wf.telegram_prompted_at).strftime("Отправлено %d.%m.%Y %H:%M")
+    return "Нет подтверждения отправки"
 
 
 def offer_text(task, wf):
     """Ijrochiga yangi vazifa xabari: nima, qaysi loyiha, muddat va summa."""
     parts = [f"№{wf.number} «{task.title}»", task.project.name]
-    if wf.days:
+    if task.deadline:
+        parts.append(f"до {_date(task.deadline):%d.%m.%Y}")
+    elif wf.days:
         parts.append(f"срок {wf.days} дн.")
     if wf.amount:
         parts.append(f"сумма {wf.amount:,.0f} сум".replace(",", " "))
@@ -375,7 +407,7 @@ def _text(params, key, required=True):
 # Funksiya wf ni o'zgartiradi va (jurnal matni, izoh matni, kimga xabar) qaytaradi.
 
 def _a_accept(task, wf, p):
-    if task.deadline and not wf.start_date:
+    if task.deadline:
         wf.status, wf.start_date = WS.IN_PROGRESS, today()
         wf.days = max(0, (task.deadline - wf.start_date).days)
         return f"В работе: принял, до {task.deadline:%d.%m.%Y}", "", "approver"
@@ -383,6 +415,18 @@ def _a_accept(task, wf, p):
         raise PultError("Срок не назван: используйте «Принять и назвать срок».")
     wf.status, wf.start_date = WS.IN_PROGRESS, today()
     return f"В работе: принял, срок {wf.days} дн.", "", "approver"
+
+
+def _a_set_days(task, wf, p):
+    if task.deadline or wf.days:
+        raise PultError("Срок уже установлен. Обновите список задач.", 409)
+    days = _days(p)
+    if days > 9999:
+        raise PultError("Срок — от 1 до 9999 дней.")
+    wf.start_date, wf.days = today(), days
+    if wf.status == WS.NEW:
+        wf.status = WS.IN_PROGRESS
+    return f"Telegram: срок {days} дн., до {plan_date(task, wf):%d.%m.%Y}", "", "approver"
 
 
 def _a_accept_own(task, wf, p):
@@ -523,6 +567,7 @@ def _a_move(task, wf, p):
 
 ASSIGNEE, APPROVER = "assignee", "approver"
 ACTIONS = {
+    "set_days": (ASSIGNEE, (WS.NEW, *ACTIVE), _a_set_days),
     "accept": (ASSIGNEE, (WS.NEW,), _a_accept),
     "accept_own": (ASSIGNEE, (WS.NEW,), _a_accept_own),
     "decline": (ASSIGNEE, (WS.NEW,), _a_decline),
@@ -549,6 +594,7 @@ def run_action(user, number, action, params):
         raise PultError("Неизвестное действие.")
     task, wf = get_task(user, number)
     wf = TaskWorkflow.objects.select_for_update().get(pk=wf.pk)
+    task = Task.objects.select_for_update().get(pk=wf.task_id)
     who, allowed, handler = ACTIONS[action]
     wf.status = effective_status(task, wf)
 
@@ -558,6 +604,8 @@ def run_action(user, number, action, params):
     if allowed is not None and wf.status not in allowed:
         raise PultError(f"Это действие недоступно в статусе «{wf.status}».", 409)
     if who == ASSIGNEE and not acts_as_assignee(user, task):
+        raise PultError("Это может сделать только исполнитель.", 403)
+    if action == "set_days" and task.assignee_id != user.pk:
         raise PultError("Это может сделать только исполнитель.", 403)
     if who == APPROVER and not can_approve(user, task, wf):
         raise PultError("Это решение принимает ГИП или руководитель.", 403)
@@ -750,7 +798,7 @@ def _merge_into_open(user, wf, data, assignee, days, status):
     AuditLog.log(obj=task, action="updated", user=user, details={"pult": True, "merged": True})
     if task.assignee_id != old_assignee:
         ensure_project_member(task.project, assignee)
-    _notify(user, assignee, "Задача назначена вам", offer_text(task, wf), task, wf)
+    notify_assignment(user, task, wf)
     return task, wf
 
 
@@ -820,7 +868,7 @@ def create_task(user, data):
     log_status(task, wf, user, f"{wf.status}: поставлена")
     AuditLog.log(obj=task, action="created", user=user, details={"pult": True})
     ensure_project_member(project, assignee)
-    _notify(user, assignee, "Новая задача", offer_text(task, wf), task, wf)
+    notify_assignment(user, task, wf)
     return task, wf
 
 
@@ -899,7 +947,8 @@ def edit_task(user, number, data):
     AuditLog.log(obj=task, action="updated", user=user, details={"pult": True})
     if task.assignee_id != old_assignee:
         ensure_project_member(task.project, task.assignee)
-        _notify(user, task.assignee, "Задача назначена вам", f"№{wf.number} «{task.title}»", task)
+    if task.assignee_id != old_assignee or (status == WS.NEW and old_status != WS.NEW):
+        notify_assignment(user, task, wf)
     return task, wf
 
 

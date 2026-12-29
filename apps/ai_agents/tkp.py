@@ -150,9 +150,17 @@ def report(user, text, composition=False):
         offer = CommercialRequest.objects.filter(number=number, status=CommercialRequest.Status.WON).first()
         if not offer or not offer.offers.exists():
             raise ValueError("Нужен выигранный запрос с ТКП.")
-        rows = _scope(offer.offers.first())
-        return "\n".join([f"{number} · {offer.title or offer.short} · Состав для проверки"] +
-                         [f"• {r.get('group') or '—'} · {r.get('text')}" for r in rows])
+        from .composition import proposal
+        from apps.pult import plan
+        if offer.project_id and not plan.can_plan(user, offer.project):
+            raise ValueError("Нет доступа к плану проекта.")
+        data = proposal(offer)
+        lines = [f"{number} · {offer.title or offer.short} · Состав для проверки"]
+        for row in data["rows"]:
+            lines.append(f"{row['wbs']} · {row['code'] or row['group'] or '—'} · {row['name']} · "
+                         f"{row['owner'] or 'нужен исполнитель'} · {row['start']} — {row['finish']} · {row['doc']}")
+        lines.append("Для утверждения откройте карточку в разделе «Запросы» → «Состав проекта».")
+        return "\n".join(lines)
     result = draft(user, number)
     lines = [f"ТКП · {number} · Черновик"]
     for item in result["items"]:

@@ -5,6 +5,10 @@ from django.core.management.base import BaseCommand
 
 # Ertalabki eslatma har kuni yuboriladi. Hisobot so‘rovi ish kalendariga bog‘liq.
 TASKS = [
+    ("office_requests", "apps.ai_agents.tasks.office_digest", "0", "10", "har kuni 10:00"),
+    ("composition_review", "apps.ai_agents.tasks.compare_project_plans", "0", "9", "dushanba 09:00", "*", "1"),
+    ("kpi_review", "apps.ai_agents.tasks.weekly_kpi", "15", "9", "dushanba 09:15", "*", "1"),
+    ("archive_review", "apps.ai_agents.tasks.audit_archive", "0", "16", "juma 16:00", "*", "5"),
     ("office_payment_reminders", "apps.ai_agents.tasks.remind_office_payments", "0", "10", "har kuni 10:00"),
     ("coordinator_acceptance", "apps.ai_agents.tasks.check_agent_acceptance", "*", "*", "har daqiqada"),
     ("tkp_submission_deadlines", "apps.ai_agents.tasks.remind_tkp_deadlines", "0", "9", "har kuni 09:00"),
@@ -24,7 +28,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         for name, task_path, minute, hour, label, *day in TASKS:
             schedule, _created = CrontabSchedule.objects.get_or_create(
-                minute=minute, hour=hour, day_of_week="*", day_of_month=day[0] if day else "*", month_of_year="*",
+                minute=minute, hour=hour, day_of_week=day[1] if len(day) > 1 else "*", day_of_month=day[0] if day else "*", month_of_year="*",
                 timezone=settings.TIME_ZONE,
             )
             task, created = PeriodicTask.objects.update_or_create(

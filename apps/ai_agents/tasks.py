@@ -23,14 +23,10 @@ def coordinator_digest():
 def run_deadline_agent(self):
     """Kunlik AI muddat-nazorati agenti: kechikkan/yaqinlashgan vazifalarni
     tahlil qilib, admin va rahbarlarga hisobot yuboradi."""
-    from apps.accounts.models import User
+    from .supervision import report_recipients
     from apps.notifications.services import notify_user
 
     from . import services
-
-    if not services.is_configured():
-        logger.warning("AI kaliti (GEMINI_API_KEY/ANTHROPIC_API_KEY) o'rnatilmagan — AI muddat agenti o'tkazib yuborildi.")
-        return "skipped: no api key"
 
     try:
         report = services.run_deadline_agent()
@@ -41,9 +37,7 @@ def run_deadline_agent(self):
     if not report:
         return "skipped: nothing to report"
 
-    recipients = User.objects.filter(
-        role__in=[User.Role.ADMIN, User.Role.MANAGER], is_active=True
-    )
+    recipients = report_recipients()
     for user in recipients:
         notify_user(user, "deadline", "AI: Muddatlar bo'yicha kunlik hisobot", report, link="/tasks/")
     return f"sent to {recipients.count()} recipients"
@@ -71,3 +65,31 @@ def ask_kpi_approval():
 def remind_tkp_deadlines():
     from .tkp import remind
     return remind()
+
+
+@shared_task
+def compare_project_plans():
+    from .reviews import plan_review
+
+    return plan_review()
+
+
+@shared_task
+def weekly_kpi():
+    from .reviews import kpi_review
+
+    return kpi_review()
+
+
+@shared_task
+def audit_archive():
+    from .reviews import archive_review
+
+    return archive_review()
+
+
+@shared_task
+def office_digest():
+    from .supply import daily_digest
+
+    return daily_digest()

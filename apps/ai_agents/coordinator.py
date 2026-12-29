@@ -25,7 +25,7 @@ FILE_AGENTS = set(JOB_KINDS) - {"secretary"}
 RUN_TIMEOUT = timedelta(minutes=5)
 ACTIONS = {
     "tkp": "So‘rov bo‘yicha tijorat taklifini hisoblash",
-    "composition": "Yutilgan TKP bo‘yicha ishlar ro‘yxatini tayyorlash",
+    "composition": "Loyiha tarkibi, ijrochilar va ish jadvalini taklif qilish",
     "dispatcher": "Xodimlarning joriy yuklamasini ko‘rsatish",
     "kpi": "Joriy oy KPI va reytingini hisoblash",
     "treasurer": "Moliyaviy hisobotni ko‘rsatish",
@@ -161,6 +161,17 @@ def _active_file(user, version, kind, language=None):
     return jobs.select_related("job").first()
 
 
+def print_settings(brief):
+    copies = re.search(r"\b([1-9]\d{0,2})\s*(?:экз|копи|nusxa|copies)", brief, re.I)
+    fields = {"folding": r"фальцовка|buklash|folding", "binding": r"перепл[её]т|muqova|binding"}
+    result = {"copies": int(copies[1])} if copies else {}
+    for key, pattern in fields.items():
+        value = re.search(rf"(?:{pattern})\s*[:=]\s*([^,;\n]{{1,60}})", brief, re.I)
+        if value:
+            result[key] = value[1].strip()
+    return result
+
+
 def report(item, query):
     from apps.pult.dispatcher import kpi_summary
 
@@ -177,8 +188,17 @@ def report(item, query):
             raise ValueError("Hujjat yoki loyiha nomini kiriting.")
         from django.db.models import Q
         rows = documents(user).filter(Q(name__icontains=query) | Q(project__name__icontains=query))[:30]
-        return "\n".join(f"{d.project.name} · {d.name}" for d in rows) or "Hujjat topilmadi."
+        return "\n".join(f"{d.project.name} · {d.name} · v{d.version} · {d.get_status_display()}" for d in rows) or "Hujjat topilmadi."
     if item.agent == "secretary":
+        from .secretary import contract_preview
+        from apps.pult.services import PultError
+
+        try:
+            contract = contract_preview(user, item.brief)
+        except PultError as exc:
+            raise ValueError(exc.message) from exc
+        if contract:
+            return contract
         if not services.is_configured():
             raise ValueError("Qoralama yaratish uchun AI provayderini sozlang.")
         return services.ask_ai("Prepare only a draft in the language of the request. "
@@ -210,6 +230,8 @@ def execute(item, data):
             if not kind or not doc.versions.exists():
                 raise ValueError("Mos formatdagi, versiyasi mavjud hujjatni tanlang.")
             params = {"separate_output": True} if item.agent != "translator" else {}
+            if item.agent == "printer":
+                params.update(print_settings(item.brief))
             if item.agent == "translator":
                 lang = data.get("language")
                 if lang not in ("ru", "en", "zh"):

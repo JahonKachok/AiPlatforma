@@ -657,6 +657,10 @@ def run_action(user, number, action, params, *, telegram_approval=None):
         return task, wf
     save_workflow(task, wf)
     log_status(task, wf, user, log)
+    if wf.status == WS.ACCEPTED and wf.section and can_confirm(user):
+        from apps.ai_agents.reviews import propose_next_stage
+
+        propose_next_stage(user, task, wf)
     if action == "submit":
         ProgressReport.objects.create(task=task, author=user, date=today(), done=1, comment="Отчёт: сдано на проверку")
     if comment:

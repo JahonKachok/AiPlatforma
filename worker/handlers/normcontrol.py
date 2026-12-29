@@ -1,6 +1,8 @@
 """Normokontrol: PDF'dan mashina faktlarini yig'adi (format, ustma-ust matnlar,
 ramkadan chiqqan matn), AI esa ulardan qisqa zamechaniyalar ro'yxatini tuzadi.
 DWG bo'lsa avval AutoCAD orqali PDF qilinadi."""
+import re
+
 from pypdf import PdfReader
 
 from ..common import Output
@@ -11,8 +13,28 @@ FRAME_LEFT_MM, FRAME_OTHER_MM = 20, 5  # ГОСТ 2.104 ramka chetlari
 MAX_FACTS = 25
 
 
+def check_references(sheets, texts):
+    """Faqat aniq raqamlangan varaqlar va ularga berilgan havolalarni solishtiramiz."""
+    title = re.compile(r"^(?:лист|sheet)\s*[:№#]?\s*(\d{1,4})$", re.I | re.M)
+    link = re.compile(r"\b(?:см\.?\s+лист|see\s+sheet|см\.?\s+л\.)\s*№?\s*(\d{1,4})\b", re.I)
+    known = {}
+    for sheet, text in zip(sheets, texts):
+        labels = {int(n) for n in title.findall(text)}
+        if len(labels) != 1:
+            continue
+        label = labels.pop()
+        if label in known:
+            sheet["facts"].append(f"duplicate sheet {label} (also on page {known[label]})")
+        else:
+            known[label] = sheet["sheet"]
+    for sheet, text in zip(sheets, texts):
+        for ref in sorted({int(n) for n in link.findall(text)} - known.keys())[:MAX_FACTS]:
+            sheet["facts"].append(f"verify reference to sheet {ref}: no matching sheet label in this file")
+    return len(known)
+
+
 def pdf_facts(path, check_graphics=False):
-    sheets = []
+    sheets, texts = [], []
     reader = PdfReader(str(path))
     for index, page in enumerate(reader.pages, start=1):
         box = page.mediabox
@@ -59,7 +81,8 @@ def pdf_facts(path, check_graphics=False):
                         overrun = (px, py)
                         break
 
-        page.extract_text(visitor_text=visit, visitor_operand_before=visit_path if check_graphics else None)
+        content = page.extract_text(visitor_text=visit, visitor_operand_before=visit_path if check_graphics else None)
+        texts.append(content or "")
         for x, y in strokes:
             facts.append("Possible stroke outside the drawing frame at "
                          f"({(x-float(box.left))*PT_TO_MM:.1f}, {(y-float(box.bottom))*PT_TO_MM:.1f}) mm")
@@ -73,6 +96,7 @@ def pdf_facts(path, check_graphics=False):
         if not boxes:
             facts.append("no text layer (scan?) — title block cannot be checked")
         sheets.append({"sheet": str(index), "format": fmt or "", "facts": facts})
+    check_references(sheets, texts)
     return sheets
 
 
@@ -92,6 +116,8 @@ def norm_control(job, source, ctx):
                    for s in flagged for fact in s["facts"]]
     else:
         remarks = ctx.ai("norm_control", {"file": job["file_name"], "sheets": flagged})["remarks"] if flagged else []
+    verdict = "Требуется доработка" if any(r.get("severity") == "critical" for r in remarks) else (
+        "Требуется проверка замечаний" if remarks else "Автоматических замечаний нет")
     from openpyxl import Workbook
 
     wb = Workbook()
@@ -106,6 +132,13 @@ def norm_control(job, source, ctx):
     ws.auto_filter.ref = ws.dimensions
     for column, width in zip("ABCDE", (38, 14, 20, 70, 70)):
         ws.column_dimensions[column].width = width
+    info = wb.create_sheet("Заключение")
+    info.append(["Заключение", verdict])
+    info.append(["Число листов", len(sheets)])
+    info.append(["Проверены", "Формат, рамка, текст и явные ссылки на листы внутри файла"])
+    info.append(["Решение о выдаче", "Ожидает согласования"])
+    info.column_dimensions["A"].width = 32
+    info.column_dimensions["B"].width = 80
     report = source.with_suffix(".remarks.xlsx")
     wb.save(report)
-    return Output(file=report, result={"remarks": remarks})
+    return Output(file=report, result={"remarks": remarks, "summary": verdict, "sheets": len(sheets)})

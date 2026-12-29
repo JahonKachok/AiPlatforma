@@ -153,7 +153,18 @@ def dwg_print(job, source, ctx):
             if not sheets:
                 raise ValueError("No paper layouts to print")
             plot_pdf(doc, out_pdf)
-        return Output(file=out_pdf, result={"summary": f"PDF · {len(sheets)} Layout", "layouts": sheets})
+        from pypdf import PdfReader
+        from ..textfit import sheet_format
+
+        reader = PdfReader(str(out_pdf))
+        if len(reader.pages) != len(sheets):
+            raise ValueError(f"PDF page count {len(reader.pages)} does not match {len(sheets)} layouts")
+        formats = [sheet_format(float(p.mediabox.width) * 25.4 / 72, float(p.mediabox.height) * 25.4 / 72)
+                   or "—" for p in reader.pages]
+        return Output(file=out_pdf, result={"summary": f"PDF · {len(sheets)} Layout", "layouts": sheets,
+                                             "formats": formats, "copies": job.get("params", {}).get("copies"),
+                                             "folding": job.get("params", {}).get("folding", ""),
+                                             "binding": job.get("params", {}).get("binding", "")})
     with Drawing(source, save=True) as doc:
         filled = _fill_stamp(doc, job, ctx)
         plot_pdf(doc, out_pdf)
@@ -187,6 +198,11 @@ def dwg_translate(job, source, ctx):
                 raise RetryableError("Incomplete translation batch")
             translated.update(changes)
         changed, squeezed, boxes = 0, 0, []
+        review = []
+        for item in items:
+            value = translated[item["id"]]
+            if value.strip() == item["text"].strip() or len(value) > item["max_len"]:
+                review.append({"id": item["id"], "source": item["text"][:150], "translation": value[:150]})
         for n, (ent, kind, parts, old_box) in ents.items():
             new_parts = [(c, translated.get(f"{n}.{k}", t) if not c else t) for k, (c, t) in enumerate(parts)]
             ent.TextString = join_mtext(new_parts) if kind == "AcDbMText" else new_parts[0][1]
@@ -202,4 +218,6 @@ def dwg_translate(job, source, ctx):
                 boxes.append((n, *new_box))
         clashes = overlaps(boxes)
     summary = f"Переведено текстов: {changed}, сжато: {squeezed}, наложений: {len(clashes)}"
-    return Output(file=source, result={"summary": summary, "overlaps": len(clashes)})
+    if review:
+        summary += f" · проверить перевод: {len(review)}"
+    return Output(file=source, result={"summary": summary, "overlaps": len(clashes), "review": review[:100]})

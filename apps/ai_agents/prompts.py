@@ -200,7 +200,7 @@ SECRETARY_SCHEMA = {
 
 SUPPLY = (
     "Extract an office supply/purchase request from an employee's message (uz/ru/en). items: what is needed "
-    "with quantities, short, in the message language. category: furniture, stationery, inventory, repair, "
+    "with quantities, reason and supplier when present, short, in the message language. category: furniture, stationery, inventory, repair, "
     "utilities, rent, salary or other. amount: estimated total if the message states a price, else 0. "
     "currency USD or UZS. period: once unless it is a recurring payment (month, quarter, year). Reply JSON only."
 )

@@ -249,3 +249,44 @@ def decide(user, data, lang="uz"):
         if target.telegram_chat_id:
             send_document(target.telegram_chat_id, io.BytesIO(signed), name, f"✅ {document.name}")
     return Reply(t("ag.signed", lang, name=document.name))
+
+
+def contract_preview(user, brief):
+    """Taklifdagi ma’lumotlarni saqlangan versiyadan olamiz, modelga yubormaymiz."""
+    from apps.pult import inquiries
+    from apps.pult.models import CommercialRequest
+
+    from .tkp import _scope, validate_offer
+
+    match = re.search(r"\bR[0-9]+\b", brief, re.I)
+    if not match:
+        return None
+    inquiries.require_requests(user)
+    req = CommercialRequest.objects.filter(number=match[0].upper(), status=CommercialRequest.Status.WON).first()
+    offer = req.offers.first() if req else None
+    if not offer:
+        raise ValueError("Для договора нужен выигранный запрос с утверждённым ТКП.")
+    data = offer.data
+    validate_offer(data)
+    calculated = inquiries.offer_totals(data)
+    if any(abs(a - b) > 0.01 for a, b in zip(calculated, (offer.net, offer.vat, offer.total))):
+        raise ValueError("Суммы в ТКП расходятся. Проверьте версию и НДС.")
+    terms = "–".join(dict.fromkeys(str(data[k]) for k in ("termFrom", "termTo") if data.get(k)))
+    scope = _scope(offer)
+    lines = [
+        f"ПРОЕКТ ДОГОВОРА · {req.number} · № [согласовать] от [дата]",
+        f"Основание · ТКП №{offer.number} v{offer.version}",
+        f"Заказчик · {req.client or '[наименование и реквизиты]'}",
+        f"Предмет договора · {req.title or req.short or '[объект]'}",
+    ]
+    for i, work in enumerate(scope, 1):
+        lines.append(f"{i}. {work.get('text') or '[работа]'} · {work.get('days') or '—'} дн.")
+    if not scope:
+        lines.append("[Уточнить перечень работ и приложения]")
+    lines.extend([
+        f"Стоимость · {offer.total:,.2f} {offer.currency} · НДС {offer.vat:,.2f}",
+        f"Порядок оплаты · {data['pay']}",
+        f"Срок · {terms or '[согласовать]'} {data.get('termUnit', '')} {data.get('termTail', '')}",
+        "Приёмка работ, ответственность, реквизиты и подписанты · [заполнить и согласовать]",
+    ])
+    return "\n".join(lines)

@@ -214,6 +214,7 @@ def save_request(user, body):
                     if body.get("version") != req.version:
                         raise PultError("Запрос уже изменён другим сотрудником. Закройте карточку и откройте её снова.", 409)
                     old = req.status
+                    original_project = req.project_id
                     _apply_fields(req, data)
                     req.version += 1
                     text = f"Статус: {old} → {req.status}" if old != req.status else "Карточка изменена"
@@ -228,6 +229,9 @@ def save_request(user, body):
                         raise PultError("Подтверждение доступно администратору.", 403)
                     if not req.pk or not req.offers.exists():
                         raise PultError("Сначала утвердите ТКП в конструкторе.")
+                if old == CommercialRequest.Status.WON and not can_confirm(user) and (
+                        req.status != old or "project" in data and req.project_id != original_project):
+                    raise PultError("Изменение выигранного проекта доступно администратору.", 403)
                 req.updated_by = user
                 req.save()
                 if "contacts" in body:

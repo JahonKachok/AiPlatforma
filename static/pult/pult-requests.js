@@ -131,6 +131,21 @@ window.PULT_REQUESTS = (ctx) => {
         if (info.children.length) m.append(info);
       }
       const foot = el('div', 'modal-foot'); const err = el('span', 'err'); foot.append(err);
+      if (r?.status === 'Выигран' && canSign()) {
+        const compose = el('button', 'btn', 'Состав проекта');
+        compose.type = 'button';
+        compose.onclick = async () => {
+          compose.disabled = true;
+          try {
+            const url = API.requests + encodeURIComponent(r.no) + '/composition/';
+            const preview = await apiFetch(url, {});
+            close();
+            compositionPreview(url, preview);
+          } catch (err) { toast(errText(err)); }
+          finally { compose.disabled = false; }
+        };
+        foot.append(compose);
+      }
       if (r) { const t = el('button', 'btn', 'Конструктор ТКП'); t.type = 'button'; t.addEventListener('click', () => { close(); openTkp(r.no); }); foot.append(t); }
       const cancel = el('button', 'btn ghost', 'Отмена'); cancel.type = 'button'; cancel.addEventListener('click', close);
       const save = el('button', 'btn primary', r ? 'Сохранить' : 'Создать запрос'); save.type = 'button'; foot.append(cancel, save); m.append(foot);
@@ -179,6 +194,84 @@ window.PULT_REQUESTS = (ctx) => {
   const groupNum = (v) => nf.format(Math.round(v)).replace(/ /g, ' ');
 
   // ---------- TKP state
+  function compositionPreview(url, draft) {
+    modal('Состав проекта · ' + draft.project, (m, close) => {
+      m.classList.add('modal-wide');
+      const body = el('div', 'pm-body');
+      const foot = el('div', 'pm-foot');
+      const table = el('table', 'tbl');
+      const head = el('tr');
+      for (const label of ['Работа', 'Дисциплина', 'Исполнитель · активных задач', 'Дни', 'Начало', 'Окончание', 'Шифр']) {
+        head.append(el('th', null, label));
+      }
+      table.append(head);
+      let reviewed = true;
+      const approve = el('button', 'btn primary', 'Утвердить план и выдать задачи');
+      const update = el('button', 'btn', 'Пересчитать');
+      const choices = [];
+      const stale = () => { reviewed = false; approve.disabled = true; };
+      for (const row of draft.rows) {
+        const tr = el('tr');
+        const disc = el('select', 'ctl');
+        disc.append(new Option('—', ''));
+        draft.disciplines.forEach(code => disc.append(new Option(code, code)));
+        disc.value = row.code;
+        const person = el('select', 'ctl');
+        const owners = () => {
+          person.replaceChildren(new Option('—', ''));
+          for (const p of draft.people.filter(p => p.codes.includes(disc.value))) {
+            person.append(new Option(p.name + ' · ' + p.load, p.name));
+          }
+        };
+        owners();
+        person.value = row.owner;
+        const days = el('input', 'ctl');
+        days.type = 'number';
+        days.min = 1;
+        days.max = 3650;
+        days.value = row.days;
+        days.style.width = '6em';
+        disc.onchange = () => { owners(); stale(); };
+        person.onchange = stale;
+        days.oninput = stale;
+        choices.push(() => ({ code: disc.value, owner: person.value, days: Number(days.value) }));
+        tr.append(el('td', null, row.wbs + ' · ' + row.name));
+        for (const ctrl of [disc, person, days]) {
+          const cell = el('td');
+          cell.append(ctrl);
+          tr.append(cell);
+        }
+        tr.append(el('td', null, fD(row.start)), el('td', null, fD(row.finish)), el('td', null, row.doc || '—'));
+        table.append(tr);
+        if (!row.owner || !row.code) stale();
+      }
+      body.style.overflow = 'auto';
+      body.append(el('p', 'note', draft.object), table);
+      if (draft.rows.some(r => !r.doc)) body.append(el('p', 'note', 'Для шифров задайте правило в составе проекта.'));
+      const error = el('p', 'note');
+      body.append(error);
+      async function submit(approvePlan) {
+        approve.disabled = update.disabled = true;
+        try {
+          const data = await apiFetch(url, { ...draft, choices: choices.map(read => read()), approve: approvePlan });
+          close();
+          if (approvePlan) {
+            toast('Создано задач: ' + data.taskNew);
+            refreshAll();
+          } else compositionPreview(url, data);
+        } catch (err) {
+          error.textContent = errText(err);
+          update.disabled = false;
+          approve.disabled = !reviewed;
+        }
+      }
+      update.onclick = () => submit(false);
+      approve.onclick = () => submit(true);
+      foot.append(update, approve);
+      m.append(body, foot);
+    });
+  }
+
   function tkpLib() {
     const L = S.d.tkplib || [];
     return { items: L.filter((x) => x.sec === 'Позиция').sort((a, b) => (a.order ?? 999) - (b.order ?? 999)), groups: L.filter((x) => x.sec === 'Группа'), pays: L.filter((x) => x.sec === 'Оплата').sort((a, b) => (a.order ?? 99) - (b.order ?? 99)), notes: L.filter((x) => x.sec === 'Примечание').sort((a, b) => (a.order ?? 99) - (b.order ?? 99)), apps: L.filter((x) => x.sec === 'Приложение').sort((a, b) => (a.order ?? 99) - (b.order ?? 99)) };

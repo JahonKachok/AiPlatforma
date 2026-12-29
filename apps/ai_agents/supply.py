@@ -73,6 +73,9 @@ def request_from_text(user, text, lang="uz", *, history=None):
             period=data.get("period") or "once",
         )
     journal.record(user, "quartermaster", "supply_request", f"🏢 Заявка №{req.number}: {req.text[:150]}")
+    urgent = re.search(r"\b(?:срочно|срочная|shoshilinch|zudlik bilan|urgent)\b", text, re.I)
+    if not urgent and not can_confirm(user):
+        return Reply(t("zr.digest", lang, n=req.number))
     sent = 0
     for boss in _bosses():
         if boss.pk == user.pk:
@@ -87,10 +90,20 @@ def request_from_text(user, text, lang="uz", *, history=None):
 
 
 def _approve(user, req, lang):
-    from apps.telegram_bot.services import send_message
-
     data = {"office_category": req.category, "amount": req.amount, "currency": req.currency, "period": req.period,
             "counterparty": req.requested_by.full_name, "note": f"Заявка №{req.number}: {req.text[:200]}", "date": ""}
+    from .accounting import queue_review
+
+    data["date"] = timezone.localdate().isoformat()
+    waiting = queue_review(user, "supply_payment", data, lang, request=req)
+    if waiting:
+        return waiting
+    return post_purchase(user, req, data, lang)
+
+
+def post_purchase(user, req, data, lang):
+    from apps.telegram_bot.services import send_message
+
     expense, money, _stored = save_office_expense(user, data, request=req)
     req.status, req.decided_by, req.decided_at, req.expense = SupplyRequest.Status.APPROVED, user, timezone.now(), expense
     req.save(update_fields=["status", "decided_by", "decided_at", "expense"])
@@ -181,3 +194,16 @@ def open_requests(user, lang="uz"):
     rows = list(SupplyRequest.objects.filter(requested_by=user).select_related("requested_by")[:10])
     labels = dict(SupplyRequest.Status.choices)
     return [Reply("\n".join(f"№{r.number} · {labels[r.status]} · {r.text[:80]} · {_money(r)}" for r in rows))] if rows else []
+
+
+def daily_digest():
+    from .reviews import deliver
+
+    day = timezone.localdate()
+    rows = SupplyRequest.objects.filter(status=SupplyRequest.Status.NEW).select_related("requested_by").order_by("number")
+    lines = [f"№{r.number} · {r.requested_by.full_name} · {r.text[:150]} · {_money(r)}" for r in rows]
+    if not lines:
+        return 0
+    lines.append("Telegram · /zavxoz")
+    return sum(deliver(user, "quartermaster", "daily_requests", day, "Xaridlar · tasdiq kutilmoqda", lines)
+               for user in approval_admins())

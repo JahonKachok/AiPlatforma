@@ -112,7 +112,7 @@ class SupplyTests(Base):
         data = {"items": "5 стульев", "category": "furniture", "amount": 0, "currency": "UZS", "period": "once"}
         self.assertEqual(orchestrator.route("В офис нужно 5 стульев"), "supply")
         with mock.patch("apps.ai_agents.supply.ask_json", return_value=data),                 mock.patch(SEND, return_value=True) as send:
-            reply = orchestrator.handle(self.worker, "В офис нужно 5 стульев", "ru")
+            reply = orchestrator.handle(self.worker, "В офис срочно нужно 5 стульев", "ru")
         self.assertIn("№1", reply.text)
         self.assertEqual(send.call_args.args[0], "100")  # rahbarga tugmalar bilan
         approve = send.call_args.kwargs["buttons"][0][0][1]

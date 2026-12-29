@@ -612,9 +612,11 @@ def collect_deadline_context() -> str | None:
 
     from django.utils import timezone
 
+    from apps.pult.models import WorkflowStatus
+    from django.db.models import F, Q
     from apps.tasks.models import Task
 
-    today = timezone.now().date()
+    today = timezone.localdate()
     soon = today + timedelta(days=3)
     open_tasks = (
         Task.objects.exclude(status__in=[Task.Status.COMPLETED, Task.Status.APPROVED])
@@ -622,9 +624,16 @@ def collect_deadline_context() -> str | None:
         .select_related("project", "assignee")
     )
 
+    open_tasks = open_tasks.exclude(workflow__status__in=[WorkflowStatus.CANCELLED, WorkflowStatus.DRAFT])
+    suspect = open_tasks.filter(
+        Q(title__iregex=r"\b(test|тест|sinov|demo|тестовая)\b") |
+        Q(project__name__iregex=r"\b(test|тест|sinov|demo)\b") |
+        Q(assignee=None) | Q(deadline__lt=F("project__start_date"))
+    ).order_by("deadline")[:30]
+    suspect = list(suspect)
     overdue = list(open_tasks.filter(deadline__lt=today).order_by("deadline"))
     due_soon = list(open_tasks.filter(deadline__gte=today, deadline__lte=soon).order_by("deadline"))
-    if not overdue and not due_soon:
+    if not overdue and not due_soon and not suspect:
         return None
 
     def line(task):
@@ -636,6 +645,10 @@ def collect_deadline_context() -> str | None:
         )
 
     parts = [f"Bugungi sana: {today}"]
+    if suspect:
+        parts.append("TEKSHIRING · sinov nomi, mas’ul yoki loyiha boshlanishidan oldingi muddat")
+        parts.extend(line(t) for t in suspect)
+        parts.append("Loyiha rahbari bilan nom, ijrochi va sanani tekshiring.")
     if overdue:
         parts.append("")
         parts.append("MUDDATI O'TGAN VAZIFALAR:")
@@ -653,5 +666,7 @@ def run_deadline_agent() -> str | None:
     context = collect_deadline_context()
     if context is None:
         return None
+    if not is_configured():
+        return context
     # Kuniga bir marta ishlaydi — sifat uchun "medium" effort o'zini oqlaydi.
-    return ask_ai(DEADLINE_AGENT_SYSTEM, context, agent="deadline", effort="medium") or None
+    return ask_ai(DEADLINE_AGENT_SYSTEM, context, agent="deadline", effort="medium") or context

@@ -188,6 +188,13 @@ def api_request_save(request, body):
 
 @require_POST
 @api
+def api_composition(request, body, number):
+    from apps.ai_agents.composition import review
+    return review(request.user, number, body)
+
+
+@require_POST
+@api
 def api_tkp_draft(request, body, number):
     from apps.ai_agents.tkp import draft
 

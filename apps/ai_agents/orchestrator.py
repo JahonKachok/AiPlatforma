@@ -287,6 +287,7 @@ def _finance(user, lang, text, agent, history):
         return None  # pul amali emas — oddiy chat javob bersin
     money = _fmt(float(data["amount"]), data["currency"])
     day = _date(data["date"])
+    data["date"] = day.isoformat()
     if data["scope"] == "office":
         pending = PendingAction.objects.create(user=user, kind="office_expense", payload=data)
         summary = t("ag.office_summary", lang, money=money, cat=data["office_category"],
@@ -396,6 +397,8 @@ def _next_step(user, lang, pending):
             data["_person_ok"] = True
     contract = _open_contract(project, data.get("counterparty")) if project else None
     data["contract"] = contract.code if contract else ""
+    if contract:
+        data["_offset"] = _contract_offset(contract, float(data["amount"]), data["currency"])
     data.pop("_choices", None)
     pending.save(update_fields=["payload"])
     sign = "+" if data["direction"] == "in" else "−"
@@ -407,6 +410,11 @@ def _next_step(user, lang, pending):
         summary += "\n" + t("ag.note_line", lang, note=data["note"])
     if contract:
         summary += "\n" + t("ag.contract_linked", lang, code=contract.code, name=contract.name)
+    from apps.pult.services import PultError
+    try:
+        _check_payment(data, contract)
+    except PultError as exc:
+        return Reply(f"⚠️ {exc.message}")
     return Reply(summary, _confirm_buttons(lang, pending))
 
 
@@ -529,6 +537,32 @@ def save_office_expense(user, data, request=None):
     return expense, money, stored
 
 
+def _check_payment(data, contract):
+    from apps.finance.models import FinancialRecord, RecordStatus, RecordType
+    from apps.pult.finance import contract_paid
+    from apps.pult.services import PultError
+    from math import isclose, isfinite
+
+    amount = float(data["amount"])
+    if amount <= 0 or not isfinite(amount):
+        raise PultError("Проверьте сумму операции.")
+    if data.get("contract"):
+        if not contract or contract.status != "Открыт" or contract.project.name != data["project"]:
+            raise PultError("Проверьте договор и проект.")
+        offset = _contract_offset(contract, amount, data["currency"])
+        if not offset or not isfinite(offset) or offset <= 0 or not isclose(offset, data.get("_offset") or 0):
+            raise PultError("Проверьте курс USD и повторите расчёт.")
+        if round(contract_paid(contract) + offset - contract.amount, 2) > 0:
+            raise PultError(f"Сумма превышает остаток по договору {contract.code}.")
+    rows = FinancialRecord.objects.filter(
+        project__name=data["project"], date=_date(data.get("date")), currency=data["currency"],
+        amount=amount, pult_info__counterparty__iexact=data.get("counterparty", ""),
+    ).exclude(status=RecordStatus.CANCELLED)
+    same = rows.filter(type=RecordType.INCOME) if data["direction"] == "in" else rows.exclude(type=RecordType.INCOME)
+    if same.exists():
+        raise PultError("Такая операция уже есть. Проверьте дату, проект, контрагента и сумму.")
+
+
 def _execute(pending):
     """Tasdiqlangan amalni bajaradi, natija matnini qaytaradi."""
     from apps.finance.models import FinancialRecord
@@ -547,13 +581,18 @@ def _execute(pending):
             "cat": data["project_category"], "method": "Наличные" if data["method"] == "cash" else "Перечисление",
             "note": data["note"], ("usd" if data["currency"] == "USD" else "uzs"): value,
         }
-        contract = Contract.objects.filter(code=data.get("contract")).first() if data.get("contract") else None
+        from apps.projects.models import Project
+        from apps.pult.services import PultError
+
+        matches = list(Project.objects.select_for_update().filter(name=data["project"])[:2])
+        if len(matches) != 1:
+            raise PultError("Проверьте проект.")
+        project = matches[0]
+        contract = Contract.objects.select_for_update().filter(code=data.get("contract")).first() if data.get("contract") else None
+        _check_payment(data, contract)
         if contract is not None:
             row["contract"], row["offset"] = contract.code, _contract_offset(contract, amount, data["currency"])
         numbers = create_operations(user, [row])
-        from apps.projects.models import Project
-
-        project = Project.objects.get(name=data["project"])
         records = list(FinancialRecord.objects.filter(
             pk__in=OperationInfo.objects.filter(number__in=numbers).values("record")).values_list("pk", flat=True))
         sign = "+" if value > 0 else "−"
@@ -575,6 +614,9 @@ def confirm(user, data, lang="uz"):
 
     from apps.accounts.models import can_confirm
     if not can_confirm(user):
+        if user and user.is_active and user.role == user.Role.FINANCE:
+            from .accounting import countersign
+            return countersign(user, data, lang)
         return Reply(t("pd.expired", lang))
     parts = data.split(":")
     if (len(parts) == 4 and parts[0] == "ag" and parts[1] in ("pj", "pp") and user is not None):
@@ -614,6 +656,10 @@ def confirm(user, data, lang="uz"):
                                                             and pending.payload.get("_person_ok", True)):
                 transaction.set_rollback(True)
                 return Reply(t("pd.expired", lang))
+            from .accounting import queue_review
+            waiting = queue_review(user, pending.kind, pending.payload, lang)
+            if waiting:
+                return waiting
             key, fmt = _execute(pending)
     except PultError as exc:
         return Reply(f"⚠️ {exc.message}")

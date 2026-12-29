@@ -169,6 +169,16 @@ def finish(job, ok, result=None, filename="", data=None, error="", source_data=N
 
 def _store_result(job, ok, result, filename, data, error, source_data):
     job.result = result or {}
+    if ok and job.kind == JobKind.DWG_PRINT and job.params.get("separate_output") and job.result.get("layouts"):
+        layouts = job.result["layouts"]
+        formats = job.result.get("formats") or []
+        sheets = [f"{i}. {name} · {formats[i-1] if i <= len(formats) else '—'}"
+                  for i, name in enumerate(layouts, 1)]
+        job.result["summary"] = "\n".join([
+            f"Печать · {len(layouts)} листов · экземпляры {job.params.get('copies') or '—'}",
+            f"Фальцовка · {job.params.get('folding') or '—'} · переплёт · {job.params.get('binding') or '—'}",
+            *sheets, "Ожидает подтверждения печати.",
+        ])
     if ok and (job.then == "drawing_pipeline" or job.params.get("separate_output")):
         if not data or (job.kind == JobKind.NORM_CONTROL and not isinstance(job.result.get("remarks"), list)):
             ok, error = False, "Missing worker result"

@@ -31,6 +31,7 @@ urlpatterns = [
     path("pult/api/requests/", views.api_request_save, name="api_requests"),
     path("pult/api/requests/import/", views.api_request_import, name="api_request_import"),
     path("pult/api/requests/offers/<int:pk>/", views.api_offer, name="api_offer"),
+    path("pult/api/requests/<str:number>/draft/", views.api_tkp_draft, name="api_tkp_draft"),
     path("pult/api/requests/<str:number>/offers/", views.api_offer_save, name="api_offer_save"),
     path("pult/api/seal/", views.api_seal, name="api_seal"),
     path("pult/api/seal/upload/", views.api_seal_upload, name="api_seal_upload"),

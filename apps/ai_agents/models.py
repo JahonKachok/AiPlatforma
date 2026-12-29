@@ -7,6 +7,7 @@ shu yerga yoziladi. Log yozishdagi xato agent ishini to'xtatmasligi kerak
 import uuid
 
 from django.db import models
+from django.utils import timezone
 
 
 class AgentAssignment(models.Model):
@@ -18,6 +19,8 @@ class AgentAssignment(models.Model):
     result = models.TextField(blank=True)
     job = models.OneToOneField("worker.WorkerJob", null=True, blank=True, on_delete=models.SET_NULL)
     created_at = models.DateTimeField(auto_now_add=True)
+    assigned_at = models.DateTimeField(default=timezone.now, db_index=True)
+    reminded_at = models.DateTimeField(null=True, blank=True)
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
 

@@ -5,8 +5,12 @@ from django.core.management.base import BaseCommand
 
 # Ertalabki eslatma har kuni yuboriladi. Hisobot so‘rovi ish kalendariga bog‘liq.
 TASKS = [
+    ("office_payment_reminders", "apps.ai_agents.tasks.remind_office_payments", "0", "10", "har kuni 10:00"),
+    ("coordinator_acceptance", "apps.ai_agents.tasks.check_agent_acceptance", "*", "*", "har daqiqada"),
+    ("tkp_submission_deadlines", "apps.ai_agents.tasks.remind_tkp_deadlines", "0", "9", "har kuni 09:00"),
+    ("coordinator_daily", "apps.ai_agents.tasks.coordinator_digest", "30", "17", "har kuni 17:30"),
     ("pult_morning_tasks", "apps.pult.tasks.remind_morning_tasks", "0", "9", "har kuni 09:00"),
-    ("pult_daily_report_reminder", "apps.pult.tasks.remind_daily_reports", "30", "17", "har kuni 17:30"),
+    ("pult_daily_report_reminder", "apps.pult.tasks.remind_daily_reports", "30", "19", "har kuni 19:30"),
     ("pult_pending_decisions_digest", "apps.pult.tasks.digest_pending_decisions", "30", "8", "har kuni 08:30"),
     ("pult_task_alarms", "apps.pult.tasks.send_task_alarms", "0", "10", "har kuni 10:00"),
     # KPI-analitik: o'tgan oy reytingi rahbarga tasdiqlash uchun (har oyning 1-kuni).

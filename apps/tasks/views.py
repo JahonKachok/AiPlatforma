@@ -89,7 +89,7 @@ BOARD_HINTS = {
     "closed": _("Accepted in the last 30 days"),
 }
 NS_COLUMNS = ("new", "work", "closed")
-NS_FOLD = {"draft": "new", "appr": "work", "smeta": "work", "form": "work", "print": "work"}
+NS_FOLD = {"draft": "new", "form": "work", "print": "work"}
 TASK_KINDS = (("", pgettext_lazy("task kind", "All")), ("project", pgettext_lazy("task kind", "Project")),
               ("other", pgettext_lazy("task kind", "Non-standard")))
 TASK_VIEWS = (("kanban", _("Kanban")), ("list", _("List")), ("calendar", _("Calendar")))
@@ -224,9 +224,11 @@ def task_board(request):
         codes = _section_codes(rows)
         visible_ids = set(visible_projects_for(request.user).values_list("pk", flat=True))
         since = date.today() - timedelta(days=CLOSED_DAYS)
-        # Nostandart vazifalarda loyiha bosqichlari (qoralama, smeta, oformleniye, pechat) yo'q —
-        # faqat «Новая», «В работе», «Закрыто»; oraliq holatlar yaqin ustunga qo'shiladi.
-        keys = NS_COLUMNS if kind == "other" else tuple(BOARD_LABELS)
+        keys = tuple(BOARD_LABELS)
+        if kind == "other":
+            # Keep approval/estimate visible when a non-standard task reaches either stage.
+            extra = {col for _, _, _, col in rows if col in ("appr", "smeta")}
+            keys = tuple(key for key in keys if key in NS_COLUMNS or key in extra)
         by_col = {key: [] for key in keys}
         for task, wf, status, col in rows:
             if col is None or (col == "closed" and (wf.finished_at or task.updated_at.date()) < since):

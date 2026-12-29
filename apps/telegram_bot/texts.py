@@ -350,6 +350,39 @@ T = {
 
     # --- Pult dispetcheri (apps/pult/dispatcher.py) -------------------------
     "pd.accept": {"uz": "✅ Qabul qilaman", "ru": "✅ Принять", "en": "✅ Accept"},
+    "pd.agreed": {"uz": "✅ Soglasovano", "ru": "✅ Согласовано", "en": "✅ Approved"},
+    "pd.not_agreed": {"uz": "❌ Ne soglasovano", "ru": "❌ Не согласовано", "en": "❌ Not approved"},
+    "pd.at_client": {"uz": "Buyurtmachida", "ru": "У заказчика", "en": "With customer"},
+    "pd.at_gip": {"uz": "GIPda", "ru": "У ГИПа", "en": "With chief project engineer"},
+    "pd.approval_info": {
+        "uz": "📋 Kelishuv so‘rovi №{n} · {kind}\n{title}\n\n"
+              "Loyiha — {project}\nBuyurtmachi — {customer}\nObyekt — {obj}\nBo‘lim — {section}\n"
+              "{flow} · {stage} · {category} · {dept}\n"
+              "Vazifa beruvchi — {creator}\nIjrochi — {executor}\nTekshiruvchi — {reviewer}\n"
+              "Ustuvorlik — {priority}\nYaratilgan — {created}\nBoshlanish — {start}\nMuddat — {due} ({days} kun)\n"
+              "Kelishuvga yuborilgan — {since}\nBajarildi — {done}% · {hours} soat · {amount} UZS\n"
+              "Qayta ishlash — {reworks} · O‘tkazib yuborilgan hisobotlar — {missed}\n"
+              "Asl fayllar {source} · Oraliq fayl {intermediate}\n\n"
+              "Kelishiladigan masala\n{subject}\n\nTavsif\n{description}\n\nTexnik topshiriq\n{tz}",
+        "ru": "📋 Запрос на согласование №{n} · {kind}\n{title}\n\n"
+              "Проект — {project}\nЗаказчик — {customer}\nОбъект — {obj}\nРаздел — {section}\n"
+              "{flow} · {stage} · {category} · {dept}\n"
+              "Постановщик — {creator}\nИсполнитель — {executor}\nПроверяющий — {reviewer}\n"
+              "Приоритет — {priority}\nСоздана — {created}\nНачало — {start}\nСрок — {due} ({days} дн.)\n"
+              "На согласовании с {since}\nВыполнено — {done}% · {hours} ч · {amount} UZS\n"
+              "Доработки — {reworks} · Пропущено отчётов — {missed}\n"
+              "Исходники {source} · Промежуточный файл {intermediate}\n\n"
+              "Предмет согласования\n{subject}\n\nОписание\n{description}\n\nТехническое задание\n{tz}",
+        "en": "📋 Approval request #{n} · {kind}\n{title}\n\n"
+              "Project — {project}\nCustomer — {customer}\nObject — {obj}\nSection — {section}\n"
+              "{flow} · {stage} · {category} · {dept}\n"
+              "Creator — {creator}\nAssignee — {executor}\nReviewer — {reviewer}\n"
+              "Priority — {priority}\nCreated — {created}\nStart — {start}\nDue — {due} ({days} days)\n"
+              "Pending since {since}\nProgress — {done}% · {hours} h · {amount} UZS\n"
+              "Reworks — {reworks} · Missed reports — {missed}\n"
+              "Source files {source} · Intermediate file {intermediate}\n\n"
+              "Requested decision\n{subject}\n\nDescription\n{description}\n\nBrief\n{tz}",
+    },
     "pd.assignment": {"uz": "📋 Yangi vazifa", "ru": "📋 Вам назначена задача", "en": "📋 Task assigned"},
     "pd.morning": {"uz": "☀️ Vazifa eslatmasi", "ru": "☀️ Напоминание о задаче", "en": "☀️ Task reminder"},
     "pd.due": {"uz": "Muddat — {date}", "ru": "Срок — {date}", "en": "Due — {date}"},
@@ -401,9 +434,9 @@ T = {
         "en": "Could not find the project («{name}»). Please name it more exactly.",
     },
     "ag.finance_denied": {
-        "uz": "Agent orqali moliyaviy yozuvlarni faqat rahbar kiritadi.",
-        "ru": "Финансовые записи через агента вносит только руководитель.",
-        "en": "Only management can record financial transactions through the agent.",
+        "uz": "Bu amalni faqat administrator tasdiqlashi mumkin.",
+        "ru": "Это действие может подтвердить только администратор.",
+        "en": "Only an administrator can confirm this action.",
     },
     "ag.not_understood": {
         "uz": "Tushuna olmadim — summani, valyutani va loyihani aniq yozing.",
@@ -480,9 +513,9 @@ T = {
         "en": "No signer with a linked Telegram was found.",
     },
     "ag.sign_denied": {
-        "uz": "Imzo va muhrni faqat direktor (imzo huquqi borlar) qo'yadi.",
-        "ru": "Подпись и печать ставит только директор (с правом подписи).",
-        "en": "Only the director (signers) can sign and seal.",
+        "uz": "Imzo va muhrni faqat administrator qo‘yadi.",
+        "ru": "Подпись и печать ставит только администратор.",
+        "en": "Only an administrator can sign and seal.",
     },
     "ag.sign_rejected": {"uz": "Rad etildi, muallifga xabar berildi.", "ru": "Отклонено, автору сообщено.", "en": "Rejected, the author was told."},
     "ag.no_seal": {
@@ -817,6 +850,18 @@ T = {
         "en": "The full chain in one command: translate (English kept) → GOST → PDF.\n"
               "<i>Example:</i> «Run the drawing pipeline for Zavod».\n"
               "<i>How:</i> each step queues the next one on the worker PC automatically.",
+    },
+    "agent.tkp": {"uz": "TKP-agent", "ru": "ТКП-агент", "en": "Proposal agent"},
+    "agent.tkp.how": {
+        "uz": "Koordinatorda TKP R001 deb yozing. Agent so‘rovdagi ishlar narxini hisoblaydi.",
+        "ru": "В Координаторе напишите ТКП R001 для расчёта предложения по запросу.",
+        "en": "Enter TKP R001 in Coordinator to estimate the requested work.",
+    },
+    "agent.composition": {"uz": "Tuzuvchi", "ru": "Составитель", "en": "Scope planner"},
+    "agent.composition.how": {
+        "uz": "Koordinatorda «Loyiha tarkibi R001» yutilgan taklifdagi ishlarni ko‘rsatadi.",
+        "ru": "Запрос «Состав проекта R001» в Координаторе покажет работы по выигранному ТКП.",
+        "en": "In Coordinator, use «Loyiha tarkibi R001» to list the work in a winning proposal.",
     },
     "agent.secretary": {"uz": "Sekretar", "ru": "Секретарь", "en": "Secretary"},
     "agent.secretary.how": {

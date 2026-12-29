@@ -18,6 +18,7 @@ from html import escape
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from apps.accounts.models import can_confirm
 from apps.telegram_bot.texts import t
 
 from . import journal
@@ -66,15 +67,22 @@ def load_view(user, lang="uz"):
 
 def review_view(user, lang="uz"):
     """Tasdiqlovchi: qaror kutayotgan vazifalar — har biri tugmalari bilan."""
+    from apps.pult.approvals import messages
     from apps.pult.dispatcher import review_buttons
-    from apps.pult.models import TaskWorkflow
-    from apps.pult.services import can_approve, effective_status
+    from apps.pult.models import TaskWorkflow, WorkflowStatus as WS
+    from apps.pult.services import effective_status
 
     out = []
-    for wf in (TaskWorkflow.objects.filter(status__in=("На проверке", "На согласовании"))
+    for wf in (TaskWorkflow.objects.filter(status__in=(WS.REVIEW, WS.DAYS_PROPOSED, WS.APPROVAL))
                .select_related("task", "task__assignee", "task__project").order_by("updated_at")):
+        if len(out) >= 10:
+            break
         status = effective_status(wf.task, wf)
-        if status not in ("На проверке", "На согласовании") or not can_approve(user, wf.task, wf):
+        if status == WS.APPROVAL:
+            if (user.telegram_chat_id or "").isdecimal() and _boss(user):
+                out.extend(Reply(text, keyboard) for text, keyboard in messages(wf, user, lang))
+            continue
+        if status not in ("На проверке", "На согласовании") or not _boss(user):
             continue
         who = wf.task.assignee.full_name if wf.task.assignee else "—"
         extra = ""
@@ -82,8 +90,6 @@ def review_view(user, lang="uz"):
             extra = t("ctl.terms", lang, days=wf.days or "—", amount=_fmt(wf.amount or 0, "UZS"))
         out.append(Reply(t("ctl.review_item", lang, n=wf.number, title=wf.task.title, project=wf.task.project.name,
                            who=who, status=status) + extra, review_buttons(wf, user) or []))
-        if len(out) >= 10:
-            break
     return out or [Reply(t("ctl.review_empty", lang))]
 
 
@@ -147,7 +153,7 @@ def zavxoz_view(user, lang="uz"):
         today = timezone.localdate()
         for name, due, amount, currency in rows:
             days = (due - today).days
-            mark = "🔴" if days < 0 else ("🟡" if days <= 3 else "•")
+            mark = "🔴" if days < 0 else ("🟡" if days <= 14 else "•")
             lines.append(f"{mark} {name}: {due:%d.%m.%Y} · {_fmt(amount, currency)}")
         if not rows:
             lines.append("—")
@@ -206,7 +212,7 @@ def kpi_approval(user, lang="uz", month_end=None):
     if published:
         return Reply(text + "\n\n" + t("ctl.kpi_published", lang, date=timezone.localtime(published.approved_at)
                                        .strftime("%d.%m.%Y")), html=True)
-    if not rows:
+    if not rows or not can_confirm(user):
         return Reply(text, html=True)
     return Reply(text, [[(t("ctl.kpi_publish", lang), f"kp:ok:{month_end:%Y-%m}")]], html=True)
 
@@ -219,7 +225,7 @@ def ask_kpi_approval(day=None):
     month_end = _prev_month_end(day)
     sent = 0
     for boss in User.objects.filter(is_active=True).exclude(telegram_chat_id__isnull=True).exclude(telegram_chat_id=""):
-        if not _boss(boss):
+        if not can_confirm(boss):
             continue
         reply = kpi_approval(boss, chat_language(boss.telegram_chat_id), month_end)
         if reply.buttons:
@@ -235,7 +241,7 @@ def publish_kpi(user, data, lang="uz"):
 
     from .models import KpiPublication
 
-    if not _boss(user):
+    if not can_confirm(user):
         return Reply(t("ctl.boss_only", lang))
     try:
         year, month = (int(x) for x in data.split(":")[2].split("-"))

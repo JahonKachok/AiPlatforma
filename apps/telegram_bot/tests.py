@@ -140,6 +140,21 @@ class BotHandlerTests(TestCase):
         save_workflow(task, wf)
         return wf
 
+    def test_review_and_approve_task_from_telegram(self):
+        self.link(self.user)
+        wf = self._pult_task(status="Согласование", approval_subject="Check facade")
+        executor = User.objects.create_user(email="executor@example.com", password="x",
+                                            full_name="Worker", role=User.Role.DESIGNER)
+        wf.task.assignee = executor
+        wf.task.save()
+        self.send("/review")
+        self.assertIn("Check facade", self.api.sent[-1])
+        self.press(f"pd:yes:{wf.number}:{wf.approval_token.hex}")
+        self.assertFalse(self.errors)
+        wf.refresh_from_db()
+        self.assertEqual(wf.stage, "Смета")
+        self.assertIn("Смета", self.api.sent[-1])
+
     def test_dispatcher_days_wait_and_reply_to_specific_offer(self):
         from datetime import timedelta
         from django.utils import timezone
@@ -275,6 +290,92 @@ class BotHandlerTests(TestCase):
         self.assertIn("Qaror kutmoqda", self.api.sent[-1] + self.api.sent[-2])
         self.press("ct:review")
         self.assertEqual(self.errors, [])
+
+    def test_coordinator_web_bot_voice_and_execution(self):
+        import uuid
+        from apps.ai_agents.models import AgentAssignment
+        from django.urls import reverse
+
+        self.link(self.user)
+        self.send("/coordinator KPI\nXodimlar yuklamasi")
+        self.assertFalse(self.errors)
+        self.assertEqual(AgentAssignment.objects.count(), 2)
+        self.client.force_login(self.user)
+        self.client.post(reverse("ai_agents:coordinator"), {"batch": uuid.uuid4(), "mode": "assign",
+                                                            "brief": "kpi!\nXODIMLAR  yuklamasi."})
+        self.assertEqual(AgentAssignment.objects.count(), 2)
+        self.send("/coordinator")
+        self.assertIn("Xodimlar yuklamasi", self.api.sent[-1])
+        item = AgentAssignment.objects.get(agent="kpi")
+        self.press(f"co:run:{item.pk}:kpi")
+        item.refresh_from_db()
+        self.assertTrue(item.finished_at)
+        self.press(f"co:run:{item.pk}:kpi")
+        self.assertIn("yangilang", self.api.sent[-1])
+        with mock.patch("apps.ai_agents.services.stt_provider", return_value="openai"), \
+                mock.patch("apps.ai_agents.services.transcribe", return_value="Koordinator, KPI va ofis xarajatlari"):
+            self.send(voice={"file_id": "V", "file_unique_id": "U", "duration": 3, "mime_type": "audio/ogg"})
+        self.assertFalse(self.errors)
+        self.assertEqual(AgentAssignment.objects.count(), 4)
+
+    def test_coordinator_file_selection_rechecks_version_and_avoids_replay(self):
+        from apps.ai_agents.models import AgentAssignment
+        from apps.documents.models import Document, DocumentVersion
+        from apps.worker.models import WorkerJob
+
+        self.link(self.user)
+        project = Project.objects.create(name="Demo", created_by=self.user)
+        doc = Document.objects.create(project=project, uploaded_by=self.user, name="Plan", file="plan.docx")
+        old = DocumentVersion.objects.create(document=doc, file="plan.docx", uploaded_by=self.user,
+                                              version_number="1", revision=1)
+        self.send("/coordinator Word faylini PDFga o‘tkaz")
+        self.assertFalse(self.errors)
+        self.assertIn("faylni tanlang", self.api.sent[-1])
+        card = AgentAssignment.objects.get()
+        new = DocumentVersion.objects.create(document=doc, file="plan.docx", uploaded_by=self.user,
+                                              version_number="2", revision=2)
+        self.press(f"co:p:{card.pk}:{old.pk.hex}")
+        self.assertFalse(WorkerJob.objects.exists())
+        self.press(f"co:p:{card.pk}:{new.pk.hex}")
+        self.press(f"co:p:{card.pk}:{new.pk.hex}")
+        self.send("/coordinator Word faylini PDFga o‘tkaz")
+        self.assertFalse(self.errors)
+        self.assertEqual(WorkerJob.objects.get().version_id, new.pk)
+        self.assertEqual(AgentAssignment.objects.count(), 1)
+
+    def test_coordinator_automatic_mixed_request_read_only(self):
+        from pathlib import Path
+        from apps.ai_agents.models import AgentAssignment
+        from apps.worker.models import WorkerJob
+
+        self.link(self.user)
+        self.send((Path(__file__).parents[1] / "ai_agents" / "example_uz.txt").read_text(encoding="utf-8"))
+        self.assertFalse(self.errors)
+        output = "\n".join(self.api.sent)
+        self.assertIn("7 300 000", output)
+        self.assertIn("1 340 000", output)
+        self.assertIn("Tasdiq kutilmoqda", output)
+        self.assertFalse(AgentAssignment.objects.exists())
+        self.assertFalse(WorkerJob.objects.exists())
+
+    def test_coordinator_clarification_and_permissions(self):
+        from apps.ai_agents.models import AgentAssignment
+
+        self.send("/coordinator KPI")
+        self.assertFalse(AgentAssignment.objects.exists())
+        self.link(self.user)
+        self.send("/coordinator Aniqlab ber")
+        item = AgentAssignment.objects.get()
+        self.press(f"co:set:{item.pk}:dispatcher")
+        self.press(f"co:set:{item.pk}:kpi")
+        item.refresh_from_db()
+        self.assertEqual(item.agent, "dispatcher")
+        other = User.objects.create_user(email="other-boss@test.org", role="manager")
+        self.link(other)
+        self.press(f"co:run:{item.pk}:dispatcher")
+        item.refresh_from_db()
+        self.assertIsNone(item.finished_at)
+        self.assertFalse(self.errors)
 
     def test_voice_goes_through_the_same_agents(self):
         from apps.ai_agents.models import SupplyRequest

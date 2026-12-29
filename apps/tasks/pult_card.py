@@ -11,7 +11,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.pult.models import PlanRow, ProgressReport, PultSettings
 from apps.pult.models import WorkflowStatus as WS
 from apps.pult.services import (
-    ACTIVE, CLOSED, _approver_for, can_approve, effective_status, ensure_workflow, is_boss, task_metrics,
+    ACTIVE, CLOSED, _approver_for, can_approve, can_coordinate, effective_status, ensure_workflow, is_boss, task_metrics,
     telegram_delivery_status, today,
 )
 
@@ -80,8 +80,7 @@ def _actions(user, task, wf, status):
         if status == WS.APPROVAL:
             add("appr_ok", _("Approved"), primary=True)
             add("appr_remarks", _("Has remarks"), [("why", "textarea", _("Remarks (the assignee will see them)"), True)])
-            if wf.approver_kind != "Заказчик":
-                add("appr_client", _("Take it to the client for approval"))
+
         if status == WS.QUESTION:
             add("answer", _("Answer"), [("a", "textarea", _("Answer"), True)], primary=True,
                 intro=_last_log(task, "Есть вопрос"))
@@ -91,6 +90,8 @@ def _actions(user, task, wf, status):
                 return out
             add("review_back", _("Send back for revision"), [("why", "textarea", _("What to fix (the assignee will see it)"), True)],
                 danger=True, intro=_("A revision counts in the assignee's KPI."))
+    if status == WS.APPROVAL and wf.approver_kind != "Заказчик" and can_coordinate(user, task, wf):
+        add("appr_client", _("Take it to the client for approval"))
     return out
 
 

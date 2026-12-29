@@ -55,6 +55,9 @@ class TaskWorkflow(models.Model):
     dept = models.CharField(max_length=50, blank=True, default="", verbose_name=_("Department"))
     tz = models.TextField(blank=True, default="", verbose_name=_("Terms of reference"))
     approval_since = models.DateField(null=True, blank=True)
+    # A button from an earlier round must not decide a later submission.
+    approval_token = models.UUIDField(null=True, blank=True, editable=False)
+    approval_subject = models.TextField(blank=True, default="")
     approver_kind = models.CharField(max_length=20, blank=True, default="")
     # PlanRow.id (Pultdagi «Раздел (ID)»). FK emas: bo'lim o'chirilganda ham
     # bog'lanish qoladi, «Задачи и договоры» shunday vazifani bekor qiladi.
@@ -387,6 +390,7 @@ class CommercialRequest(models.Model):
     place = models.CharField(max_length=255, blank=True, default="")
     folder = models.CharField(max_length=1000, blank=True, default="")
     tz = models.CharField(max_length=1000, blank=True, default="")
+    specification = models.TextField(blank=True, default="", max_length=30000)
     offer_no = models.CharField(max_length=50, blank=True, default="")
     offer_date = models.DateField(null=True, blank=True)
     amount = models.FloatField(null=True, blank=True)

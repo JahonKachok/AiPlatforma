@@ -44,7 +44,7 @@ In dev, `CELERY_TASK_ALWAYS_EAGER=True` runs tasks synchronously — no Redis/wo
 celery -A aiplatforma worker --loglevel=info
 celery -A aiplatforma beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
 python manage.py setup_periodic_tasks   # registers the hourly deadline-check task
-python manage.py setup_pult_periodic_tasks  # Pult: 17:30 report reminder, 08:30 "waiting for your decision" digest
+python manage.py setup_pult_periodic_tasks  # 08:30 task summary, 17:30 coordinator digest, 19:30 progress reminders and minute checks
 python manage.py drive_sync --schedule  # every 30 min: upload revisions that are not on Google Drive yet
 ```
 
@@ -94,7 +94,7 @@ The UI lives in `static/pult/pult.js` + `templates/pult/` and is shown in an ifr
 
 Which pages a role sees is decided on the server (`nav.allowed_pages`) and sent to the browser as `viewer.pages`. The old `/pult/` address redirects to "My work".
 
-**Telegram dispatcher** (`apps/pult/dispatcher.py`, buttons handled in `run_telegram_bot`): a new task reaches the assignee with *Accept* (or term options 3/5/7/10/15 days) and *Decline* (asks for the reason, sends the task back to the GIP as a draft). The 17:30 report reminder comes with 10–100 % buttons (`/report` shows them any time); at 50 % the bot asks for the intermediate file and stores it as a document revision (then Google Drive); at 100 % it offers *Submit for review*. Every working day at 10:00 (`pult_task_alarms`) assignees get an alarm when half of the term has passed with less than 50 % done, or 70 % with less than 70 %. `/kpi` shows the month's points, rank and the penalty rules (also sent once when Telegram is linked); points use the Pult KPI settings in the admin.
+**Telegram dispatcher** (`apps/pult/dispatcher.py`, buttons handled in `run_telegram_bot`): a new task reaches the assignee with *Accept* (or term options 3/5/7/10/15 days) and *Decline* (asks for the reason, sends the task back to the GIP as a draft). The 19:30 report reminder comes with 10–100 % buttons (`/report` shows them any time); at 50 % the bot asks for the intermediate file and stores it as a document revision (then Google Drive); at 100 % it offers *Submit for review*. Every working day at 10:00 (`pult_task_alarms`) assignees get an alarm when half of the term has passed with less than 50 % done, or 70 % with less than 70 %. `/kpi` shows the month's points, rank and the penalty rules (also sent once when Telegram is linked); points use the Pult KPI settings in the admin.
 
 - **Состав / График проекта** — `PlanRow` (`apps/pult/plan.py`). Dates, links and the critical path are calculated in the browser; the server stores the rows, writes only projects the user may plan (admin/manager, or a GIP of the project) and rejects a save made on stale data (`PultSettings.plan_version`). The «Из объектов платформы» button copies objects, pod-objects and disciplines entered in the project wizard into the composition (once per item, tracked by `PlanRow.source_key`). Disciplines are the platform's `accounts.Discipline` plus `DisciplineConfig` (duration, typical links, cipher code); cipher rules and stages (Смета/Оформление/Печать) are in the admin.
 - **Финансы / Договоры** — `apps/pult/finance.py`, visible to admin/manager/finance only. An operation is a `finance.FinancialRecord` (one per currency) plus `OperationInfo`; a contract with a platform employee is mirrored into `finance.EmployeeContract`, so the payment also shows on the Finance and "My salary" pages. The USD rate comes from Finance settings.

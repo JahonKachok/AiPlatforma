@@ -4,7 +4,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.core.forms import StyledFormMixin
 
 from .models import Task, TaskAttachment, TaskComment
-from .permissions import allowed_status_targets, is_privileged
+from .permissions import allowed_status_targets
 
 
 class TaskForm(StyledFormMixin, forms.ModelForm):
@@ -42,8 +42,8 @@ class TaskForm(StyledFormMixin, forms.ModelForm):
         if project is not None:
             self.fields["section"].queryset = project.sections.all()
             self.fields["project"].initial = project
-        if user is not None and not is_privileged(user):
-            if self.instance.pk:
+        if user is not None:
+            if not self.instance._state.adding:
                 allowed = {self.instance.status} | allowed_status_targets(user, self.instance)
             else:
                 allowed = {Task.Status.NEW}

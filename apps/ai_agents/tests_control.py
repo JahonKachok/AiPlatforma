@@ -32,7 +32,7 @@ def op(**over):
 class Base(TestCase):
     def setUp(self):
         self.boss = User.objects.create_user(email="boss@example.com", password="x", full_name="Boss",
-                                             role=User.Role.MANAGER, telegram_chat_id="100")
+                                             role=User.Role.ADMIN, telegram_chat_id="100")
         self.worker = User.objects.create_user(email="w@example.com", password="x", full_name="Иванов Иван",
                                                role=User.Role.DESIGNER, telegram_chat_id="200")
         self.project = Project.objects.create(name="Кислород", created_by=self.boss)
@@ -422,7 +422,7 @@ class InventoryAndReworkRightsTests(Base):
         wf = ensure_workflow(task)
         wf.status, wf.start_date, wf.days = WS.REVIEW, timezone.localdate(), 5
         save_workflow(task, wf)
-        self.assertEqual(len(review_buttons(wf, gip)[0]), 1)  # GIP faqat qabul qiladi
+        self.assertEqual(review_buttons(wf, gip), [])
         with self.assertRaises(PultError):
             run_action(gip, wf.number, "review_back", {"why": "x"})
         with mock.patch(SEND, return_value=True):

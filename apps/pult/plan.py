@@ -628,6 +628,11 @@ def apply_sync(user, data, finance_allowed):
             raise PultError(f"Раздел {section} не найден в составе проекта.")
         assignee = resolve_person(item.get("assignee"))
         existing = open_section_task(project, section, DESIGN_STAGE)
+        if existing is None and plan[section].task:
+            # The linked task may already have advanced to the estimate stage.
+            existing = TaskWorkflow.objects.filter(
+                task__project=project, section=section, number=plan[section].task,
+            ).exclude(status__in=(WS.CANCELLED, WS.ACCEPTED)).first()
         if existing is not None:
             # bo'limga «Задачи»dan vazifa allaqachon qo'yilgan — dublikat yaratilmaydi
             task_map[item.get("id")] = existing.number

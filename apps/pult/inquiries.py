@@ -11,27 +11,27 @@ from datetime import date, datetime
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from apps.accounts.models import User
+from apps.accounts.models import User, can_confirm
 from apps.core.runtime_config import decrypt, encrypt
 from apps.documents.models import AuditLog
 from apps.projects.models import Project
 
 from .finance import cur_in, cur_out
 from .models import (
-    CommercialOffer, CommercialRequest, OfferLibraryItem, PultSettings, RequestContact, RequestLog, SealImage,
+    CommercialOffer, CommercialRequest, OfferLibraryItem, RequestContact, RequestLog, SealImage,
 )
 from .nav import allowed_pages
 from .services import PultError, today
 
 STATUSES = set(CommercialRequest.Status.values)
-# ТКП saqlanganda holat faqat shu bosqichlardan «ТКП отправлено»ga o'tadi.
+# ТКП saqlanganda holat faqat shu bosqichlardan «Готовим ТКП»ga o'tadi.
 BEFORE_OFFER = {CommercialRequest.Status.NEW, CommercialRequest.Status.PREPARING}
 MAX_OFFER_BYTES = 200_000
 MAX_IMPORT_BYTES = 20 * 1024 * 1024
 MAX_IMPORT_ROWS = 20_000
 MAX_SEAL_BYTES = 2 * 1024 * 1024
 
-TEXT_FIELDS = ("short", "client", "title", "owner", "kind", "basis", "place", "folder", "tz", "note", "reason")
+TEXT_FIELDS = ("short", "client", "title", "owner", "kind", "basis", "place", "folder", "tz", "specification", "note", "reason")
 DATE_FIELDS = {"date": "received", "due": "due"}
 CONTACT_FIELDS = {"name": "name", "role": "role", "phone": "phone", "email": "email", "tg": "telegram", "note": "note"}
 
@@ -54,7 +54,7 @@ def can_manage_seal(user):
 def can_sign(user):
     if not can_requests(user):
         return False
-    return can_manage_seal(user) or PultSettings.load().signers.filter(pk=user.pk).exists()
+    return can_manage_seal(user) and user.is_active
 
 
 # ---------------------------------------------------------------- yordamchilar
@@ -119,7 +119,7 @@ def payload(user):
         out.append({
             "no": r.number, "date": _iso(r.received), "short": r.short, "client": r.client, "title": r.title,
             "status": r.status, "owner": r.owner, "due": _iso(r.due), "kind": r.kind, "basis": r.basis,
-            "place": r.place, "folder": r.folder, "tz": r.tz, "tkpNo": r.offer_no, "tkpDate": _iso(r.offer_date),
+            "place": r.place, "folder": r.folder, "tz": r.tz, "specification": r.specification, "tkpNo": r.offer_no, "tkpDate": _iso(r.offer_date),
             "amount": r.amount, "cur": cur_out(r.currency), "vat": r.vat, "tkpText": r.offer_text,
             "tkp2Date": _iso(r.offer2_date), "tkp2": r.offer2_text, "reason": r.reason, "note": r.note,
             "project": r.project.name if r.project_id else "", "version": r.version,
@@ -134,7 +134,7 @@ def payload(user):
     for x in RequestLog.objects.select_related("request"):
         logs.append({"date": _iso(x.date), "req": x.request.number, "text": x.text, "by": x.author})
     library = [
-        {"sec": i.section, "group": i.group, "text": i.text, "priceRaw": i.value, "price": _price(i.value),
+        {"pk": i.pk, "sec": i.section, "group": i.group, "text": i.text, "priceRaw": i.value, "price": _price(i.value),
          "days": i.days, "def": "Да" if i.is_default else "Нет", "order": i.order}
         for i in OfferLibraryItem.objects.all()
     ]
@@ -152,6 +152,8 @@ def offer_data(user, pk):
 # ---------------------------------------------------------------- kartochka
 
 def _apply_fields(req, data):
+    if len(str(data.get("specification") or "")) > 30000:
+        raise PultError("Текст ТЗ превышает 30 000 символов.")
     for key in TEXT_FIELDS:
         if key in data:
             setattr(req, key, _clean(CommercialRequest, key, data[key]))
@@ -206,6 +208,7 @@ def save_request(user, body):
     for _attempt in range(5):
         try:
             with transaction.atomic():
+                old = None
                 if number:
                     req = _locked(number)
                     if body.get("version") != req.version:
@@ -218,11 +221,21 @@ def save_request(user, body):
                     req = CommercialRequest(number=_next_number())
                     _apply_fields(req, data)
                     text = "Запрос создан"
+                if req.due and req.received and req.due < req.received:
+                    raise PultError("Срок подачи раньше даты получения запроса.")
+                if old != req.status and req.status in (CommercialRequest.Status.SENT, CommercialRequest.Status.WON):
+                    if not can_confirm(user):
+                        raise PultError("Подтверждение доступно администратору.", 403)
+                    if not req.pk or not req.offers.exists():
+                        raise PultError("Сначала утвердите ТКП в конструкторе.")
                 req.updated_by = user
                 req.save()
                 if "contacts" in body:
                     _save_contacts(req, body["contacts"])
                 _log(req, text, user.full_name)
+                if old != req.status and req.status == CommercialRequest.Status.WON:
+                    from apps.ai_agents.tkp import handoff
+                    handoff(user, req)
             return req
         except IntegrityError:
             # Ikki kishi bir vaqtda yangi so'rov ochdi — keyingi raqam bilan qayta.
@@ -259,6 +272,8 @@ def _round(x):
 
 def save_offer(user, number, body):
     require_requests(user)
+    if not can_confirm(user):
+        raise PultError("ТКП утверждает администратор.", 403)
     data = body.get("data")
     if not isinstance(data, dict):
         raise PultError("Неверный запрос.")
@@ -268,6 +283,8 @@ def save_offer(user, number, body):
     if not offer_no:
         raise PultError("Укажите № ТКП.")
     offer_date = _date(data.get("date"), "Дата ТКП")
+    from apps.ai_agents.tkp import validate_offer
+    validate_offer(data)
     net, vat, total = offer_totals(data)
     if not total or total < 0:
         raise PultError("Нет суммы: отметьте позиции с ценой или введите сумму вручную.")
@@ -277,6 +294,10 @@ def save_offer(user, number, body):
     text = str(body.get("text") or "").strip()[:2000]
     with transaction.atomic():
         req = _locked(number)
+        if body.get("version") != req.version:
+            raise PultError("Запрос изменился. Обновите карточку.", 409)
+        if req.status in (CommercialRequest.Status.WON, CommercialRequest.Status.DECLINED, CommercialRequest.Status.LOST):
+            raise PultError("Запрос закрыт.", 409)
         if CommercialOffer.objects.filter(number=offer_no).exclude(request=req).exists() or (
             CommercialRequest.objects.filter(offer_no=offer_no).exclude(pk=req.pk).exists()
         ):
@@ -291,13 +312,13 @@ def save_offer(user, number, body):
             req.offer2_date, req.offer2_text = offer_date, text
         else:
             req.offer_no, req.offer_date, req.offer_text = offer_no, offer_date, text
-        if req.status in BEFORE_OFFER:
-            req.status = CommercialRequest.Status.SENT
+        if req.status in BEFORE_OFFER or req.status == CommercialRequest.Status.SENT:
+            req.status = CommercialRequest.Status.PREPARING
         req.version += 1
         req.updated_by = user
         req.save()
         amount = f"{shown:,.0f}".replace(",", " ")
-        _log(req, f"ТКП №{offer_no} сохранено (версия {version}): {amount} {cur_out(currency)}", user.full_name)
+        _log(req, f"ТКП №{offer_no} утверждено (версия {version}): {amount} {cur_out(currency)}", user.full_name)
     return offer
 
 
@@ -452,6 +473,14 @@ def import_workbook(user, upload):
         book.close()
     if not any(sheets.values()):
         raise PultError("В файле нет листов «Запросы» или «Справочник ТКП».")
+
+    if not can_confirm(user):
+        protected = ("offer_no", "offer_date", "offer_text", "offer2_date", "offer2_text", "amount")
+        if sheets["offers"] or sheets["lib"] or any(
+            _cell(row.get("status")) in (CommercialRequest.Status.SENT, CommercialRequest.Status.WON)
+            or any(_cell(row.get(key)) for key in protected) for row in sheets["reqs"]
+        ):
+            raise PultError("Импорт ТКП, цен и подтверждённых статусов доступен администратору.", 403)
 
     counts = dict.fromkeys(("requests", "contacts", "offers", "library", "skipped"), 0)
     with transaction.atomic():

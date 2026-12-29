@@ -27,9 +27,9 @@ def _parse_date(value: str):
 
 
 def _can_mutate(user) -> bool:
-    from apps.accounts.models import User
+    from apps.accounts.models import can_confirm
 
-    return user.is_superuser or user.role in (User.Role.ADMIN, User.Role.MANAGER)
+    return can_confirm(user)
 
 
 def chat_tasks(user):

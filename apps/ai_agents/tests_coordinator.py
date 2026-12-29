@@ -23,7 +23,7 @@ class CoordinatorTests(TestCase):
     def test_roles_and_ambiguous_input(self):
         lines = ["Xodimlar yuklamasini ko‘rsat", "KPI reytingi", "Финансовый баланс",
                  "Ofis xarajatlari", "Tarjima qil", "DWG ni PDF ga chiqar", "GOST bo‘yicha rasmiylashtir",
-                 "Normokontrol", "Hujjatni top", "Shartnoma tayyorla"]
+                 "Normokontrol", "Hujjatni top", "Shartnoma tayyorla", "ТКП R001", "Loyiha tarkibi R001"]
         self.assertEqual({key for _, key in coordinator.plan("\n".join(lines))}, set(AGENT_NAMES))
         self.assertEqual(coordinator.classify("Buni tayyorla"), "")
         self.assertEqual(coordinator.classify("KPI moliya"), "")
@@ -142,6 +142,22 @@ class CoordinatorTests(TestCase):
         self.client.post(url, {"action": "run", "agent": "printer", "document": docs[1].pk})
         self.assertEqual(WorkerJob.objects.filter(kind=JobKind.DOCX_TO_PDF, then="",
                                                   params__separate_output=True).count(), 2)
+
+    def test_open_bot_card_is_reused_for_web_file_run(self):
+        from .telegram_coordinator import handle
+
+        self.user.telegram_chat_id = "450"
+        self.user.save()
+        handle(self.user, "/coordinator Word faylini PDFga o‘tkaz", 450, 77)
+        card = AgentAssignment.objects.get()
+        project = Project.objects.create(name="Demo", created_by=self.user)
+        doc = Document.objects.create(project=project, uploaded_by=self.user, name="Plan", file="plan.docx")
+        DocumentVersion.objects.create(document=doc, file="plan.docx", uploaded_by=self.user, version_number="1")
+        for _ in range(2):
+            self.client.post(self.url, {"mode": "run", "batch": uuid.uuid4(), "brief": "Word faylini PDFga o'tkaz.",
+                                        "drawing": doc.pk})
+        self.assertEqual(AgentAssignment.objects.get().pk, card.pk)
+        self.assertEqual(WorkerJob.objects.get().agentassignment.pk, card.pk)
 
     def test_worker_batch_replay(self):
         from pathlib import Path

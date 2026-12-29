@@ -42,6 +42,12 @@ def reviewer_candidates():
 def can_change_task_status(user, task, new_status):
     if new_status == task.status:
         return True
+    from apps.pult.models import WorkflowStatus
+    workflow = getattr(task, "workflow", None)
+    if (new_status in ("approved", "completed", "revision") or task.status in ("review", "approved", "completed")
+            or workflow and workflow.status in (WorkflowStatus.APPROVAL, WorkflowStatus.DAYS_PROPOSED)):
+        from apps.accounts.models import can_confirm
+        return can_confirm(user) and user.pk != task.assignee_id
     if is_privileged(user):
         return True
     reviewer = resolve_reviewer(task)

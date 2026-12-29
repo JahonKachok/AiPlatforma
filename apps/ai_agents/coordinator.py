@@ -5,13 +5,15 @@ from datetime import timedelta
 from html import unescape
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.html import strip_tags
 
+from apps.accounts.models import User
 from apps.documents.models import Document
 from apps.documents.services import file_basename
 from apps.projects.permissions import visible_projects_for
-from apps.worker.models import JobKind
+from apps.worker.models import JobKind, JobStatus
 from apps.worker.services import INPUT_EXT, accepts, create_job
 
 from . import briefs, control, journal, orchestrator, services
@@ -20,7 +22,10 @@ from .monitoring import JOB_KINDS
 from .printing import printer_kinds
 
 FILE_AGENTS = set(JOB_KINDS) - {"secretary"}
+RUN_TIMEOUT = timedelta(minutes=5)
 ACTIONS = {
+    "tkp": "So‘rov bo‘yicha tijorat taklifini hisoblash",
+    "composition": "Yutilgan TKP bo‘yicha ishlar ro‘yxatini tayyorlash",
     "dispatcher": "Xodimlarning joriy yuklamasini ko‘rsatish",
     "kpi": "Joriy oy KPI va reytingini hisoblash",
     "treasurer": "Moliyaviy hisobotni ko‘rsatish",
@@ -47,6 +52,10 @@ RULES = {
 
 
 def classify(text):
+    if re.search(r"состав проекта|loyiha tarkibi|sostavitel", text, re.I):
+        return "composition"
+    if re.search(r"\b(?:tkp|ткп)\b|tijorat taklifi|коммерческ\w* предлож", text, re.I):
+        return "tkp"
     specific = briefs.intent(text)
     if specific:
         return specific
@@ -97,19 +106,41 @@ def plan(text, use_ai=False):
     return list(zip(items, agents))
 
 
+def brief_key(text):
+    return " ".join(briefs.normalize(text).split()).rstrip(".!?")
+
+
+def preview_only(text, items):
+    return briefs.restricted(text) or any(
+        key not in {"printer", "norm_control", "gost"} and briefs.intent(part) for part, key in items
+    )
+
+
+def _lock_owner(owner):
+    # Serialize overlapping web and bot submissions without locking other users.
+    User.objects.select_for_update().only("pk").get(pk=owner.pk)
+
+
 @transaction.atomic
 def assign(owner, batch, items):
-    if not AgentAssignment.objects.get_or_create(
-        owner=owner, batch=batch, position=0, defaults={"brief": items[0][0], "agent": items[0][1]}
-    )[1]:
-        return False
-    AgentAssignment.objects.bulk_create([
-        AgentAssignment(owner=owner, batch=batch, position=i, brief=text, agent=key)
-        for i, (text, key) in enumerate(items) if i
-    ])
-    for text, key in items:
+    _lock_owner(owner)
+    mine = AgentAssignment.objects.filter(owner=owner)
+    replay = list(mine.filter(batch=batch).order_by("position"))
+    if replay:
+        return [(item, False) for item in replay]
+    active = mine.filter(Q(finished_at=None) | Q(job__status__in=(JobStatus.QUEUED, JobStatus.RUNNING)))
+    pending = {brief_key(item.brief): item for item in active.select_related("job")}
+    result = []
+    for index, (text, key) in enumerate(items):
+        norm = brief_key(text)
+        if norm in pending:
+            result.append((pending[norm], False))
+            continue
+        item = mine.create(owner=owner, batch=batch, position=index, brief=text, agent=key)
+        pending[norm] = item
+        result.append((item, True))
         journal.record(owner, key or "coordinator", "assigned" if key else "needs_agent", text)
-    return True
+    return result
 
 
 def documents(user):
@@ -120,10 +151,27 @@ def file_kinds(agent, text):
     return printer_kinds(text) if agent == "printer" else JOB_KINDS[agent]
 
 
+def _active_file(user, version, kind, language=None):
+    jobs = AgentAssignment.objects.filter(
+        owner=user, job__version=version, job__kind=kind,
+        job__status__in=(JobStatus.QUEUED, JobStatus.RUNNING),
+    )
+    if language:
+        jobs = jobs.filter(job__params__target_lang=language)
+    return jobs.select_related("job").first()
+
+
 def report(item, query):
     from apps.pult.dispatcher import kpi_summary
 
     user = item.owner
+    if item.agent in ("tkp", "composition"):
+        from apps.pult.services import PultError
+        from .tkp import report as tkp_report
+        try:
+            return tkp_report(user, item.brief, composition=item.agent == "composition")
+        except PultError as exc:
+            raise ValueError(str(exc)) from exc
     if item.agent == "archivist":
         if not query.strip():
             raise ValueError("Hujjat yoki loyiha nomini kiriting.")
@@ -143,7 +191,7 @@ def report(item, query):
 
 
 def busy(item):
-    return bool(item.started_at and item.started_at > timezone.now() - timedelta(minutes=5))
+    return bool(item.started_at and item.started_at > timezone.now() - RUN_TIMEOUT)
 
 
 def execute(item, data):
@@ -168,8 +216,18 @@ def execute(item, data):
                     raise ValueError("Tarjima tilini tanlang.")
                 params["target_lang"] = lang
             with transaction.atomic():
+                _lock_owner(item.owner)
+                version = doc.versions.order_by("-revision").first()
+                if not version or (data.get("version") and version.pk.hex != data["version"]):
+                    raise ValueError("Hujjat yangilangan. /coordinator orqali qayta tanlang.")
+                previous = _active_file(item.owner, version, kind, params.get("target_lang"))
+                if previous:
+                    raise ValueError(f"Bu fayl bo‘yicha ish allaqachon navbatda · #{previous.pk}")
                 job = create_job(kind, doc, item.owner, params=params)
-                if not claimed.update(job=job, finished_at=timezone.now(), result=doc.name):
+                if job.version_id != version.pk:
+                    raise ValueError("Hujjat yangilangan. Faylni qayta tanlang.")
+                if not claimed.update(job=job, finished_at=timezone.now(), result=doc.name,
+                                      assigned_at=job.created_at, reminded_at=None):
                     raise ValueError("Topshiriq holati o‘zgardi.")
         else:
             text = report(item, data.get("query", "").strip())
@@ -186,6 +244,20 @@ def execute(item, data):
 def _queue_file(user, batch, index, key, text, document, kind):
     """Snapshot the selected version once, even when a POST is replayed."""
     with transaction.atomic():
+        _lock_owner(user)
+        version = document.versions.order_by("-revision").first()
+        previous = _active_file(user, version, kind)
+        if previous:
+            return previous.job
+        # A document may be selected on the web for an open Telegram brief.
+        mine = AgentAssignment.objects.filter(owner=user)
+        if not mine.filter(batch=batch, position=index).exists():
+            open_cards = mine.filter(agent=key, finished_at=None, started_at=None)
+            for card in open_cards:
+                if brief_key(card.brief) == brief_key(text):
+                    execute(card, {"document": document.pk})
+                    card.refresh_from_db()
+                    return card.job
         item, created = AgentAssignment.objects.get_or_create(
             owner=user, batch=batch, position=index, defaults={"agent": key, "brief": text})
         if not created:
@@ -193,9 +265,10 @@ def _queue_file(user, batch, index, key, text, document, kind):
                 raise ValueError("Bu so‘rov avval ishlatilgan. Yangi topshiriq oching.")
             return item.job
         item.job = create_job(kind, document, user, params={"separate_output": True})
+        item.assigned_at = item.job.created_at
         item.finished_at = timezone.now()
         item.result = document.name
-        item.save(update_fields=["job", "finished_at", "result"])
+        item.save(update_fields=["job", "assigned_at", "finished_at", "result"])
         return item.job
 
 
@@ -252,7 +325,7 @@ def run_batch(user, batch, items, document=None, use_ai=False):
                 row.update(job=job, state=job.get_status_display(), body=job.error or document.name)
             elif key in ("dispatcher", "treasurer", "quartermaster") and not briefs.restricted(text):
                 row["body"] = report(AgentAssignment(owner=user, agent=key, brief=text), "")
-            elif key == "secretary" and use_ai and not briefs.restricted(text):
+            elif key in ("tkp", "composition") or (key == "secretary" and use_ai and not briefs.restricted(text)):
                 row.update(state="Qoralama", body=report(AgentAssignment(owner=user, agent=key, brief=text), ""))
             else:
                 raise ValueError("Topshiriqni aniqlashtiring yoki ijrochini alohida tanlang.")

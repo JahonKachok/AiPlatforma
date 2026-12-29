@@ -16,7 +16,7 @@ from .models import ProgressReport, PultSettings, TaskTemplate, TaskWorkflow
 from .nav import allowed_pages
 from .plan import ciphers_json, comp_templates_json, composition_members, disciplines_json, plan_state, stages_json
 from .services import (
-    BOSS, GIP, WorkCalendar, can_approve, ensure_workflow, is_boss, kpi_config, pult_role, task_payload,
+    BOSS, GIP, WorkCalendar, can_approve, can_coordinate, ensure_workflow, is_boss, kpi_config, pult_role, task_payload,
     telegram_delivery_status, today, visible_tasks,
 )
 
@@ -96,6 +96,7 @@ def build_payload(user):
     boss = is_boss(user)
     for t in tasks:
         row = task_payload(t, workflows[t.pk], settings)
+        row["canCoordinate"] = can_coordinate(user, t, workflows[t.pk], visible_ids)
         row["canApprove"] = can_approve(user, t, workflows[t.pk], visible_ids)
         if boss or row["canApprove"]:
             row["telegram"] = telegram_delivery_status(t, workflows[t.pk])

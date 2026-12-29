@@ -7,13 +7,14 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.core.permissions import role_required
 from apps.documents.services import file_basename
 from apps.worker.services import accepts, online_kinds
 
-from . import briefs, coordinator, journal, services
+from . import briefs, coordinator, journal, services, supervision
 from .models import AgentAssignment
 from .monitoring import AGENT_NAMES
 
@@ -63,9 +64,7 @@ def board(request):
                 raise ValueError("AI so‘rovlari chegarasiga yetdingiz. Keyinroq urinib ko‘ring.")
             items = coordinator.plan(data["brief"], use_ai)
             mode = request.POST.get("mode")
-            transient = briefs.restricted(data["brief"]) or any(
-                key not in {"printer", "norm_control", "gost"} and briefs.intent(text) for text, key in items
-            )
+            transient = coordinator.preview_only(data["brief"], items)
             if mode == "assign" and transient:
                 preview = True
                 results = [{"brief": text, "key": key} for text, key in items]
@@ -73,9 +72,14 @@ def board(request):
                 drawing = data.get("drawing") if mode == "run" else None
                 results = coordinator.run_batch(request.user, data["batch"], items, drawing, use_ai)
             else:
-                if coordinator.assign(request.user, data["batch"], items):
-                    assigned = sum(bool(agent) for _, agent in items)
-                    messages.success(request, f"{assigned} ta topshiriq taqsimlandi. Aniqlashtirish kerak: {len(items)-assigned}.")
+                cards = coordinator.assign(request.user, data["batch"], items)
+                new = [item for item, created in cards if created]
+                duplicates = sorted({item.pk for item, created in cards if not created})
+                if new:
+                    assigned = sum(bool(item.agent) for item in new)
+                    messages.success(request, f"{assigned} ta topshiriq taqsimlandi. Aniqlashtirish kerak: {len(new)-assigned}.")
+                if duplicates:
+                    messages.info(request, "Mavjud kartochkalar · " + ", ".join(f"#{pk}" for pk in duplicates))
                 return redirect("ai_agents:coordinator")
         except ValueError as exc:
             form.add_error("brief", str(exc))
@@ -89,10 +93,22 @@ def board(request):
         mine = mine.filter(agent=agent)
     elif agent == "unknown":
         mine = mine.filter(agent="")
+    now = timezone.now()
+    mine = supervision.tracked(mine, now)
+    counts = supervision.counts(mine)
+    state = request.GET.get("state", "")
+    if state in supervision.STATES:
+        mine = mine.filter(state=state)
+    else:
+        state = ""
+    card = request.GET.get("card", "")
+    if card.isascii() and card.isdecimal() and len(card) <= 18:
+        mine = mine.filter(pk=int(card))
     page = Paginator(mine.select_related("job"), 15).get_page(request.GET.get("page"))
     docs = coordinator.documents(request.user).exclude(file="").filter(versions__isnull=False).distinct()
     for item in page:
         item.label = AGENT_NAMES.get(item.agent, "Agent tanlang")
+        item.accept_by = item.assigned_at + supervision.ACCEPT_WITHIN
         item.action = coordinator.ACTIONS.get(item.agent)
         item.busy = coordinator.busy(item) and not item.finished_at
         if not item.finished_at and item.agent in coordinator.FILE_AGENTS:
@@ -103,6 +119,9 @@ def board(request):
     return render(request, "ai_agents/coordinator.html", {
         "form": form, "results": results, "preview": preview, "page": page, "agents": AGENT_NAMES, "selected": agent,
         "ai_ready": services.is_configured(),
+        "director_ready": supervision.report_recipients().exists(),
+        "state": state, "states": [(k, label, counts.get(k, 0)) for k, label in supervision.STATES.items()],
+        "card": card,
     })
 
 
@@ -116,9 +135,11 @@ def update(request, pk):
             key = request.POST.get("agent")
             if key not in AGENT_NAMES:
                 raise ValueError("Agentni tanlang.")
+            if key == item.agent:
+                raise ValueError("Bu agent allaqachon biriktirilgan.")
             if coordinator.busy(item) or not AgentAssignment.objects.filter(
-                pk=pk, finished_at=None, started_at=item.started_at, agent=item.agent
-            ).update(agent=key, started_at=None):
+                pk=pk, finished_at=None, started_at=item.started_at, agent=item.agent, assigned_at=item.assigned_at
+            ).update(agent=key, started_at=None, assigned_at=timezone.now(), reminded_at=None):
                 raise ValueError("Topshiriqni qayta taqsimlab bo‘lmaydi.")
             journal.record(request.user, key, "reassigned", f"#{pk} · {item.brief}")
         elif action == "run" and item.agent == request.POST.get("agent"):

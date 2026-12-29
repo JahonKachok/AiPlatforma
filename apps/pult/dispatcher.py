@@ -15,7 +15,6 @@ from datetime import timedelta
 import re
 from html import escape
 
-from django.conf import settings as django_settings
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db import transaction
@@ -106,6 +105,14 @@ def assignment_reply(wf, user, lang, morning=False):
 
 def review_buttons(wf, user):
     lang = _lang(user)
+    if wf.status == WS.APPROVAL:
+        from .approvals import buttons, decision_makers
+        if user and decision_makers(wf.task).filter(pk=user.pk).exists():
+            return buttons(wf, lang)
+        return []
+    from apps.accounts.models import can_confirm
+    if not can_confirm(user) or wf.task.assignee_id == user.pk:
+        return []
     if wf.status == WS.DAYS_PROPOSED:
         return [[(t("pd.confirm_terms", lang), f"pd:c:{wf.number}")]]
     if wf.status == WS.REVIEW:
@@ -148,11 +155,21 @@ def handle_callback(chat_id, data):
     if user is None:
         return Reply(t("pd.not_linked", lang))
     parts = data.split(":")
-    if len(parts) < 3 or not parts[2].isdigit():
+    if len(parts) < 3 or not re.fullmatch("[0-9]{1,10}", parts[2]):
         return Reply(t("pd.expired", lang))
     action, number = parts[1], int(parts[2])
     value = parts[3] if len(parts) > 3 else ""
     try:
+        if action in ("yes", "no"):
+            if (parts[0] != "pd" or len(parts) != 4 or not re.fullmatch("[a-f0-9]{32}", value)
+                    or not str(chat_id).isdecimal()):
+                return Reply(t("pd.expired", lang))
+            approved = action == "yes"
+            decision = "appr_ok" if approved else "appr_remarks"
+            params = {} if approved else {"why": "Не согласовано в Telegram"}
+            _, wf = run_action(user, number, decision, params, telegram_approval=value)
+            label = t("pd.agreed" if approved else "pd.not_agreed", lang)
+            return Reply(f"{label} · №{number} → {wf.stage if approved else wf.status}")
         if action == "a":
             return _deadline_reply(user, lang, number)
         if action == "o" and re.fullmatch(r"[1-9][0-9]{0,3}", value):
@@ -181,7 +198,8 @@ def handle_callback(chat_id, data):
             return Reply(t("pd.ask_decline", lang, n=number), wait={"a": "decline", "n": number})
         if action == "r":
             wf = _wf(number)
-            if wf is None or effective_status(wf.task, wf) != WS.REVIEW or not is_boss(user):
+            from apps.accounts.models import can_confirm
+            if wf is None or effective_status(wf.task, wf) != WS.REVIEW or not can_confirm(user):
                 return Reply(t("pd.expired", lang))
             return Reply(t("pd.ask_rework", lang, n=number), wait={"a": "rework", "n": number})
         if action == "p" and value.isdigit():
@@ -408,8 +426,8 @@ def send_alarms():
         return 0
     settings = PultSettings.load()
     since = timezone.now() - timedelta(hours=20)
-    director = User.objects.filter(email__iexact=django_settings.GASTEC_DIRECTOR_EMAIL,
-                                   is_active=True, role__in=(User.Role.MANAGER, User.Role.ADMIN)).first()
+    from apps.ai_agents.supervision import report_recipients
+    recipients = list(report_recipients())
     sent = 0
     for wf in (TaskWorkflow.objects.filter(status__in=ACTIVE, start_date__isnull=False, task__assignee__isnull=False)
                .select_related("task", "task__assignee", "task__project")):
@@ -424,9 +442,11 @@ def send_alarms():
         plan = plan_date(task, wf)
         fields = dict(n=wf.number, title=task.title, elapsed=round(elapsed * 100), pct=round(wf.done * 100),
                       plan=plan.strftime("%d.%m.%Y") if plan else "—")
-        if level == 70 and director and director.pk != user.pk:
-            sent += _alarm_notice(director, f"Пульт: 70% №{wf.number}", t("pd.alarm_70", _lang(director), **fields),
-                                  [], task, since)
+        if level == 70:
+            for recipient in recipients:
+                if recipient.pk != user.pk:
+                    sent += _alarm_notice(recipient, f"Пульт: 70% №{wf.number}",
+                                          t("pd.alarm_70", _lang(recipient), **fields), [], task, since)
         if level or not wf.mid_file_ok:
             buttons = percent_buttons(wf, user) if level else []
             messages = [t(f"pd.alarm_{level}", lang, **fields)] if level else []

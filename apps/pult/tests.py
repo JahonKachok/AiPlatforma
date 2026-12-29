@@ -19,7 +19,7 @@ from .services import kpi_points, save_workflow, today
 
 class PultTestBase(TestCase):
     def setUp(self):
-        self.boss = User.objects.create_user(email="boss@example.com", password="pw12345!", full_name="Boss", role=User.Role.MANAGER)
+        self.boss = User.objects.create_user(email="boss@example.com", password="pw12345!", full_name="Boss", role=User.Role.ADMIN)
         self.gip = User.objects.create_user(email="gip@example.com", password="pw12345!", full_name="Gip", role=User.Role.GIP)
         self.worker = User.objects.create_user(email="worker@example.com", password="pw12345!", full_name="Worker", role=User.Role.DESIGNER)
         self.other = User.objects.create_user(email="other@example.com", password="pw12345!", full_name="Other", role=User.Role.DESIGNER)
@@ -93,7 +93,7 @@ class WorkflowRowTests(PultTestBase):
         data = self.client.get(reverse("pult:api_data")).json()
         row = next(t for t in data["tasks"] if t["id"] == self.wf.number)
         self.assertEqual(row["status"], "На проверке")
-        self.assertTrue(row["canApprove"])
+        self.assertFalse(row["canApprove"])
 
 
 class SectionPageTests(PultTestBase):
@@ -192,6 +192,30 @@ class SectionPageTests(PultTestBase):
 
 
 class ActionTests(PultTestBase):
+    def test_approval_admins_only_and_no_self_approval(self):
+        from .services import PultError, board_move, run_action
+        from .approvals import decision_makers
+        from apps.tasks.permissions import can_change_task_status
+
+        manager = User.objects.create_user(email="viewer@example.org", role=User.Role.MANAGER)
+        another = User.objects.create_user(email="another@example.org", role=User.Role.ADMIN)
+        self.wf.status = "Согласование"
+        save_workflow(self.task, self.wf)
+        self.assertSetEqual(set(decision_makers(self.task)), {self.boss, another})
+        for actor in (manager, self.gip):
+            self.assertFalse(can_change_task_status(actor, self.task, Task.Status.APPROVED))
+            with self.assertRaises(PultError):
+                run_action(actor, self.wf.number, "appr_ok", {})
+            with self.assertRaises(PultError):
+                board_move(actor, self.task, "closed")
+        self.task.assignee = another
+        self.task.save()
+        with self.assertRaises(PultError):
+            run_action(another, self.wf.number, "appr_ok", {})
+        run_action(self.boss, self.wf.number, "appr_ok", {})
+        self.refresh()
+        self.assertEqual(self.wf.stage, "Смета")
+
     def test_full_cycle_accept_submit_review(self):
         self.wf.days = 5
         save_workflow(self.task, self.wf)
@@ -206,7 +230,8 @@ class ActionTests(PultTestBase):
         self.assertEqual(self.task.status, Task.Status.REVIEW)
         self.assertEqual(self.wf.done, 1)
 
-        self.assertEqual(self.act(self.gip, "review_ok").status_code, 200)
+        self.assertEqual(self.act(self.gip, "review_ok").status_code, 403)
+        self.assertEqual(self.act(self.boss, "review_ok").status_code, 200)
         self.refresh()
         self.assertEqual(self.wf.status, "Принята")
         self.assertEqual(self.task.status, Task.Status.COMPLETED)
@@ -253,7 +278,7 @@ class ActionTests(PultTestBase):
         self.wf.start_date = today() - timedelta(days=5)
         self.wf.approval_since = today() - timedelta(days=3)
         save_workflow(self.task, self.wf)
-        self.act(self.gip, "appr_ok")
+        self.act(self.boss, "appr_ok")
         self.refresh()
         self.assertEqual(self.wf.days, 13)
         self.assertIsNone(self.wf.approval_since)
@@ -531,6 +556,21 @@ class PlatformImportTests(PultTestBase):
         self.assertEqual(self.post(self.worker, reverse("pult:api_plan_import"), {"project": "P1"}).status_code, 403)
 
 class ReminderTests(PultTestBase):
+    def test_paused_task_not_counted_as_overdue(self):
+        from .tasks import task_summary
+        self.wf.status = "Согласование"
+        self.wf.start_date = self.day - timedelta(days=8)
+        self.wf.days = 3
+        save_workflow(self.task, self.wf)
+        text = task_summary(self.day, evening=True)
+        self.assertIn("kelishuvda 1", text)
+        self.assertIn("kechikkan 0", text)
+        self.wf.status = "В работе"
+        save_workflow(self.task, self.wf)
+        text = task_summary(self.day, evening=True)
+        self.assertIn("5 kun kechikdi", text)
+        self.assertIn("hisobot kiritilmagan 1", text)
+
     def setUp(self):
         super().setUp()
         from datetime import date
@@ -559,14 +599,14 @@ class ReminderTests(PultTestBase):
         ProgressReport.objects.create(task=self.task, author=self.worker, date=self.day, done=0.3, comment="Отчёт")
         self.assertEqual(remind_daily_reports(), 0)
 
-    def test_digest_reaches_reviewer_not_assignee(self):
+    def test_digest_reaches_admin_not_assignee(self):
         from apps.notifications.models import Notification
 
         from .tasks import DIGEST_TITLE, digest_pending_decisions
         self.wf.status = "На проверке"
         save_workflow(self.task, self.wf)
         digest_pending_decisions()
-        self.assertTrue(Notification.objects.filter(user=self.gip, title=DIGEST_TITLE).exists())
+        self.assertTrue(Notification.objects.filter(user=self.boss, title=DIGEST_TITLE).exists())
         self.assertFalse(Notification.objects.filter(user=self.worker, title=DIGEST_TITLE).exists())
 
 class CipherRuleTests(PultTestBase):
@@ -817,6 +857,8 @@ class InquiryTests(PultTestBase):
 
     def setUp(self):
         super().setUp()
+        self.boss.role = User.Role.MANAGER
+        self.boss.save()
         self.admin = User.objects.create_user(email="adm@example.com", password="pw12345!", full_name="Adm", role=User.Role.ADMIN)
 
     def save(self, user=None, **body):
@@ -824,9 +866,11 @@ class InquiryTests(PultTestBase):
         return self.post(user or self.boss, reverse("pult:api_requests"), body)
 
     def offer(self, request_no, **data):
-        base = {"no": "261125-1", "date": "2026-11-25", "vatRate": 12, "vatMode": "with", "cur": "сум",
+        base = {"pay": "100% аванс", "no": "261125-1", "date": "2026-11-25", "vatRate": 12, "vatMode": "with", "cur": "сум",
                 "items": [{"text": "РП", "price": 1000, "on": True}, {"text": "ТЭО", "price": 500, "on": False}]}
-        return self.post(self.boss, reverse("pult:api_offer_save", args=[request_no]), {"data": {**base, **data}, "text": "1 120 сум"})
+        version = CommercialRequest.objects.filter(number=request_no).values_list("version", flat=True).first()
+        return self.post(self.admin, reverse("pult:api_offer_save", args=[request_no]), {
+            "version": version, "data": {**base, **data}, "text": "1 120 сум"})
 
     def png(self, name="a.png", fmt="PNG"):
         import io
@@ -882,13 +926,64 @@ class InquiryTests(PultTestBase):
         self.assertFalse(CommercialRequest.objects.exists())
 
     # --- ТКП
+    def test_tkp_draft_uses_catalog_without_publishing(self):
+        from unittest.mock import patch
+        from apps.ai_agents import tkp
+
+        self.save(set={"short": "Site", "specification": "1. Газопровод\nСъёмка"})
+        OfferLibraryItem.objects.create(section="Позиция", text="Газопровод", value="1000", days=3)
+        url = reverse("pult:api_tkp_draft", args=["R001"])
+        draft = self.post(self.boss, url, {}).json()["draft"]
+        self.assertEqual((draft["net"], draft["vat"], draft["total"]), (1000, 120, 1120))
+        self.assertIsNone(draft["items"][1]["price"])
+        self.assertTrue(draft["questions"] and draft["warnings"])
+        self.assertEqual(self.offer("R001", items=draft["items"]).status_code, 400)
+        self.assertIn("1,120 UZS", tkp.report(self.boss, "TKP R001"))
+        with patch.object(tkp.services, "is_configured", return_value=True), \
+                patch.object(tkp.services, "rate_limited", return_value=False), \
+                patch.object(tkp.services, "ask_json", return_value={
+                    "works": ["Газопровод", "Выдумано"], "questions": [], "price": 1}):
+            result = tkp.draft(self.boss, "R001", True)
+            self.assertEqual([x["price"] for x in result["items"]], [1000])
+        self.assertFalse(CommercialOffer.objects.exists())
+
+    def test_tkp_approval_and_handoff(self):
+        from apps.ai_agents.models import AgentAssignment
+        from apps.ai_agents.tkp import report
+
+        version = self.save().json()["version"]
+        url = reverse("pult:api_offer_save", args=["R001"])
+        self.assertEqual(self.post(self.boss, url, {}).status_code, 403)
+        self.assertEqual(self.offer("R001", pay="80% + 30%").status_code, 400)
+        self.assertEqual(self.offer("R001", termFrom=4, termTo=2).status_code, 400)
+        self.assertEqual(self.offer("R001", pay="").status_code, 400)
+        self.assertEqual(self.post(self.admin, url, {"version": version + 1, "data": {
+            "no": "11", "pay": "100%", "manual": 1}}).status_code, 409)
+        version = self.offer("R001").json()["version"]
+        self.assertEqual(self.save(no="R001", version=version, set={"status": "Выигран"}).status_code, 403)
+        for status in ("ТКП отправлено", "Выигран", "Выигран"):
+            version = self.save(self.admin, no="R001", version=version, set={"status": status}).json()["version"]
+        self.assertCountEqual(AgentAssignment.objects.values_list("agent", flat=True), ["secretary", "composition"])
+        self.assertIn("РП", report(self.admin, "R001", composition=True))
+
+    def test_tkp_reminders_once_per_deadline(self):
+        from unittest.mock import patch
+        from apps.ai_agents import tkp
+
+        day = today()
+        self.save(set={"short": "Site", "due": (day + timedelta(days=3)).isoformat()})
+        with patch.object(tkp, "notify_user") as notify, self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual([tkp.remind(day + timedelta(days=n)) for n in (0, 0, 1, 2, 2)], [1, 0, 0, 1, 0])
+        self.assertEqual(notify.call_count, 2)
+        self.assertEqual(notify.call_args.args[0], self.admin)
+
     def test_offer_totals_versions_and_status(self):
         self.save()
-        r = self.offer("R001", items=[{"price": 1000, "on": True}, {"price": 99, "on": False}])
+        r = self.offer("R001", items=[{"text": "РП", "price": 1000, "on": True}, {"price": 99, "on": False}])
         self.assertEqual(r.json()["ver"], 1)
         self.assertEqual(self.offer("R001").json()["ver"], 2)
         req = CommercialRequest.objects.get()
-        self.assertEqual((req.status, req.amount, req.offer_no, req.vat), ("ТКП отправлено", 1120, "261125-1", "с НДС"))
+        self.assertEqual((req.status, req.amount, req.offer_no, req.vat), ("Готовим ТКП", 1120, "261125-1", "с НДС"))
         pk = CommercialOffer.objects.first().pk
         self.assertEqual(self.client.get(reverse("pult:api_offer", args=[pk])).json()["data"]["no"], "261125-1")
         # ikkinchi raqam — ТКП-2 bo'lib yoziladi
@@ -935,10 +1030,13 @@ class InquiryTests(PultTestBase):
         return SimpleUploadedFile("f.xlsx", buf.getvalue())
 
     def imp(self, f):
-        self.client.force_login(self.boss)
+        self.client.force_login(self.admin)
         return self.client.post(reverse("pult:api_request_import"), {"file": f})
 
     def test_import_is_repeatable_and_keeps_platform_edits(self):
+        self.client.force_login(self.boss)
+        denied = self.client.post(reverse("pult:api_request_import"), {"file": self.workbook()})
+        self.assertEqual(denied.status_code, 403)
         counts = self.imp(self.workbook()).json()["counts"]
         self.assertEqual((counts["requests"], counts["contacts"], counts["offers"], counts["library"]), (2, 1, 1, 2))
         r7, r8 = CommercialRequest.objects.get(number="R007"), CommercialRequest.objects.get(number="R008")
@@ -976,10 +1074,10 @@ class InquiryTests(PultTestBase):
         out = self.post(self.admin, url, {"doc": "kp.pdf"}).json()
         self.assertTrue(out["images"]["seal"].startswith("iVBOR"))
         self.assertTrue(AuditLog.objects.filter(action="seal_used", user=self.admin, details__document="kp.pdf").exists())
-        # menejer — faqat ro'yxatga qo'shilsa
+        # Old signer lists must not override the administrator requirement.
         self.assertEqual(self.post(self.boss, url, {}).status_code, 403)
         PultSettings.load().signers.add(self.boss)
-        self.assertEqual(self.post(self.boss, url, {}).status_code, 200)
+        self.assertEqual(self.post(self.boss, url, {}).status_code, 403)
         PultSettings.load().signers.add(self.gip)  # bo'limni ko'rmaydigan odam imzolay olmaydi
         self.assertEqual(self.post(self.gip, url, {}).status_code, 403)
 
@@ -1014,6 +1112,131 @@ class DispatcherTests(PultTestBase):
 
     def buttons_sent(self):
         return [data for call in self.send.call_args_list for row in (call.kwargs.get("buttons") or []) for _l, data in row]
+
+    def request_approval(self):
+        User.objects.filter(pk=self.boss.pk).update(telegram_chat_id="902")
+        self.set_wf(status="В работе", flow="Проект", stage="Проектирование", section=7,
+                    days=7, start_date=self.day, done=0.65, amount=215000, tz="Technical brief")
+        PlanRow.objects.create(id=7, project=self.project, wbs="1.1", code="AR", name="Facade", task=self.wf.number)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.act(self.worker, "to_appr", {"what": "Check doors"})
+            self.assertEqual(response.status_code, 200, response.content)
+            self.send.assert_not_called()
+        self.refresh()
+        return self.buttons_sent()
+
+    def test_detailed_approval_and_estimate_transition(self):
+        from .plan import apply_sync
+        from .services import board_column
+
+        self.task.description = "Door specification"
+        self.task.save()
+        self.task.comments.create(user=self.gip, content="Comment " + "📐" * 4200 + " End")
+        self.task.attachments.create(user=self.worker, file="tasks/test.pdf", filename="test.pdf", file_size=45)
+        self.task.pult_reports.create(author=self.worker, date=self.day, done=.4, comment="First draft")
+        yes, no = self.request_approval()
+        parts = [c for c in self.send.call_args_list if c.args[0] == "902"]
+        self.assertGreater(len(parts), 1)
+        full = "\n".join(c.args[1] for c in parts)
+        for field in ("AR drawings", "P1", "Facade", "Check doors", "Worker", "Gip", "65%",
+                      "Technical brief", "215 000", "First draft", "Comment", "End", "test.pdf",
+                      "Door specification", str(self.task.attachments.get().pk), str(self.task.pk)):
+            self.assertIn(field, full)
+        self.assertEqual(full.count("📐"), 4200)
+        self.assertEqual(full.count("Check doors"), 1)
+        self.assertTrue(all(len(c.args[1].encode("utf-16-le")) <= 8192 for c in parts))
+        self.assertTrue(all(not c.kwargs["buttons"] for c in parts[:-1]))
+        self.assertTrue(parts[-1].kwargs["buttons"])
+        self.assertLessEqual(len(yes.encode()), 64)
+        self.assertIn("Смета", self.cb(yes, "902").text)
+        self.cb(no, "902")
+        self.refresh()
+        self.assertIsNone(self.wf.approval_token)
+        self.assertEqual(board_column(self.wf.status, self.wf.stage), "smeta")
+        self.assertTrue(AuditLog.objects.filter(user=self.boss, details__source="telegram").exists())
+        counts = apply_sync(self.boss, {"project": "P1", "taskNew": [
+            {"section": 7, "assignee": "Worker", "id": -1}]}, False)
+        self.assertEqual(counts["taskNew"], 0)
+
+    def test_customer_replaces_gip_buttons_and_rejects_once(self):
+        from .tasks import send_approval_request
+        from .services import board_column
+
+        old, _ = self.request_approval()
+        token = self.wf.approval_token.hex
+        self.send.reset_mock()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.act(self.gip, "appr_client").status_code, 200)
+        yes, no = self.buttons_sent()
+        self.assertNotEqual(yes, old)
+        self.assertTrue(any("Check doors" in c.args[1] and "Buyurtmachida" in c.args[1]
+                            for c in self.send.call_args_list if c.args[0] == "902"))
+        self.assertFalse(send_approval_request(self.wf.pk, token, str(self.boss.pk)))
+        self.cb(old, "902")
+        self.cb(yes, "901")
+        self.cb(yes, "900")
+        self.refresh()
+        self.assertEqual(self.wf.status, "Согласование")
+        self.assertIn("В работе", self.cb(no, "902").text)
+        self.refresh()
+        self.assertEqual(board_column(self.wf.status, self.wf.stage), "work")
+        self.assertTrue(self.task.comments.filter(user=self.boss, content__contains="Не согласовано").exists())
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.act(self.worker, "to_appr", {"what": "Revised"}).status_code, 200)
+        self.cb(yes, "902")
+        self.refresh()
+        self.assertEqual(self.wf.status, "Согласование")
+
+    def test_approval_via_board_and_edit_rechecks_admin_access(self):
+        from .services import board_move, edit_task
+
+        User.objects.filter(pk=self.other.pk).update(role=User.Role.ADMIN)
+        User.objects.filter(pk=self.gip.pk).update(telegram_chat_id="903")
+        member = ProjectMember.objects.get(user=self.other, project=self.project)
+        member.can_edit = True
+        member.save()
+        self.set_wf(status="В работе")
+        with self.captureOnCommitCallbacks(execute=True):
+            board_move(self.boss, self.task, "appr")
+        yes, no = self.buttons_sent()
+        self.assertTrue(any(c.args[0] == "903" and not c.kwargs.get("buttons") for c in self.send.call_args_list))
+        self.cb(no, "903")
+        User.objects.filter(pk=self.other.pk).update(role=User.Role.MANAGER)
+        self.cb(yes, "901")
+        self.refresh()
+        self.assertEqual(self.wf.status, "Согласование")
+        self.send.reset_mock()
+        User.objects.filter(pk=self.boss.pk).update(telegram_chat_id="902")
+        with self.captureOnCommitCallbacks(execute=True):
+            edit_task(self.boss, self.wf.number, {"task": "Revised plan", "project": "P1", "assignee": "Worker",
+                                                 "status": "Согласование", "approver": "Заказчик"})
+        self.assertFalse(any(c.args[0] == "901" for c in self.send.call_args_list))
+        self.assertNotIn(yes, self.buttons_sent())
+        self.assertIn("Смета", self.cb(self.buttons_sent()[0], "902").text)
+        self.client.force_login(self.boss)
+        response = self.client.get(reverse("tasks:board"), {"kind": "other"})
+        columns = {key: cards for key, _, _, cards in response.context["columns"]}
+        self.assertEqual(columns["smeta"][0]["task"], self.task)
+
+    def test_approval_respects_telegram_preference_and_rollback(self):
+        from django.db import transaction
+        from apps.accounts.models import NotificationPreference
+        from .services import board_move
+
+        User.objects.filter(pk=self.boss.pk).update(telegram_chat_id="902")
+        self.set_wf(status="В работе")
+        with self.captureOnCommitCallbacks(execute=True):
+            with transaction.atomic():
+                board_move(self.boss, self.task, "appr")
+                transaction.set_rollback(True)
+        self.refresh()
+        self.assertIsNone(self.wf.approval_token)
+        self.assertFalse(any(c.args[0] == "902" for c in self.send.call_args_list))
+        NotificationPreference.objects.update_or_create(user=self.boss, defaults={
+            "channels": {"approval": {"telegram": False}}})
+        with self.captureOnCommitCallbacks(execute=True):
+            board_move(self.boss, self.task, "appr")
+        self.assertFalse(any(c.args[0] == "902" for c in self.send.call_args_list))
 
     def test_new_task_offer_has_accept_and_decline_buttons(self):
         from .services import create_task

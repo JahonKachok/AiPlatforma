@@ -2867,7 +2867,10 @@
     secs.forEach((s) => {
       const owner = mainOwner(s); const pay = owner ? payOf(s, D.people) : null;
       let t = isNum(s.task) ? tById.get(s.task) : null; if (t && t.section !== s.id) t = null;
-      if (t && t.stage && t.stage !== 'Проектирование') t = null;
+      if (t && t.stage && t.stage !== 'Проектирование') {
+        if (t.status !== 'Отменена') return;
+        t = null;
+      }
       if (!t) t = tasks.filter((x) => x.section === s.id && (!x.stage || x.stage === 'Проектирование') && x.status !== 'Отменена').sort((a, b) => b.id - a.id)[0] || null;
       if (!owner) {
         if (t && !CLOSED.includes(t.status)) out.taskUpd.push({ t, set: { status: 'Отменена' }, why: `${label(s)}: исполнитель снят — задача №${t.id} отменяется` });
@@ -3169,7 +3172,9 @@
     return STAGE_DEF.map((d) => { const r = rows.find((x) => x.name === d.name); return r ? { ...d, w: isNum(r.w) ? r.w : d.w, days: isNum(r.days) ? r.days : d.days, role: r.role || d.role, order: isNum(r.order) ? r.order : d.order } : d; }).sort((a, b) => a.order - b.order);
   }
   const discNeedsSmeta = (code) => { const d = (S.d.disc || []).find((x) => x.code === str(code)); return !d || str(d.smeta) !== 'Нет'; };
-  const stagesFor = (sec) => stageCfg().filter((s) => s.name !== 'Смета' || discNeedsSmeta(sec.code));
+  const stagesFor = (sec, tasks = S.d.tasks || []) => stageCfg().filter((s) =>
+    s.name !== 'Смета' || discNeedsSmeta(sec.code) ||
+    tasks.some((t) => t.section === sec.id && t.stage === s.name && t.status !== 'Отменена'));
   // stage roles (Сметчик, Оформитель, Печать) are set per employee in the admin: «Employee settings»
   const peopleForRole = (role) => (S.d.people || []).filter((p) => p.stageRole === role).map((p) => p.name);
   const allPeopleNames = () => [...new Set([...(S.d.people || []).filter((p) => !/^(Заказчик|Партнёр)$/.test(p.role || '')).map((p) => p.name), ...(S.d.access || []).map((r) => r.person).filter(Boolean)])].sort((a, b) => a.localeCompare(b, 'ru'));
@@ -3201,8 +3206,8 @@
 
   // ---- section (раздел) state across stages
   function secState(sec, tasks = S.d.tasks || []) {
-    const stages = stagesFor(sec);
     const ts = tasks.filter((t) => t.section === sec.id && t.status !== 'Отменена');
+    const stages = stagesFor(sec, ts);
     const byStage = {}; ts.forEach((t) => { const s = stageOf(t); if (!byStage[s] || t.id > byStage[s].id) byStage[s] = t; });
     const W = d3.sum(stages, (s) => s.w) || 1;
     const prog = (s) => { const t = byStage[s.name]; if (!t) return 0; if (t.status === 'Принята') return 1; if (['Черновик', 'Новая', 'На согласовании'].includes(t.status)) return 0; return Math.max(0, Math.min(1, t.done || 0)); };
@@ -3213,7 +3218,7 @@
     const t = byStage[stages[li].name]; const sn = stages[li].name;
     if (t.status !== 'Принята') {
       res.cur = t;
-      res.col = sn !== 'Проектирование' ? STAGE_COL[sn] : t.status === 'Черновик' ? 'draft' : ['Новая', 'На согласовании'].includes(t.status) ? 'tz' : t.status === 'Согласование' ? 'appr' : 'work';
+      res.col = t.status === 'Согласование' ? 'appr' : sn !== 'Проектирование' ? STAGE_COL[sn] : t.status === 'Черновик' ? 'draft' : ['Новая', 'На согласовании'].includes(t.status) ? 'tz' : 'work';
       return res;
     }
     const next = stages[li + 1];
@@ -3270,10 +3275,12 @@
       }
       if (st === 'В работе' || st === 'На доработке') out.push({ k: 'submit', label: 'Сдать работу', primary: true }, { k: 'to_appr', label: 'На согласование' }, { k: 'question', label: 'Есть вопрос' });
     }
+    if (st === 'Согласование' && t.canCoordinate && t.approver !== 'Заказчик') out.push({ k: 'appr_client', label: 'Беру на согласование с заказчиком' });
     if (ap) {
       if (st === 'Черновик') out.push({ k: 'issue_tz', label: 'Выдать ТЗ', primary: true });
       if (st === 'На согласовании') out.push({ k: 'approve_days', label: `Утвердить срок · ${t.days ?? '—'} дн.`, primary: true }, { k: 'change_days', label: 'Другой срок' }, { k: 'reject_days', label: 'Не утверждать' });
-      if (st === 'Согласование') { out.push({ k: 'appr_ok', label: 'Согласовано', primary: true }, { k: 'appr_remarks', label: 'Есть замечания' }); if (t.approver !== 'Заказчик') out.push({ k: 'appr_client', label: 'Беру на согласование с заказчиком' }); }
+      if (st === 'Согласование') { out.push({ k: 'appr_ok', label: 'Согласовано', primary: true }, { k: 'appr_remarks', label: 'Есть замечания' }); }
+
       if (st === 'Есть вопрос') out.push({ k: 'answer', label: 'Ответить', primary: true });
       if (st === 'На проверке') { out.push({ k: 'review_ok', label: 'Принять работу', primary: true }); if (isBoss()) out.push({ k: 'review_back', label: 'Вернуть на доработку', danger: true }); }
     }

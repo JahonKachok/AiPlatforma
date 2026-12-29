@@ -5,12 +5,14 @@ Endi holat o'tishlari faqat shu yerda, rol va joriy holat tekshiruvi bilan
 amalga oshadi — brauzer faqat qaysi harakat kerakligini aytadi.
 """
 from datetime import timedelta
+from functools import partial
+from uuid import uuid4
 
 from django.db import IntegrityError, transaction
 from django.db.models import Max, Q
 from django.utils import timezone
 
-from apps.accounts.models import User
+from apps.accounts.models import User, approval_admins, can_confirm
 from apps.documents.models import AuditLog
 from apps.notifications.services import notify_user
 from apps.projects.models import Project
@@ -91,6 +93,12 @@ def is_boss(user):
 def can_approve(user, task, wf, visible_project_ids=None):
     """Kim ТЗ beradi, muddatni tasdiqlaydi, ishni qabul qiladi.
     ``visible_project_ids`` — ko'p vazifa uchun bir marta hisoblangan to'plam."""
+    if effective_status(task, wf) in (WS.APPROVAL, WS.REVIEW, WS.DAYS_PROPOSED, WS.DRAFT):
+        return can_confirm(user) and user.pk != task.assignee_id
+    return can_coordinate(user, task, wf, visible_project_ids)
+
+
+def can_coordinate(user, task, wf, visible_project_ids=None):
     if is_boss(user):
         return True
     reviewer = resolve_reviewer(task)
@@ -153,6 +161,15 @@ def plan_date(task, wf):
 
 def save_workflow(task, wf):
     """Pult yozuvini saqlaydi va platformadagi Task'ni unga moslaydi."""
+    requested = wf.status == WS.APPROVAL and not wf.approval_token
+    if requested:
+        wf.approval_token = uuid4()
+        wf.approver_kind = wf.approver_kind or "ГИП"
+        wf.approval_since = wf.approval_since or today()
+        wf.finished_at = None
+    elif wf.status != WS.APPROVAL:
+        wf.approval_token, wf.approval_subject = None, ""
+        wf.approval_since, wf.approver_kind = None, ""
     wf.save()
     fields = []
     target = PLATFORM_STATUS.get(wf.status)
@@ -166,6 +183,9 @@ def save_workflow(task, wf):
             fields.append("deadline")
     if fields:
         task.save(update_fields=fields + ["updated_at"])
+    if requested:
+        from .approvals import queue_request
+        transaction.on_commit(partial(queue_request, wf.pk, wf.approval_token.hex), robust=True)
 
 
 # ---------------------------------------------------------------- calendar
@@ -456,6 +476,7 @@ def _a_submit(task, wf, p):
 
 def _a_to_appr(task, wf, p):
     what = _text(p, "what")
+    wf.approval_token, wf.approval_subject = None, what
     wf.status, wf.approval_since, wf.approver_kind = WS.APPROVAL, today(), "ГИП"
     return f"Согласование: {what}", what, "approver"
 
@@ -497,15 +518,21 @@ def _end_approval(wf):
 
 
 def _a_appr_ok(task, wf, p):
-    return "В работе: согласовано" + _end_approval(wf), "", "assignee"
+    wf.stage = "Смета"
+    return "Согласовано → Смета" + _end_approval(wf), "", "assignee"
 
 
 def _a_appr_remarks(task, wf, p):
     why = _text(p, "why")
+    if wf.stage in STAGE_COLUMNS:
+        wf.stage = DESIGN_STAGE if wf.section else ""
     return f"В работе: замечания по согласованию — {why}" + _end_approval(wf), why, "assignee"
 
 
 def _a_appr_client(task, wf, p):
+    if wf.approver_kind == "Заказчик":
+        raise PultError("Задача уже передана заказчику.", 409)
+    wf.approval_token = None
     wf.approver_kind = "Заказчик"
     return "Согласование: передано заказчику, ведёт ГИП", "", "assignee"
 
@@ -589,7 +616,7 @@ ACTIONS = {
 
 
 @transaction.atomic
-def run_action(user, number, action, params):
+def run_action(user, number, action, params, *, telegram_approval=None):
     if action not in ACTIONS:
         raise PultError("Неизвестное действие.")
     task, wf = get_task(user, number)
@@ -597,6 +624,13 @@ def run_action(user, number, action, params):
     task = Task.objects.select_for_update().get(pk=wf.task_id)
     who, allowed, handler = ACTIONS[action]
     wf.status = effective_status(task, wf)
+    if telegram_approval is not None:
+        from .approvals import decision_makers
+        if (action not in ("appr_ok", "appr_remarks") or wf.status != WS.APPROVAL
+                or not wf.approval_token or wf.approval_token.hex != telegram_approval):
+            raise PultError("Запрос уже обработан или заменён. Откройте /review.", 409)
+        if not decision_makers(task).filter(pk=user.pk, telegram_chat_id=user.telegram_chat_id).exists():
+            raise PultError("У вас нет права согласовать эту задачу.", 403)
 
     expected = params.get("expect_status")
     if expected and expected != wf.status:
@@ -607,9 +641,12 @@ def run_action(user, number, action, params):
         raise PultError("Это может сделать только исполнитель.", 403)
     if action == "set_days" and task.assignee_id != user.pk:
         raise PultError("Это может сделать только исполнитель.", 403)
-    if who == APPROVER and not can_approve(user, task, wf):
-        raise PultError("Это решение принимает ГИП или руководитель.", 403)
-    if who == BOSS and not is_boss(user):
+    if action == "appr_client":
+        if not can_coordinate(user, task, wf):
+            raise PultError("Нет прав для передачи заказчику.", 403)
+    elif who == APPROVER and not can_approve(user, task, wf):
+        raise PultError("Для этого решения требуется администратор.", 403)
+    if who == BOSS and (not can_confirm(user) or (params.get("col") == "done" and task.assignee_id == user.pk)):
         raise PultError("Перетаскивать карточки может только руководитель.", 403)
     # ТЗ: «доработки отмечает только руководитель» (−2 балла KPI).
     if action == "review_back" and not is_boss(user):
@@ -624,10 +661,25 @@ def run_action(user, number, action, params):
         ProgressReport.objects.create(task=task, author=user, date=today(), done=1, comment="Отчёт: сдано на проверку")
     if comment:
         TaskComment.objects.create(task=task, user=user, content=log)
-    AuditLog.log(obj=task, action="status_changed", user=user, details={"pult": action, "status": wf.status})
-    title = f"№{wf.number}: {wf.status}"
-    if notify == "assignee":
+    details = {"pult": action, "status": wf.status}
+    if telegram_approval is not None:
+        details.update(source="telegram", stage=wf.stage)
+    AuditLog.log(obj=task, action="status_changed", user=user, details=details)
+    title = f"№{wf.number}: {wf.stage if action == 'appr_ok' else wf.status}"
+    if action == "to_appr":
+        # The detailed Telegram request is queued after commit by save_workflow.
+        target = _approver_for(task)
+        if target and target.pk != user.pk:
+            notify_user(target, "approval", title, f"«{task.title}»: {log}",
+                        link=f"/tasks/{task.pk}/", send_telegram=False)
+    elif notify == "assignee":
         _notify(user, task.assignee, title, f"«{task.title}»: {log}", task, wf)
+    elif notify == "approver" and wf.status in (WS.REVIEW, WS.DAYS_PROPOSED, WS.DRAFT):
+        reviewer = _approver_for(task)
+        if wf.status == WS.DRAFT and reviewer and not can_confirm(reviewer):
+            _notify(user, reviewer, title, f"{_actor_name(user)} · «{task.title}»: {log}", task, wf)
+        for admin in approval_admins().exclude(pk=task.assignee_id):
+            _notify(user, admin, title, f"{_actor_name(user)} · «{task.title}»: {log}", task, wf)
     elif notify == "approver":
         _notify(user, _approver_for(task), title, f"{_actor_name(user)} · «{task.title}»: {log}", task, wf)
     return task, wf
@@ -879,9 +931,10 @@ EDITABLE_STATUSES = {s for s, _l in WS.choices}
 def edit_task(user, number, data):
     """To'liq tahrirlash (rahbar yoki vazifani boshqara oladigan kishi)."""
     task, wf = get_task(user, number)
+    wf = TaskWorkflow.objects.select_for_update().get(pk=wf.pk)
+    task = Task.objects.select_for_update().get(pk=wf.task_id)
     if not (is_boss(user) or can_manage_task(user, task)):
         raise PultError("Нет прав на изменение этой задачи.", 403)
-    wf = TaskWorkflow.objects.select_for_update().get(pk=wf.pk)
     old_status, old_assignee, old_done = effective_status(task, wf), task.assignee_id, wf.done
     old_section = wf.section
 
@@ -900,7 +953,15 @@ def edit_task(user, number, data):
     status = data.get("status") or old_status
     if status not in EDITABLE_STATUSES:
         raise PultError("Неизвестный статус.")
+    if status != old_status and (not can_confirm(user) or user.pk in (old_assignee, task.assignee_id)):
+        raise PultError("Изменить статус вручную может только администратор.", 403)
     wf.status = status
+    if status == WS.APPROVAL:
+        wf.approval_token = None
+        if old_status != WS.APPROVAL:
+            wf.approval_subject = ""
+            wf.approval_since = today()
+        wf.approver_kind = "Заказчик" if data.get("approver", wf.approver_kind) == "Заказчик" else "ГИП"
     wf.type = str(data.get("type") or "")
     wf.days = _days(data, required=False)
     wf.start_date = _date(data.get("start"))
@@ -981,19 +1042,21 @@ def board_column(status, stage):
         return None
     if status == WS.ACCEPTED:
         return "closed"
+    if status == WS.APPROVAL:
+        return "appr"
     if stage in STAGE_COLUMNS:
         return STAGE_COLUMNS[stage]
     if status == WS.DRAFT:
         return "draft"
     if status in (WS.NEW, WS.DAYS_PROPOSED):
         return "new"
-    if status == WS.APPROVAL:
-        return "appr"
     return "work"
 
 
 def can_move(user, task, wf, visible_project_ids=None):
-    return can_approve(user, task, wf, visible_project_ids)
+    if effective_status(task, wf) in (WS.APPROVAL, WS.REVIEW, WS.DAYS_PROPOSED):
+        return can_confirm(user) and task.assignee_id != user.pk
+    return can_coordinate(user, task, wf, visible_project_ids)
 
 
 @transaction.atomic
@@ -1003,11 +1066,14 @@ def board_move(user, task, column):
     if column not in BOARD_COLUMNS:
         raise PultError("Неизвестная колонка.")
     wf = TaskWorkflow.objects.select_for_update().get(pk=ensure_workflow(task).pk)
+    task = Task.objects.select_for_update().get(pk=wf.task_id)
     status = effective_status(task, wf)
     if not can_move(user, task, wf):
         raise PultError("Перемещать карточку может ГИП проекта, постановщик задачи или руководитель.", 403)
     if board_column(status, wf.stage) == column:
         return task, wf
+    if column in (*COLUMN_STAGES, "closed") and (not can_confirm(user) or task.assignee_id == user.pk):
+        raise PultError("Подтвердить этап может только другой администратор.", 403)
     if column in COLUMN_STAGES and not wf.section:
         raise PultError("Этапы «Смета», «Оформление» и «Печать» есть только у проектных задач (по разделу состава).")
     wf.status = status
@@ -1024,6 +1090,7 @@ def board_move(user, task, column):
             wf.reworks += 1
             note = f" · доработка №{wf.reworks}"
     if column == "appr":
+        wf.approval_token, wf.approval_subject = None, ""
         wf.approval_since, wf.approver_kind = today(), "ГИП"
     elif status == WS.APPROVAL:
         wf.approval_since, wf.approver_kind = None, ""

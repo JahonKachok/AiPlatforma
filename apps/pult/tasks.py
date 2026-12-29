@@ -19,14 +19,14 @@ from apps.tasks.permissions import resolve_reviewer
 from .models import ProgressReport, TaskWorkflow
 from .models import WorkflowStatus as WS
 from .dispatcher import ask_daily_reports, deliver_assignment, send_alarms
-from .services import ACTIVE, BOSS, GIP, WorkCalendar, can_approve, effective_status, pult_role, today
+from .services import ACTIVE, BOSS, GIP, WorkCalendar, can_approve, effective_status, pult_role, today, plan_date
 
 REPORT_TITLE = "Пульт: отметьте процент за сегодня"
-DIGEST_TITLE = "Пульт: ждут вашего решения"
+DIGEST_TITLE = "Ertalabki hisobot · Vazifalar"
 PENDING = (WS.DRAFT, WS.DAYS_PROPOSED, WS.APPROVAL, WS.REVIEW, WS.QUESTION)
 PENDING_TEXT = {
-    WS.DRAFT: "ждут ТЗ", WS.DAYS_PROPOSED: "согласовать срок", WS.APPROVAL: "на согласовании",
-    WS.REVIEW: "проверить работу", WS.QUESTION: "вопросы",
+    WS.DRAFT: "texnik topshiriq", WS.DAYS_PROPOSED: "muddat", WS.APPROVAL: "kelishuv",
+    WS.REVIEW: "ish qabuli", WS.QUESTION: "savollar",
 }
 
 
@@ -41,6 +41,32 @@ def _plural(n, one, few, many):
     if 10 < n100 < 20:
         return many
     return one if n10 == 1 else few if 1 < n10 < 5 else many
+
+
+@shared_task(bind=True, max_retries=3, default_retry_delay=60)
+def send_approval_request(self, workflow_id, token, user_id, start=0):
+    from apps.telegram_bot.services import chat_language, send_message
+    from .approvals import messages, pending, recipients
+
+    wf = pending(workflow_id, token)
+    if not wf:
+        return False
+    user = recipients(wf.task).filter(pk=user_id).first()
+    if not user or not user.telegram_chat_id.isdecimal():
+        return False
+    prefs = getattr(user, "notification_preference", None)
+    if prefs and not prefs.allows_channel("approval", "telegram"):
+        return False
+    parts = messages(wf, user, chat_language(user.telegram_chat_id))
+    for index, (text, buttons) in enumerate(parts):
+        if index < start:
+            continue
+        if index > start and not pending(workflow_id, token):
+            return False
+        if not send_message(user.telegram_chat_id, text, parse_mode=None, buttons=buttons):
+            raise self.retry(args=(workflow_id, token, user_id, index),
+                             exc=RuntimeError(f"Approval delivery failed for task {wf.number}"))
+    return True
 
 
 @shared_task(bind=True, max_retries=3, default_retry_delay=60)
@@ -77,7 +103,7 @@ def remind_daily_reports():
     day = today()
     if not WorkCalendar().is_work(day):
         return 0
-    active = (TaskWorkflow.objects.filter(status__in=ACTIVE, start_date__lt=day, task__assignee__isnull=False)
+    active = (TaskWorkflow.objects.filter(status__in=ACTIVE, start_date__lte=day, task__assignee__isnull=False)
               .select_related("task", "task__assignee"))
     reported = set(ProgressReport.objects.filter(date=day, status="").values_list("task_id", flat=True))
     missing = defaultdict(list)
@@ -112,6 +138,40 @@ def _candidates(pending_tasks):
     return User.objects.filter(q, is_active=True).distinct()
 
 
+def task_summary(day, *, evening=False):
+    """Do not count paused approvals as overdue work."""
+    stats = defaultdict(int)
+    overdue = []
+    reported = set(ProgressReport.objects.filter(date=day, status="").values_list("task_id", flat=True))
+    tasks = TaskWorkflow.objects.select_related("task__assignee").exclude(status=WS.CANCELLED)
+    for wf in tasks.iterator():
+        status = effective_status(wf.task, wf)
+        if status == WS.ACCEPTED:
+            stats["done"] += int(wf.finished_at == day)
+            continue
+        stats["open"] += 1
+        if status in PENDING:
+            stats["decision"] += 1
+        if status == WS.APPROVAL:
+            stats["paused"] += 1
+            continue
+        due = plan_date(wf.task, wf)
+        if due and due < day:
+            who = wf.task.assignee
+            overdue.append((due, wf.number, (who.full_name or who.email)[:48] if who else "—"))
+        if due == day:
+            stats["due"] += 1
+        if status in ACTIVE and wf.start_date and wf.start_date <= day and wf.task.assignee_id:
+            stats["missing"] += int(wf.task_id not in reported)
+    lines = [f"Vazifalar · ochiq {stats['open']}, bugun muddat {stats['due']}, kechikkan {len(overdue)}",
+             f"Qaror kutilmoqda {stats['decision']}, shundan kelishuvda {stats['paused']}"]
+    if evening:
+        lines.append(f"Bugun qabul qilingan {stats['done']}, hisobot kiritilmagan {stats['missing']}")
+    for due, number, who in sorted(overdue)[:5]:
+        lines.append(f"#{number} · {who} · {(day - due).days} kun kechikdi")
+    return "\n".join(lines)
+
+
 @shared_task
 def digest_pending_decisions():
     """Ertalab: har bir ГИП/rahbarga uning qarorini kutayotgan vazifalar soni."""
@@ -122,8 +182,7 @@ def digest_pending_decisions():
             "task", "task__project", "task__creator", "task__reviewer", "task__section__gip", "task__section__sub_object__gip")
         if effective_status(wf.task, wf) in PENDING
     ]
-    if not pending:
-        return 0
+    summary = task_summary(today())
     sent = 0
     for user in _candidates(pending):
         role = pult_role(user)
@@ -134,13 +193,14 @@ def digest_pending_decisions():
         for wf in pending:
             if can_approve(user, wf.task, wf, visible if role == GIP else None):
                 counts[effective_status(wf.task, wf)] += 1
-        if not counts:
+        if not counts and role != BOSS:
             continue
         total = sum(counts.values())
         parts = ", ".join(f"{PENDING_TEXT[s]}: {n}" for s, n in counts.items())
-        notify_user(user, "approval", DIGEST_TITLE,
-                    f"{total} {_plural(total, 'задача ждёт', 'задачи ждут', 'задач ждут')} вашего решения — {parts}.",
-                    link="/pult/")
+        text = f"Qaroringiz kutilmoqda · {total} · {parts}" if total else ""
+        if role == BOSS:
+            text = (summary + "\n" + text).strip()
+        notify_user(user, "approval", DIGEST_TITLE, text, link="/tasks/")
         sent += 1
     return sent
 

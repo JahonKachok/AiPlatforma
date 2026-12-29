@@ -666,6 +666,9 @@ class Command(BaseCommand):
 
             query = update.callback_query
             await query.answer()
+            if query.data.startswith(("pd:yes:", "pd:no:")) and (
+                    update.effective_chat.type != "private" or query.from_user.id != update.effective_chat.id):
+                return
             reply = await sync_to_async(dispatcher.handle_callback)(update.effective_chat.id, query.data)
             try:
                 await query.edit_message_reply_markup(reply_markup=None)  # bir marta bosiladi
@@ -915,17 +918,42 @@ class Command(BaseCommand):
                     return True
             return False
 
+        async def coordinator_callback(update, context):
+            from apps.ai_agents import telegram_coordinator
+
+            query = update.callback_query
+            await query.answer()
+            chat = update.effective_chat
+            if not chat or chat.type != "private" or query.from_user.id != chat.id:
+                return
+            user = await _get_user_by_chat_id(chat.id)
+            replies = await sync_to_async(telegram_coordinator.callback)(user, query.data, chat.id)
+            for reply in replies:
+                await _send_reply(chat, reply, context)
+
         async def _handle_text(update, context, text, lang, voice_seconds=None):
             """Matn (yoki ovozdan olingan matn): kutilgan javob -> o'rgatish -> agent -> chat."""
-            if await _handle_waits(update, context, text):
+            from apps.ai_agents import telegram_coordinator
+
+            explicit = telegram_coordinator.PREFIX.match(text.strip())
+            if not explicit and await _handle_waits(update, context, text):
                 return
-            teach = _take_teach(context)
+            teach = None if explicit else _take_teach(context)
             if teach:
                 await _apply_teach(update, context, teach, text, lang)
                 return
             chat = update.effective_chat
             user = await _get_user_by_chat_id(chat.id)
+            if explicit and chat.type != "private":
+                await chat.send_message("Koordinatorga shaxsiy chatda murojaat qiling.")
+                return
             history, followup = await _load_conversation(user, chat.id)
+            if chat.type == "private" and (explicit or not followup):
+                replies = await sync_to_async(telegram_coordinator.handle)(user, text, chat.id, update.message.message_id)
+                if replies:
+                    for reply in replies:
+                        await _send_reply(chat, reply, context)
+                    return
             if user and await _orchestrate(chat, context, user, text, lang, history, followup):
                 return
             await chat.send_action("typing")
@@ -1071,6 +1099,7 @@ class Command(BaseCommand):
                     ("whoami", "Profil ma'lumotlari"),
                     ("report", "Kunlik hisobot (foiz)"), ("kpi", "KPI ballarim"),
                     ("agents", "AI agentlar va ularni o'rgatish"),
+                    ("coordinator", "Koordinator · topshiriqlarni taqsimlash"),
                     ("link", "Hisobni ulash"), ("unlink", "Hisobni uzish"),
                     ("help", "Yordam"),
                 ],
@@ -1082,6 +1111,7 @@ class Command(BaseCommand):
                     ("whoami", "Данные профиля"),
                     ("report", "Ежедневный отчёт (%)"), ("kpi", "Мои баллы KPI"),
                     ("agents", "AI-агенты и их обучение"),
+                    ("coordinator", "Координатор · распределить задания"),
                     ("link", "Привязать аккаунт"), ("unlink", "Отвязать аккаунт"),
                     ("help", "Помощь"),
                 ],
@@ -1093,6 +1123,7 @@ class Command(BaseCommand):
                     ("whoami", "Profile info"),
                     ("report", "Daily report (%)"), ("kpi", "My KPI points"),
                     ("agents", "AI agents and teaching them"),
+                    ("coordinator", "Coordinator · assign work"),
                     ("link", "Link account"), ("unlink", "Unlink account"),
                     ("help", "Help"),
                 ],
@@ -1134,6 +1165,8 @@ class Command(BaseCommand):
         application.add_handler(CommandHandler("report", pd_report))
         application.add_handler(CommandHandler("kpi", pd_kpi))
         application.add_handler(CommandHandler("agents", agents_cmd))
+        application.add_handler(CommandHandler("coordinator", ai_chat))
+        application.add_handler(CallbackQueryHandler(coordinator_callback, pattern=r"^co:"))
         application.add_handler(CommandHandler("cancel", cancel_cmd))
         for name in ("tasks", "load", "review", "finance", "zavxoz", "jobs", "journal"):
             application.add_handler(CommandHandler(name, _screen_cmd(name)))

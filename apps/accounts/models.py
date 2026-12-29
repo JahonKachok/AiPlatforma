@@ -103,6 +103,14 @@ class User(AbstractBaseUser, PermissionsMixin):
         return self.full_name.split()[0] if self.full_name else self.email
 
 
+def approval_admins():
+    return User.objects.filter(models.Q(role=User.Role.ADMIN) | models.Q(is_superuser=True), is_active=True)
+
+
+def can_confirm(user):
+    return bool(user and user.is_active and (user.is_superuser or user.role == User.Role.ADMIN))
+
+
 class LoginJournal(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="login_journal")

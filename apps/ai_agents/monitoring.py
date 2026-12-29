@@ -33,6 +33,8 @@ AGENT_GROUPS = (
     )),
     (_("Documents"), (
         ("archivist", _("Archivist"), _("Finds project documents and archives revisions in Google Drive.")),
+        ("tkp", _("ТКП-агент"), _("Анализирует ТЗ и рассчитывает предложение по справочнику.")),
+        ("composition", _("Составитель"), _("Готовит список работ по выигранному ТКП.")),
         ("secretary", _("Contract secretary"), _("Drafts documents and sends PDFs for signature.")),
     )),
 )
@@ -71,7 +73,7 @@ def office_stations():
                    .order_by().values_list("kind").annotate(n=Count("pk")))
     payment_kinds = {"treasurer": "project_operation", "quartermaster": "office_expense"}
     available = online_kinds()
-    links = {"dispatcher": reverse("pult:section_tasks"), "kpi": reverse("pult:section_kpi")}
+    links = {"tkp": "/inquiries/", "dispatcher": reverse("pult:section_tasks"), "kpi": reverse("pult:section_kpi")}
     stations = []
     for group, agents in AGENT_GROUPS:
         for key, name, description in agents:

@@ -11,7 +11,7 @@ from apps.notifications.services import notify_user
 # AdministrativeExpense.category -> o'qiladigan nom
 RECURRING = {"rent": "Аренда", "utilities": "Коммунальные", "tax": "Налоги", "Зарплата": "Зарплата"}
 PERIOD_DAYS = {"month": 30, "quarter": 91, "year": 365}
-REMIND_BEFORE = (3, 0)
+REMIND_BEFORE = (14, 3, 0)
 TITLE = "Завхоз: оплата «{name}»"
 
 

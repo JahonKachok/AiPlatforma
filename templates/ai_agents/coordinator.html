@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Koordinator · GASTEC{% endblock %}
 {% block page_title %}Agentlar koordinatori{% endblock %}
-{% block page_subtitle %}Topshiriqlarni 10 ta GASTEC agenti o‘rtasida taqsimlash{% endblock %}
+{% block page_subtitle %}Topshiriqlarni {{ agents|length }} ta GASTEC agenti o‘rtasida taqsimlash{% endblock %}
 {% block extra_head %}
 <style>
 .coord {max-width:1080px;margin:auto;display:grid;gap:16px;font-size:14px}
@@ -18,6 +18,12 @@
 .coord .tag {background:#0ea5e922;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:600}
 .coord .warn {background:#f59e0b26}
 .coord .done {background:#10b98124}
+.coord .late {background:#ef444423;box-shadow:inset 0 0 0 1px #ef44445c}
+.coord .states {display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.coord .states a {padding:7px 10px;border:1px solid #879bb646;border-radius:9px;font-size:13px;color:inherit}
+.coord .states a[aria-current] {background:#3288da20;border-color:#3288da}
+.coord .states b {margin-left:5px;font-variant-numeric:tabular-nums}
+.coord .acceptance {margin:0 0 15px;line-height:1.5}
 .coord .errorlist {color:#dc6464}
 .coord details summary {cursor:pointer}
 .coord .batch-result {padding:16px 0;border-top:1px solid #879bb638}
@@ -40,6 +46,7 @@
     </div>
     <p class="muted">Har bir topshiriqni yangi qatordan yoki \ belgisi bilan ajrating. Bir safarda 20 tagacha topshiriq berish mumkin.</p>
     {{ form.brief }}{{ form.brief.errors }}
+    <p class="muted">Telegramda ham <code>/coordinator</code> buyrug‘i bilan topshiriq bering yoki ochiq kartochkalarni ko‘ring.</p>
     <div class="row drawing-choice">
       <label for="id_drawing">Fayl</label>{{ form.drawing }}{{ form.drawing.errors }}
       <a href="{% url 'documents:upload' %}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Fayl yuklash ↗</a>
@@ -93,17 +100,38 @@
         </select>
       </form>
     </div>
+    <nav class="states" aria-label="Topshiriq holati">
+      <a href="{% querystring state=None card=None page=None %}" {% if not state and not card %}aria-current="page"{% endif %}>Barchasi</a>
+      {% for key,label,total in states %}
+        <a href="{% querystring state=key card=None page=None %}" {% if key == state %}aria-current="page"{% endif %}
+           {% if total and key == 'late' %}class="late"{% endif %}>{{ label }} <b>{{ total }}</b></a>
+      {% endfor %}
+    </nav>
+    <p class="muted acceptance">Qabul muddati 15 daqiqa. Faylli ishni ishchi kompyuter olganda, qolgan ishlarni «Boshlash» bosilganda qabul qayd etiladi.</p>
+    {% if not director_ready %}
+      <p class="tag warn acceptance">Hisobot oluvchi topilmadi. 17:30 dagi jamlanma uchun faol administrator yoki direktor hisobi kerak.</p>
+    {% endif %}
     {% for item in page %}
     <article class="job" id="task-{{ item.pk }}">
       <div class="row spread">
         <div class="row"><span class="tag {% if not item.agent %}warn{% endif %}">{{ item.label }}</span>
           <span class="muted">#{{ item.pk }} · {{ item.created_at|date:"d.m H:i" }}</span></div>
-        {% if item.job %}<span class="tag">{{ item.job.get_status_display }}</span>
+        {% if item.state == "late" %}
+          <span class="tag late">Qabul kechikdi · {{ item.accept_by|date:"d.m H:i" }}</span>
+        {% elif item.state == "waiting" %}
+          <span class="tag">{% if item.job %}Navbatda{% else %}Qabul kutilmoqda{% endif %} · {{ item.accept_by|date:"d.m H:i" }} gacha</span>
+        {% elif item.job %}<span class="tag {% if item.state == 'error' %}late{% elif item.state == 'done' %}done{% endif %}">{{ item.job.get_status_display }}</span>
         {% elif item.finished_at %}<span class="tag done">Tayyor</span>
         {% elif item.busy %}<span class="tag">Bajarilmoqda</span>
         {% elif item.agent %}<span class="muted">Biriktirildi</span>{% endif %}
       </div>
       <h2>{{ item.brief }}</h2>
+      {% if item.state == "late" and item.job %}
+        <span class="muted">Ishchi kompyuter hali faylni olmadi. Ulanish va navbatni tekshiring.</span>
+      {% endif %}
+      {% if item.state == "late" and item.reminded_at %}
+        <span class="muted">Eslatma qayd etildi · {{ item.reminded_at|date:"d.m H:i" }}</span>
+      {% endif %}
       {% if item.finished_at %}
         <div class="output">{{ item.result }}{% if item.job.error %} · {{ item.job.error }}{% endif %}</div>
         {% if item.job.result.summary %}<p>{{ item.job.result.summary }}</p>{% endif %}

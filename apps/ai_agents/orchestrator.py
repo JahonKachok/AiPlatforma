@@ -271,9 +271,9 @@ def _remember(user, lang, text):
 # ---------------------------------------------------------------- Kaznachey / Zavxoz
 
 def _finance(user, lang, text, agent, history):
-    from apps.pult.services import is_boss
+    from apps.accounts.models import can_confirm
 
-    if not is_boss(user):
+    if not can_confirm(user):
         if agent == "quartermaster":  # xodim — zayavka, rahbar tasdiqlaydi
             from .supply import request_from_text
 
@@ -573,6 +573,9 @@ def confirm(user, data, lang="uz"):
     from apps.pult.services import PultError
     from apps.pult.services import is_boss
 
+    from apps.accounts.models import can_confirm
+    if not can_confirm(user):
+        return Reply(t("pd.expired", lang))
     parts = data.split(":")
     if (len(parts) == 4 and parts[0] == "ag" and parts[1] in ("pj", "pp") and user is not None):
         try:

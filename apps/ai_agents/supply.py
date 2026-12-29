@@ -10,6 +10,7 @@ from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
 
+from apps.accounts.models import approval_admins, can_confirm
 from apps.telegram_bot.texts import t
 
 from . import journal, prompts
@@ -34,11 +35,7 @@ def inventory_text(lang="uz", limit=15):
 
 
 def _bosses():
-    from apps.accounts.models import User
-    from apps.pult.services import is_boss
-
-    return [u for u in User.objects.filter(is_active=True).exclude(telegram_chat_id__isnull=True)
-            .exclude(telegram_chat_id="") if is_boss(u)]
+    return approval_admins().exclude(telegram_chat_id__isnull=True).exclude(telegram_chat_id="")
 
 
 def _lang(user):
@@ -83,9 +80,8 @@ def request_from_text(user, text, lang="uz", *, history=None):
         blang = _lang(boss)
         sent += bool(send_message(boss.telegram_chat_id, request_text(req, blang), parse_mode=None,
                                   buttons=decision_buttons(req, blang)))
-    from apps.pult.services import is_boss
 
-    if is_boss(user):  # rahbarning o'zi yozgan bo'lsa — darhol qaror tugmalari
+    if can_confirm(user):  # rahbarning o'zi yozgan bo'lsa — darhol qaror tugmalari
         return Reply(request_text(req, lang), decision_buttons(req, lang))
     return Reply(t("zr.sent", lang, n=req.number) if sent else t("zr.sent_nobody", lang, n=req.number))
 
@@ -113,13 +109,12 @@ def _approve(user, req, lang):
 
 def decide(user, data, lang="uz"):
     """zr:ok:<№> / zr:no:<№> — faqat rahbar."""
-    from apps.pult.services import is_boss
     from apps.telegram_bot.services import send_message
 
     match = re.fullmatch(r"zr:(ok|no):(\d{1,9})", data or "")
     if not match or user is None:
         return Reply(t("pd.expired", lang))
-    if not is_boss(user):
+    if not can_confirm(user):
         return Reply(t("ag.finance_denied", lang))
     with transaction.atomic():
         req = (SupplyRequest.objects.select_for_update().select_related("requested_by")
@@ -160,9 +155,8 @@ def parse_amount(text):
 
 def set_amount(user, number, text, lang="uz"):
     """Rahbar summani yozdi -> zayavka tasdiqlanadi."""
-    from apps.pult.services import is_boss
 
-    if user is None or not is_boss(user):
+    if user is None or not can_confirm(user):
         return Reply(t("ag.finance_denied", lang))
     amount, currency = parse_amount(text)
     if amount is None:
@@ -183,7 +177,7 @@ def open_requests(user, lang="uz"):
 
     if is_boss(user):
         rows = list(SupplyRequest.objects.filter(status=SupplyRequest.Status.NEW).select_related("requested_by")[:10])
-        return [Reply(request_text(r, lang), decision_buttons(r, lang)) for r in rows]
+        return [Reply(request_text(r, lang), decision_buttons(r, lang) if can_confirm(user) else []) for r in rows]
     rows = list(SupplyRequest.objects.filter(requested_by=user).select_related("requested_by")[:10])
     labels = dict(SupplyRequest.Status.choices)
     return [Reply("\n".join(f"№{r.number} · {labels[r.status]} · {r.text[:80]} · {_money(r)}" for r in rows))] if rows else []

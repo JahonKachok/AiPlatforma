@@ -45,6 +45,9 @@ def _is_boss(user):
 def can_undo(user, entry):
     if not entry.can_undo or user is None:
         return False
+    from apps.accounts.models import can_confirm
+    if entry.agent in ("dispatcher", "kpi", "treasurer", "quartermaster") and entry.undo.get("kind") != "memory":
+        return can_confirm(user)
     return _is_boss(user) or entry.user_id == user.pk
 
 

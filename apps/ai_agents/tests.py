@@ -115,13 +115,13 @@ class MonitorTests(TestCase):
         PendingAction.objects.filter(pk=expired.pk).update(created_at=timezone.now() - timedelta(days=2))
         status_url = reverse("ai_agents:office_status")
         stations = {s["key"]: s for s in self.client.get(status_url).json()["stations"]}
-        self.assertEqual(len(stations), 10)
+        self.assertEqual(len(stations), 12)
         self.assertEqual(stations["translator"]["calls"], 2)
         self.assertEqual(stations["quartermaster"]["state"], "waiting")
         self.assertEqual(stations["treasurer"]["pending"], 0)
         self.assertEqual(stations["gost"]["state"], "offline")
         page_url = reverse("ai_agents:office")
-        self.assertContains(self.client.get(page_url), 'data-roster=', count=10)
+        self.assertContains(self.client.get(page_url), 'data-roster=', count=12)
         self.assertContains(self.client.get(page_url, {"team": "office"}), 'id="board-dialog"')
         manager.role = User.Role.DESIGNER
         manager.save(update_fields=["role"])
@@ -164,7 +164,7 @@ class MonitorTests(TestCase):
 
 class FinanceAgentTests(TestCase):
     def setUp(self):
-        self.boss = User.objects.create_user(email="b@example.com", password="x", full_name="Boss", role=User.Role.MANAGER)
+        self.boss = User.objects.create_user(email="b@example.com", password="x", full_name="Boss", role=User.Role.ADMIN)
         self.designer = User.objects.create_user(email="d@example.com", password="x", full_name="Des", role=User.Role.DESIGNER)
         self.project = Project.objects.create(name="Zavod", created_by=self.boss)
         # «Люди» ro'yxatidagi kontragent — Kaznachey uni aniqlashtirmasdan qabul qiladi.
@@ -210,7 +210,7 @@ class FinanceAgentTests(TestCase):
         with mock.patch(ASK) as ask:
             reply = orchestrator.handle(self.designer, "50 dollar to'ladim", "uz")
         ask.assert_not_called()
-        self.assertIn("faqat rahbar", reply.text)
+        self.assertIn("admin", reply.text)
 
     def test_unknown_project_is_asked_back_with_choices(self):
         with mock.patch(ASK, return_value=finance(project="Yo'q loyiha")):
@@ -236,6 +236,16 @@ class FinanceAgentTests(TestCase):
 
 
 class ZavxozReminderTests(TestCase):
+    def test_two_week_notice(self):
+        from datetime import date
+        from .zavxoz import send_payment_reminders
+
+        admin = User.objects.create_user(email="rent@example.org", role=User.Role.ADMIN)
+        AdministrativeExpense.objects.create(category="rent", amount=5000000, currency="UZS", period="month",
+                                             date=date(2026, 11, 20), created_by=admin)
+        self.assertEqual(send_payment_reminders(date(2026, 12, 5)), 0)
+        self.assertEqual(send_payment_reminders(date(2026, 12, 6)), 1)
+
     def test_rent_reminder_three_days_before_once(self):
         from .zavxoz import send_payment_reminders
 
@@ -295,7 +305,7 @@ class LearningTests(TestCase):
     """Agentlarning o'z-o'zini o'rgatishi va Telegram qo'llanmasi (learning.py)."""
 
     def setUp(self):
-        self.boss = User.objects.create_user(email="l@example.com", password="x", full_name="Boss", role=User.Role.MANAGER)
+        self.boss = User.objects.create_user(email="l@example.com", password="x", full_name="Boss", role=User.Role.ADMIN)
         self.project = Project.objects.create(name="Zavod", created_by=self.boss)
         User.objects.create_user(email="otk@example.com", password="x", full_name="o'tkazgich")
 
@@ -422,7 +432,7 @@ class AgentFeedbackFixesTests(TestCase):
         override.enable()
         self.addCleanup(override.disable)
         self.boss = User.objects.create_user(email="fb@example.com", password="x", full_name="Boss F",
-                                             role=User.Role.MANAGER, telegram_chat_id="1")
+                                             role=User.Role.ADMIN, telegram_chat_id="1")
         self.project = Project.objects.create(name="ТЕСТ", created_by=self.boss)
         self.ar = Discipline.objects.create(code="АР", name="Архитектура")  # kirillcha, platformadagi kabi
         section = Section.objects.create(project=self.project, discipline=self.ar, name="АР")

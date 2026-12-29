@@ -91,6 +91,13 @@ window.PULT_REQUESTS = (ctx) => {
       const fBasis = input('rq-basis', 'text', r?.basis || '', { placeholder: 'письмо №… от …, тендер №…', autocomplete: 'off' });
       const fPlace = input('rq-place', 'text', r?.place || '', { placeholder: 'город, область', autocomplete: 'off' });
       const fFolder = input('rq-folder', 'url', r?.folder || '', { placeholder: 'https://drive.google.com/…' });
+      if (!canSign()) Array.from(fStatus.options).forEach(o => {
+        if (['ТКП отправлено', 'Выигран'].includes(o.value)) o.disabled = true;
+      });
+      const spec = el('textarea', 'ctl'); spec.rows = 5; spec.maxLength = 30000;
+      spec.value = r?.specification || ''; spec.placeholder = 'Каждая работа с новой строки';
+      const ai = el('input'); ai.type = 'checkbox';
+      const aiLabel = el('label', 'tp-item'); aiLabel.append(ai, el('span', null, 'Передать текст ТЗ ИИ для анализа'));
       const fTz = input('rq-tz', 'url', r?.tz || '', { placeholder: 'ссылка на ТЗ на Диске' });
       const fNote = el('textarea', 'ctl'); fNote.id = 'rq-note'; fNote.value = r?.note || ''; fNote.rows = 2; fNote.placeholder = 'Что уточнить у заказчика, договорённости, торг';
       const fReason = input('rq-reason', 'text', r?.reason || '', { placeholder: 'почему выиграли / проиграли', autocomplete: 'off' });
@@ -98,7 +105,7 @@ window.PULT_REQUESTS = (ctx) => {
       const lReason = field('Причина выигрыша / проигрыша', fReason, 'full'); const lProj = field('Проект в финансах (после победы)', fProj);
       const syncSt = () => { const s = fStatus.value; lReason.hidden = !['Выигран', 'Проигран', 'Отказались'].includes(s); lProj.hidden = s !== 'Выигран'; }; fStatus.addEventListener('change', syncSt);
       form.append(field('Краткое название', fShort), field('Заказчик', fClient), dlc, field('Объект / название проекта', fTitle, 'full'), field('Статус', fStatus), field('Ответственный у нас', fOwner),
-        field('Дата поступления', fDate), field('Срок подачи ТКП', fDue), field('Вид работ', fKind), dlk, field('Основание (письмо, тендер)', fBasis), field('Место объекта', fPlace), field('Папка на Диске', fFolder), field('ТЗ (ссылка)', fTz, 'full'), field('Примечание', fNote, 'full'), lReason, lProj);
+        field('Дата поступления', fDate), field('Срок подачи ТКП', fDue), field('Вид работ', fKind), dlk, field('Основание (письмо, тендер)', fBasis), field('Место объекта', fPlace), field('Папка на Диске', fFolder), field('ТЗ (ссылка)', fTz, 'full'), field('Текст ТЗ для ТКП-агента', spec, 'full'), aiLabel, field('Примечание', fNote, 'full'), lReason, lProj);
       syncSt(); m.append(form);
       // contacts
       const cBox = el('div', 'rq-contacts'); const cHead = el('div', 'card-h'); cHead.append(el('h4', null, 'Контакты: с кем связываемся'));
@@ -127,17 +134,29 @@ window.PULT_REQUESTS = (ctx) => {
       if (r) { const t = el('button', 'btn', 'Конструктор ТКП'); t.type = 'button'; t.addEventListener('click', () => { close(); openTkp(r.no); }); foot.append(t); }
       const cancel = el('button', 'btn ghost', 'Отмена'); cancel.type = 'button'; cancel.addEventListener('click', close);
       const save = el('button', 'btn primary', r ? 'Сохранить' : 'Создать запрос'); save.type = 'button'; foot.append(cancel, save); m.append(foot);
-      save.addEventListener('click', async () => {
+      const prepare = el('button', 'btn', 'Сохранить и подготовить ТКП'); prepare.type = 'button';
+      foot.insertBefore(prepare, save);
+      const submit = async (withAgent) => {
         if (!fShort.value.trim() && !fTitle.value.trim()) { err.textContent = 'Напишите краткое название или название объекта.'; return; }
-        const set = { short: fShort.value.trim(), client: fClient.value.trim(), title: fTitle.value.trim(), status: fStatus.value, owner: fOwner.value, date: fDate.value || '', due: fDue.value || '', kind: fKind.value.trim(), basis: fBasis.value.trim(), place: fPlace.value.trim(), folder: fFolder.value.trim(), tz: fTz.value.trim(), note: fNote.value.trim(), reason: fReason.value.trim(), project: fProj.value };
+        const set = { short: fShort.value.trim(), client: fClient.value.trim(), title: fTitle.value.trim(), status: fStatus.value, owner: fOwner.value, date: fDate.value || '', due: fDue.value || '', kind: fKind.value.trim(), basis: fBasis.value.trim(), place: fPlace.value.trim(), folder: fFolder.value.trim(), tz: fTz.value.trim(), specification: spec.value.trim(), note: fNote.value.trim(), reason: fReason.value.trim(), project: fProj.value };
         if (set.folder && !/^https:\/\//.test(set.folder)) { err.textContent = 'Ссылка на папку должна начинаться с https://'; return; }
-        save.disabled = true; save.textContent = 'Сохраняю…'; err.textContent = '';
+        prepare.disabled = save.disabled = true; save.textContent = 'Сохраняю…'; err.textContent = '';
         try {
           const contacts = lines.filter((L) => !L.del).map((L) => ({ id: L.c?.id || null, name: L.name.value.trim(), role: L.role.value.trim(), phone: L.phone.value.trim(), email: L.email.value.trim(), tg: L.tg.value.trim(), note: L.note.value.trim() }));
           const out = await apiFetch(API.requests, { no: r?.no || null, version: r?.version ?? null, set, contacts });
-          toast(r ? 'Запрос сохранён' : `Создан запрос ${out.no}`); close(); refreshAll();
-        } catch (e) { err.textContent = e && e.userText ? e.userText : errText(e); save.disabled = false; save.textContent = r ? 'Сохранить' : 'Создать запрос'; }
-      });
+          toast(r ? 'Запрос сохранён' : `Создан запрос ${out.no}`); if (withAgent) {
+            try {
+              const { draft } = await apiFetch(`${API.requests}${encodeURIComponent(out.no)}/draft/`, { use_ai: ai.checked });
+              if (draft.version !== out.version) throw userErr('Запрос изменился. Откройте карточку заново.');
+              close(); refreshAll();
+              return openTkp(out.no, null, { ...set, ...out }, draft);
+            } catch (e) { toast(e.userText || errText(e)); }
+          }
+          close(); refreshAll();
+        } catch (e) { err.textContent = e && e.userText ? e.userText : errText(e); prepare.disabled = save.disabled = false; save.textContent = r ? 'Сохранить' : 'Создать запрос'; }
+      };
+      save.addEventListener('click', () => submit(false));
+      prepare.addEventListener('click', () => submit(true));
     });
   }
 
@@ -365,10 +384,17 @@ window.PULT_REQUESTS = (ctx) => {
   const tkpFileName = (T, signed) => safeName(`Коммерческое предложение №${T.no}_GASTEC-${T.to || T.req}${signed ? '-signed' : ''}`) + '.pdf';
 
   // ---------- TKP builder modal
-  async function openTkp(no, saved) {
-        const r = (S.d.reqs || []).find((x) => x.no === no); if (!r) return toast('Запрос не найден.');
+  async function openTkp(no, saved, prepared, draft) {
+    const r = prepared || (S.d.reqs || []).find((x) => x.no === no); if (!r) return toast('Запрос не найден.');
     if (!S.d.tkplib) return toast('Справочник ТКП ещё загружается.');
     let T = newTkp(r);
+    if (draft) {
+      const chosen = new Set(draft.items.map(x => x.catalog));
+      const library = tkpLib().items;
+      const rest = T.items.filter((x, i) => !chosen.has(library[i].pk)).map(x => ({ ...x, on: false }));
+      T.items = [...draft.items.map((x, i) => ({ ...x, id: 'A' + i })), ...rest];
+      T.vatRate = draft.vatRate; T.pay = draft.pay; T.cur = 'сум';
+    }
     if (saved) {
       let o = null; try { o = (await apiFetch(`${API.requests}offers/${saved.id}/`)).data; } catch (e) { return toast(errText(e)); }
       if (o && Array.isArray(o.items)) T = { ...T, ...o, ver: Number(saved.ver) || 1 }; else toast('Сохранённое ТКП не прочиталось, открыт новый шаблон.');
@@ -383,6 +409,13 @@ window.PULT_REQUESTS = (ctx) => {
       const inp = (k, ph, type = 'text') => { const i = el('input', 'ctl'); i.type = type; i.value = T[k] ?? ''; if (ph) i.placeholder = ph; return bind(i, k); };
       const ta = (k, rows = 2, ph) => { const i = el('textarea', 'ctl'); i.rows = rows; i.value = T[k] ?? ''; if (ph) i.placeholder = ph; return bind(i, k); };
       const chk = (obj, key, label, after, raw) => { const l = el('label', 'tp-item'); const c = el('input'); c.type = 'checkbox'; c.checked = !!obj[key]; c.addEventListener('change', () => { obj[key] = c.checked; if (after) after(); upd(); }); l.append(c, raw ? elR('span', null, label) : el('span', null, label)); return l; };
+      if (draft) {
+        const info = sec(draft.ai ? 'ТКП-агент · анализ ИИ' : 'ТКП-агент · справочник');
+        draft.warnings.forEach(msg => info.append(elR('p', 'err', msg)));
+        if (draft.questions.length) info.append(el('b', null, 'Вопросы заказчику'));
+        draft.questions.forEach(msg => info.append(elR('p', 'note', '• ' + msg)));
+      }
+      if (!canSign()) left.append(el('p', 'note', 'Утвердить ТКП может администратор.'));
       // 1. шапка
       const s1 = sec('1. Шапка и объект'); const f1 = el('div', 'form');
       f1.append(field('№ ТКП', inp('no')), field('Дата', inp('date', '', 'date')), field('Кому (организация)', inp('to', 'ООО «…»')), field('Кому (должность, ФИО — необязательно)', inp('toPerson', 'Директору … И.И. Иванову')),
@@ -458,7 +491,7 @@ window.PULT_REQUESTS = (ctx) => {
       const foot = el('div', 'modal-foot tkp-foot'); const sumLine = el('span', 'note tkp-sum'); const err = el('span', 'err');
       const bPdf = el('button', 'btn', 'Скачать PDF'); bPdf.type = 'button';
       const bSig = el('button', 'btn', 'PDF с подписью и печатью'); bSig.type = 'button'; bSig.hidden = !canSign();
-      const bSave = el('button', 'btn primary', 'Сохранить ТКП в реестр'); bSave.type = 'button';
+      const bSave = el('button', 'btn primary', 'Утвердить ТКП'); bSave.hidden = !canSign(); bSave.type = 'button';
       const bClose = el('button', 'btn ghost', 'Закрыть'); bClose.type = 'button'; bClose.addEventListener('click', close);
       foot.append(sumLine, err, bClose, bPdf, bSig, bSave); m.append(foot);
       const busy = async (btn, label, fn) => { const t0 = btn.textContent; btn.disabled = true; btn.textContent = label; err.textContent = ''; try { await fn(); } catch (e) { err.textContent = e && e.userText ? e.userText : 'Ошибка: ' + (e.message || e); } finally { btn.disabled = false; btn.textContent = t0; } };
@@ -466,8 +499,9 @@ window.PULT_REQUESTS = (ctx) => {
       bSig.addEventListener('click', () => busy(bSig, 'Готовлю…', async () => { const bytes = await tkpPdfBytes(tkpModel(T)); openSign({ bytes, name: tkpFileName(T, false), fio: T.signer.fio }); }));
       bSave.addEventListener('click', () => busy(bSave, 'Сохраняю…', async () => {
         const M = tkpModel(T); const C = M.C; if (!C.total) throw userErr('Нет суммы: отметьте позиции с ценой или введите сумму вручную.');
-        const out = await apiFetch(`${API.requests}${encodeURIComponent(r.no)}/offers/`, { data: T, text: priceSentence(T, C).replace(/\.$/, '') });
-        toast(`ТКП №${T.no} сохранено, версия ${out.ver}`); refreshAll();
+        if (!window.confirm(`Утвердить ТКП №${T.no}?\n${sumText()}\n${T.pay}\nЗаказчику ничего не отправляется.`)) return;
+        const out = await apiFetch(`${API.requests}${encodeURIComponent(r.no)}/offers/`, { version: r.version, data: T, text: priceSentence(T, C).replace(/\.$/, '') });
+        toast(`ТКП №${T.no} сохранено, версия ${out.ver}`); close(); refreshAll();
       }));
       upd();
     });

@@ -5,6 +5,20 @@ from celery import shared_task
 logger = logging.getLogger(__name__)
 
 
+@shared_task
+def check_agent_acceptance():
+    from .supervision import remind_unaccepted
+
+    return remind_unaccepted()
+
+
+@shared_task
+def coordinator_digest():
+    from .supervision import daily_digest
+
+    return daily_digest()
+
+
 @shared_task(bind=True, max_retries=3, default_retry_delay=300)
 def run_deadline_agent(self):
     """Kunlik AI muddat-nazorati agenti: kechikkan/yaqinlashgan vazifalarni
@@ -38,7 +52,7 @@ def run_deadline_agent(self):
 @shared_task
 def remind_office_payments():
     """Zavxoz: takrorlanuvchi ofis to'lovlari (ijara, maosh, kommunal, soliq)
-    navbatdagi sanasidan 3 kun oldin va o'sha kuni moliya rollariga eslatma."""
+    navbatdagi sanasidan 14 va 3 kun oldin va o'sha kuni moliya rollariga eslatma."""
     from .zavxoz import send_payment_reminders
 
     return send_payment_reminders()
@@ -51,3 +65,9 @@ def ask_kpi_approval():
     from .control import ask_kpi_approval as run
 
     return run()
+
+
+@shared_task
+def remind_tkp_deadlines():
+    from .tkp import remind
+    return remind()

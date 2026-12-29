@@ -188,9 +188,17 @@ def api_request_save(request, body):
 
 @require_POST
 @api
+def api_tkp_draft(request, body, number):
+    from apps.ai_agents.tkp import draft
+
+    return {"draft": draft(request.user, number, use_ai=body.get("use_ai") is True)}
+
+
+@require_POST
+@api
 def api_offer_save(request, body, number):
     offer = inquiries.save_offer(request.user, number, body)
-    return {"id": offer.pk, "ver": offer.version}
+    return {"id": offer.pk, "ver": offer.version, "version": offer.request.version}
 
 
 @never_cache

@@ -107,7 +107,9 @@
       <div><dt>{% trans "Provider" %}</dt><dd>{{ provider|default:"—" }}</dd></div>
       <div><dt>{% trans "Last run" %}</dt><dd>{{ last_run.created_at|date:"d.m.Y H:i"|default:"—" }}</dd></div>
     </dl>
-    <form method="post" action="{% url 'ai_agents:run_deadline' %}">{% csrf_token %}<button type="submit" class="btn btn-primary btn-md">{% trans "Run now" %}</button></form>
+    {% if can_confirm %}
+      <form method="post" action="{% url 'ai_agents:run_deadline' %}">{% csrf_token %}<button type="submit" class="btn btn-primary btn-md">{% trans "Run now" %}</button></form>
+    {% endif %}
     {% if last_run.response %}<h3>{% trans "Latest report" %}</h3><pre>{{ last_run.response }}</pre>{% endif %}
   </details>
 </div>

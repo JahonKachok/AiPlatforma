@@ -1,6 +1,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const root = $("office"), panel = $("employee-panel"), board = $("board-dialog"), dialog = $("form-dialog");
+  const editable = Boolean(root.dataset.action);
   let state = JSON.parse($("office-data").textContent), selected = null, tab = "today";
   let editing = null, changes = 0, pendingRequests = 0, noticeTimer;
   const generating = new Set();
@@ -129,6 +130,11 @@
     row.append(el("span","Lid №"+l.id+" · "+employee(l.employee_id).name,"meta"),el("p",l.brief));
     if(l.price!==null) row.append(el("small",l.price.toLocaleString("uz")+" so‘m"));
     const reply=state.tasks.find(t=>t.lead===l.id && t.employee==="sales");
+    if(!editable) {
+      row.append(el("small",leadStates[l.status]));
+      if(reply?.body) row.append(el("p",reply.body,"result-body"));
+      return row;
+    }
     const actions=group(statusSelect("lead",l,leadStates));
     if(!reply) actions.append(btn("Javob tayyorla",async ()=>{
       const id=await post("task-add",{employee:"sales",lead:l.id,brief:l.brief});
@@ -154,6 +160,10 @@
   function taskRow(t,controls=false) {
     const row=el("article",undefined,"entry");row.dataset.task=t.id;
     row.append(el("span",employee(t.employee).name+" · "+taskStates[t.status],"meta"),el("p",t.brief));
+    if(!editable) {
+      if(t.body) row.append(el("p",t.body,"result-body"));
+      return row;
+    }
     const actions=group();
     if(t.body) {
       row.append(el("p",t.body,"result-body"));
@@ -171,9 +181,11 @@
     if(!selected) return;
     const e=employee(selected), here=$("employee-content");
     here.replaceChildren(el("span",e.role,"eyebrow"),el("h2",e.name),el("p",e.description,"sub"));
-    const actions=group(btn("Topshiriq berish",()=>showForm("task",{employee:e.key,run:true}),"primary"));
-    if(e.key==="sales") actions.prepend(btn("Lid qo‘shish",()=>showForm("lead",{employee:e.key})));
-    here.append(actions);
+    if(editable) {
+      const actions=group(btn("Topshiriq berish",()=>showForm("task",{employee:e.key,run:true}),"primary"));
+      if(e.key==="sales") actions.prepend(btn("Lid qo‘shish",()=>showForm("lead",{employee:e.key})));
+      here.append(actions);
+    }
     const own=state.tasks.filter(t=>t.employee===e.key);
     here.append(el("h3","Joriy topshiriqlar"));
     list(here,own.filter(t=>t.status!=="ready"),t=>taskRow(t),"Hozircha ochiq topshiriq yo‘q.");
@@ -198,10 +210,12 @@
       }
       here.append(stats);
     }
-    const actions=group();
-    if(tab!=="tasks") actions.append(btn("Lid qo‘shish",()=>showForm("lead",{employee:"sales"}),"primary"));
-    if(tab!=="leads") actions.append(btn("Vazifa qo‘shish",()=>showForm("task")));
-    here.append(actions);
+    if(editable) {
+      const actions=group();
+      if(tab!=="tasks") actions.append(btn("Lid qo‘shish",()=>showForm("lead",{employee:"sales"}),"primary"));
+      if(tab!=="leads") actions.append(btn("Vazifa qo‘shish",()=>showForm("task")));
+      here.append(actions);
+    }
     if(tab==="leads") list(here,state.leads,leadRow,"Hali lidlar yo‘q.");
     if(tab==="tasks") list(here,state.tasks,t=>taskRow(t,true),"Hali vazifalar yo‘q.");
   }

@@ -4,12 +4,13 @@ import re
 from datetime import datetime, timedelta
 from html import unescape
 
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.html import strip_tags
 
-from apps.accounts.models import User
+from apps.accounts.models import User, can_confirm
 from apps.documents.models import Document
 from apps.documents.services import file_basename
 from apps.projects.permissions import visible_projects_for
@@ -167,6 +168,8 @@ def _lock_owner(owner):
 
 @transaction.atomic
 def assign(owner, batch, items, *, project=None, due_at=None):
+    if not can_confirm(owner):
+        raise PermissionDenied
     _lock_owner(owner)
     mine = AgentAssignment.objects.filter(owner=owner)
     replay = list(mine.filter(batch=batch).order_by("position"))
@@ -278,6 +281,8 @@ def busy(item):
 
 
 def execute(item, data):
+    if not can_confirm(item.owner):
+        raise PermissionDenied
     if not item.agent or item.finished_at or busy(item):
         raise ValueError("Topshiriq holati o‘zgardi. Sahifani yangilang.")
     stamp = timezone.now()
@@ -365,10 +370,7 @@ def _queue_file(user, batch, index, key, text, document, kind, due_at):
 
 def run_batch(user, batch, items, document=None, use_ai=False, *, project=None, due_at=None):
     """Only explicitly selected file jobs are persisted; reports stay in the response."""
-    from apps.pult.services import is_boss
-    from django.core.exceptions import PermissionDenied
-
-    if not is_boss(user):
+    if not can_confirm(user):
         raise PermissionDenied
     if document and project and document.project_id != project.pk:
         raise ValueError("Qaysi faylni ishlatamiz? Ko‘rsatilgan loyihadan hujjat tanlang.")

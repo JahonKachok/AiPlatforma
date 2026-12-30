@@ -75,6 +75,8 @@ def review_view(user, lang="uz"):
     from apps.pult.models import TaskWorkflow, WorkflowStatus as WS
     from apps.pult.services import effective_status
 
+    if not can_confirm(user):
+        return [Reply(t("ctl.review_empty", lang))]
     out = []
     for wf in (TaskWorkflow.objects.filter(status__in=(WS.REVIEW, WS.DAYS_PROPOSED, WS.APPROVAL))
                .select_related("task", "task__assignee", "task__project").order_by("updated_at")):
@@ -82,10 +84,10 @@ def review_view(user, lang="uz"):
             break
         status = effective_status(wf.task, wf)
         if status == WS.APPROVAL:
-            if (user.telegram_chat_id or "").isdecimal() and _boss(user):
+            if (user.telegram_chat_id or "").isdecimal():
                 out.extend(Reply(text, keyboard) for text, keyboard in messages(wf, user, lang))
             continue
-        if status not in ("На проверке", "На согласовании") or not _boss(user):
+        if status not in ("На проверке", "На согласовании"):
             continue
         who = wf.task.assignee.full_name if wf.task.assignee else "—"
         extra = ""

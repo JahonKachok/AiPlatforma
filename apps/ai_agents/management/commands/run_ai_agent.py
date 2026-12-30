@@ -10,7 +10,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--send",
             action="store_true",
-            help="Hisobotni chop etish bilan birga admin/rahbarlarga bildirishnoma sifatida yuborish.",
+            help="Hisobotni chop etish bilan birga administratorlarga bildirishnoma sifatida yuborish.",
         )
 
     def handle(self, *args, **options):
@@ -41,12 +41,10 @@ class Command(BaseCommand):
         self.stdout.write(report)
 
         if options["send"]:
-            from apps.accounts.models import User
+            from apps.ai_agents.supervision import report_recipients
             from apps.notifications.services import notify_user
 
-            recipients = User.objects.filter(
-                role__in=[User.Role.ADMIN, User.Role.MANAGER], is_active=True
-            )
+            recipients = report_recipients()
             for user in recipients:
                 notify_user(user, "deadline", "AI: Muddatlar bo'yicha kunlik hisobot", report, link="/tasks/")
             self.stdout.write(self.style.SUCCESS(f"\n{recipients.count()} ta foydalanuvchiga yuborildi."))

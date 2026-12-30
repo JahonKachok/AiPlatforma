@@ -8,7 +8,7 @@ from django.db.models import Case, Count, Q, Value, When
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.accounts.models import User, approval_admins
+from apps.accounts.models import User, approval_admins, can_confirm
 from apps.notifications.services import notify_user
 from apps.worker.models import JobStatus
 
@@ -93,13 +93,13 @@ def schedule_status(now):
 
 
 def report_recipients():
+    admins = approval_admins()
     email = settings.GASTEC_DIRECTOR_EMAIL.strip()
     if email:
-        selected = User.objects.filter(is_active=True, email__iexact=email,
-                                       role__in=(User.Role.ADMIN, User.Role.MANAGER))
+        selected = admins.filter(email__iexact=email)
         if selected.exists():
             return selected
-    return approval_admins()
+    return admins
 
 
 def _notify(user, title, text, link=None):
@@ -131,7 +131,7 @@ def remind_unaccepted():
             text = f"{agent} · {elapsed} daqiqadan beri qabul qilinmadi."
             advice = ("Ishchi kompyuter ulanishini va fayllar navbatini tekshiring." if item.job_id else
                       "Kartochkani ochib, ishni boshlang yoki boshqa agentni tanlang.")
-            if item.owner.is_active and (item.owner.is_superuser or item.owner.role in (User.Role.ADMIN, User.Role.MANAGER)):
+            if can_confirm(item.owner):
                 link = reverse("ai_agents:coordinator") + f"?card={pk}#task-{pk}"
                 _notify(item.owner, title, f"{text}\n{advice}", link)
             for boss in recipients:

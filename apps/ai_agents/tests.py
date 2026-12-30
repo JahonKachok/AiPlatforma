@@ -48,13 +48,28 @@ class RouteTests(TestCase):
 
 
 class MonitorTests(TestCase):
+    def test_manager_has_read_only_agent_office_and_dashboard(self):
+        from django.urls import reverse
+
+        viewer = User.objects.create_user(email="office-viewer@example.test", role=User.Role.MANAGER)
+        self.client.force_login(viewer)
+        page = self.client.get(reverse("ai_agents:office"), {"team": "office"})
+        self.assertContains(page, 'id="board-dialog"')
+        self.assertNotContains(page, "data-action=")
+        self.assertEqual(self.client.get(reverse("ai_agents:office_data")).status_code, 200)
+        self.assertNotContains(self.client.get(reverse("ai_agents:dashboard")), reverse("ai_agents:run_deadline"))
+        self.assertEqual(self.client.post(reverse("ai_agents:run_deadline")).status_code, 403)
+        for action in ("lead-add", "task-add", "generate", "task-status", "lead-status", "result-edit"):
+            url = reverse("ai_agents:office_action", args=[action])
+            self.assertEqual(self.client.post(url, {"id": 1}).status_code, 403)
+
     @override_settings(AI_OFFICE_API_KEY="unit-test-key", AI_OFFICE_MODEL="test-model")
     def test_office_provider_stays_server_side_and_does_not_invent_a_price(self):
         from django.urls import reverse
         from .models import OfficeLead, OfficeResult, OfficeTask
 
-        manager = User.objects.create_user(email="ai-office@example.test", role=User.Role.MANAGER)
-        self.client.force_login(manager)
+        admin = User.objects.create_user(email="ai-office@example.test", role=User.Role.ADMIN)
+        self.client.force_login(admin)
         lead = OfficeLead.objects.create(employee_id="sales", brief="Aziza ingliz tili kursining narxini so‘radi")
         task = OfficeTask.objects.create(employee_id="sales", lead=lead, brief="Javob tayyorla")
         url = reverse("ai_agents:office_action", args=["generate"])
@@ -73,8 +88,8 @@ class MonitorTests(TestCase):
         from django.urls import reverse
         from .models import OfficeLead, OfficeResult, OfficeTask
 
-        manager = User.objects.create_user(email="team@example.test", role=User.Role.MANAGER)
-        self.client.force_login(manager)
+        admin = User.objects.create_user(email="team@example.test", role=User.Role.ADMIN)
+        self.client.force_login(admin)
 
         def post(action, **values):
             return self.client.post(reverse("ai_agents:office_action", args=[action]), values)
@@ -96,8 +111,8 @@ class MonitorTests(TestCase):
         post("lead-status", id=lead_id, status="contacted")
         self.assertEqual(OfficeResult.objects.get(task_id=task_id).body, "Tahrirlangan javob")
         self.assertEqual(OfficeLead.objects.get(pk=lead_id).status, "contacted")
-        manager.role = User.Role.DESIGNER
-        manager.save(update_fields=["role"])
+        admin.role = User.Role.DESIGNER
+        admin.save(update_fields=["role"])
         self.assertEqual(post("lead-add", employee="sales", brief="Test").status_code, 403)
 
     def test_office_status_groups_activity_and_restricts_access(self):

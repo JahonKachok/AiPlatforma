@@ -28,7 +28,7 @@ def coordinator_digest():
 @shared_task(bind=True, max_retries=3, default_retry_delay=300)
 def run_deadline_agent(self):
     """Kunlik AI muddat-nazorati agenti: kechikkan/yaqinlashgan vazifalarni
-    tahlil qilib, admin va rahbarlarga hisobot yuboradi."""
+    tahlil qilib, administratorlarga hisobot yuboradi."""
     from .supervision import report_recipients
     from apps.notifications.services import notify_user
 

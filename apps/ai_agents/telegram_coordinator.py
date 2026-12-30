@@ -7,6 +7,7 @@ from django.db.models import OuterRef, Subquery
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.accounts.models import can_confirm
 from apps.documents.models import DocumentVersion
 from apps.documents.services import file_basename
 from apps.pult.services import is_boss
@@ -51,6 +52,8 @@ def _card(item, note):
         text += f"\n{label_due} · {timezone.localtime(item.due_at):%d.%m.%Y %H:%M}"
     if item.job_id:
         return Reply(text + "\n" + item.job.get_status_display())
+    if not can_confirm(item.owner):
+        return Reply(text)
     if item.finished_at or coordinator.busy(item):
         return Reply(text + ("\nYakunlangan" if item.finished_at else "\nJarayonda"))
     if not item.agent:
@@ -86,7 +89,10 @@ def handle(user, text, chat_id, message_id):
     if not text:
         cards = supervision.tracked(AgentAssignment.objects.filter(owner=user), timezone.now())
         cards = cards.exclude(state__in=("done", "error")).select_related("job", "project").order_by("assigned_at")
-        return [Reply(GUIDE)] + [_card(c, supervision.STATES[c.state]) for c in cards[:10]]
+        intro = GUIDE if can_confirm(user) else "Ko‘rish rejimi. Topshiriqlarni faqat administrator boshqaradi."
+        return [Reply(intro)] + [_card(c, supervision.STATES[c.state]) for c in cards[:10]]
+    if not can_confirm(user):
+        return [Reply("Koordinatorga topshiriq berish faqat administrator uchun ochiq.")] if explicit else None
     try:
         text, project, due_at = coordinator.parse_brief(user, text)
         items = coordinator.plan(text)
@@ -119,7 +125,7 @@ def handle(user, text, chat_id, message_id):
 
 
 def callback(user, data, chat_id):
-    if not user or not is_boss(user) or user.telegram_chat_id != str(chat_id) or not str(chat_id).isdecimal():
+    if not can_confirm(user) or user.telegram_chat_id != str(chat_id) or not str(chat_id).isdecimal():
         return [Reply(DENIED)]
     stale = [Reply("Kartochka o‘zgardi. /coordinator orqali yangilang.")]
     file_match = re.fullmatch(r"co:([pgnt]):([0-9]{1,18}):([a-f0-9]{32})(?::(ru|en|zh))?", data)

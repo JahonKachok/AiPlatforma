@@ -78,7 +78,7 @@ class AgentWorkflowTests(PultTestBase):
 
     @override_settings(GASTEC_ACCOUNTANT_EMAIL="finance@example.com")
     @patch("apps.telegram_bot.services.send_message", return_value=True)
-    def test_accountant_approval_is_bound_to_recipient(self, send):
+    def test_payment_requires_two_distinct_active_admins_when_configured(self, send):
         from apps.accounts.models import User
         from apps.finance.models import AdministrativeExpense
         from . import orchestrator
@@ -87,10 +87,24 @@ class AgentWorkflowTests(PultTestBase):
                                             full_name="Anna", telegram_chat_id="710")
         SupplyRequest.objects.create(number=1, requested_by=self.worker, text="Paper", amount=1000)
         supply.decide(self.boss, "zr:ok:1")
+        send.assert_not_called()
+        self.assertFalse(AdministrativeExpense.objects.exists())
+        reviewer.role = User.Role.ADMIN
+        reviewer.save(update_fields=["role"])
+        supply.decide(reviewer, "zr:ok:1")
+        send.assert_not_called()
+        self.assertFalse(AdministrativeExpense.objects.exists())
+        supply.decide(self.boss, "zr:ok:1")
         self.assertFalse(AdministrativeExpense.objects.exists())
         button = send.call_args.kwargs["buttons"][0][0][1]
         orchestrator.confirm(self.worker, button)
+        orchestrator.confirm(self.boss, button)
+        reviewer.role = User.Role.FINANCE
+        reviewer.save(update_fields=["role"])
+        orchestrator.confirm(reviewer, button)
         self.assertFalse(AdministrativeExpense.objects.exists())
+        reviewer.role = User.Role.ADMIN
+        reviewer.save(update_fields=["role"])
         orchestrator.confirm(reviewer, button)
         orchestrator.confirm(reviewer, button)
         self.assertEqual(AdministrativeExpense.objects.count(), 1)

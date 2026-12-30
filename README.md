@@ -48,9 +48,13 @@ python manage.py setup_pult_periodic_tasks  # 08:30 task summary, 17:30 coordina
 python manage.py drive_sync --schedule  # every 30 min: upload revisions that are not on Google Drive yet
 ```
 
+For local Coordinator and Dispatcher checks only, run `python manage.py setup_pult_periodic_tasks --daily-control`. The Windows development launcher also registers the 08:00 deadline agent. Times use the platform time zone.
+
 ### AI agents (Claude)
 
-The deadline-control AI agent (`apps/ai_agents`) summarizes overdue/upcoming tasks with Claude and notifies admins/managers. Set `ANTHROPIC_API_KEY` in `.env` (key from https://console.anthropic.com); without it, agents are silently skipped.
+Only active admins and superusers can submit Coordinator work, assign or run agents, confirm deadlines, or approve agent proposals. Managers retain read access to their own Coordinator history. `GASTEC_DIRECTOR_EMAIL` selects an active approval admin for escalations and reports. If the address is missing or ineligible, all active approval admins receive them. For dual financial approval, `GASTEC_ACCOUNTANT_EMAIL` must identify a different active admin with a linked Telegram account. An invalid second reviewer blocks posting.
+
+The deadline-control AI agent (`apps/ai_agents`) summarizes overdue/upcoming tasks with Claude and notifies active administrators. Set `ANTHROPIC_API_KEY` in `.env` (key from https://console.anthropic.com); without it, agents are silently skipped.
 
 ```bash
 python manage.py run_ai_agent            # manual test run (prints the report; --send also notifies)

@@ -10,8 +10,10 @@ Push-Location -LiteralPath $PSScriptRoot
 try {
     & $python manage.py migrate --check
     if ($LASTEXITCODE -ne 0) { throw "Avval python manage.py migrate buyrug'ini bajaring." }
-    & $python manage.py setup_pult_periodic_tasks --coordinator-only
-    if ($LASTEXITCODE -ne 0) { throw "Koordinator jadvalini sozlab bo'lmadi." }
+    & $python manage.py setup_pult_periodic_tasks --daily-control
+    if ($LASTEXITCODE -ne 0) { throw "Koordinator va Dispetcher jadvalini sozlab bo'lmadi." }
+    & $python manage.py setup_ai_periodic_tasks
+    if ($LASTEXITCODE -ne 0) { throw "Muddat nazorati jadvalini sozlab bo'lmadi." }
 } finally {
     Pop-Location
 }

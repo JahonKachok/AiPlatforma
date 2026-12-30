@@ -614,9 +614,6 @@ def confirm(user, data, lang="uz"):
 
     from apps.accounts.models import can_confirm
     if not can_confirm(user):
-        if user and user.is_active and user.role == user.Role.FINANCE:
-            from .accounting import countersign
-            return countersign(user, data, lang)
         return Reply(t("pd.expired", lang))
     parts = data.split(":")
     if (len(parts) == 4 and parts[0] == "ag" and parts[1] in ("pj", "pp") and user is not None):
@@ -637,6 +634,9 @@ def confirm(user, data, lang="uz"):
         pk=key, user=user, done_at__isnull=True,
         created_at__gte=timezone.now() - PENDING_TTL,
     )
+    if available.filter(kind="finance_review").exists():
+        from .accounting import countersign
+        return countersign(user, data, lang)
     try:
         with transaction.atomic():
             if not available.update(done_at=timezone.now()):

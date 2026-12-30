@@ -26,12 +26,17 @@ class Command(BaseCommand):
     help = "Pult eslatmalarini (kunlik hisobot, qaror kutayotganlar, trevoga) Celery Beat'da idempotent ro'yxatdan o'tkazadi."
 
     def add_arguments(self, parser):
-        parser.add_argument("--coordinator-only", action="store_true",
-                            help="Faqat Koordinatorning qabul nazorati va kunlik hisobotini sozlash.")
+        scope = parser.add_mutually_exclusive_group()
+        scope.add_argument("--coordinator-only", action="store_true",
+                           help="Faqat Koordinatorning qabul nazorati va kunlik hisobotini sozlash.")
+        scope.add_argument("--daily-control", action="store_true",
+                           help="Koordinator va Dispetcherning kundalik nazoratini sozlash.")
 
     def handle(self, *args, **options):
         for name, task_path, minute, hour, label, *day in TASKS:
             if options["coordinator_only"] and not name.startswith("coordinator_"):
+                continue
+            if options["daily_control"] and not (name.startswith("coordinator_") or task_path.startswith("apps.pult.tasks.")):
                 continue
             schedule, _created = CrontabSchedule.objects.get_or_create(
                 minute=minute, hour=hour, day_of_week=day[1] if len(day) > 1 else "*", day_of_month=day[0] if day else "*", month_of_year="*",

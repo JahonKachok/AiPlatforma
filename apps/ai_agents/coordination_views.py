@@ -43,13 +43,16 @@ class BatchForm(forms.Form):
 
 @role_required("admin", "manager")
 def board(request):
+    allowed = can_confirm(request.user)
+    if request.method == "POST" and not allowed:
+        raise PermissionDenied
     mine = AgentAssignment.objects.filter(owner=request.user)
     results = []
     initial = {"batch": uuid.uuid4()}
     word_only = request.method == "GET" and request.GET.get("word") == "1"
     if word_only:
         initial["brief"] = "Word faylini PDFga o‘tkaz."
-    elif request.method == "GET" and request.GET.get("example") == "1":
+    elif allowed and request.method == "GET" and request.GET.get("example") == "1":
         initial["brief"] = Path(__file__).with_name("example_uz.txt").read_text(encoding="utf-8")
         results = coordinator.run_batch(request.user, initial["batch"], coordinator.plan(initial["brief"]))
     form = BatchForm(request.POST if request.method == "POST" else None, user=request.user, initial=initial)
@@ -118,7 +121,7 @@ def board(request):
         item.accept_by = item.assigned_at + supervision.ACCEPT_WITHIN
         item.action = coordinator.ACTIONS.get(item.agent)
         item.busy = coordinator.busy(item) and not item.finished_at
-        if not item.finished_at and item.agent in coordinator.FILE_AGENTS:
+        if allowed and not item.finished_at and item.agent in coordinator.FILE_AGENTS:
             kinds = coordinator.file_kinds(item.agent, item.brief)
             item.online = bool(available.intersection(kinds))
             item.documents = [doc for doc in docs if (not item.project_id or doc.project_id == item.project_id) and any(
@@ -128,7 +131,7 @@ def board(request):
         "ai_ready": services.is_configured(),
         "director_ready": supervision.report_recipients().exists(), "schedules": supervision.schedule_status(now),
         "state": state, "states": [(k, label, counts.get(k, 0)) for k, label in supervision.STATES.items()],
-        "card": card, "overdue_count": overdue_count, "can_confirm": can_confirm(request.user),
+        "card": card, "overdue_count": overdue_count, "can_confirm": allowed,
     })
 
 
@@ -137,7 +140,7 @@ def board(request):
 def update(request, pk):
     item = get_object_or_404(AgentAssignment, owner=request.user, pk=pk)
     action = request.POST.get("action")
-    if action == "deadline" and not can_confirm(request.user):
+    if not can_confirm(request.user):
         raise PermissionDenied
     try:
         if action == "deadline":

@@ -603,10 +603,13 @@ class ReminderTests(PultTestBase):
         from apps.notifications.models import Notification
 
         from .tasks import DIGEST_TITLE, digest_pending_decisions
+        manager = User.objects.create_user(email="readonly@example.test", role=User.Role.MANAGER)
         self.wf.status = "На проверке"
         save_workflow(self.task, self.wf)
         digest_pending_decisions()
-        self.assertTrue(Notification.objects.filter(user=self.boss, title=DIGEST_TITLE).exists())
+        digest_pending_decisions()
+        self.assertEqual(Notification.objects.filter(user=self.boss, title=DIGEST_TITLE).count(), 1)
+        self.assertFalse(Notification.objects.filter(user=manager, title=DIGEST_TITLE).exists())
         self.assertFalse(Notification.objects.filter(user=self.worker, title=DIGEST_TITLE).exists())
 
 class CipherRuleTests(PultTestBase):

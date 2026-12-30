@@ -21,7 +21,7 @@ from .tasks import check_agent_acceptance, coordinator_digest
 @override_settings(GASTEC_DIRECTOR_EMAIL="director@example.org")
 class SupervisionTests(TestCase):
     def setUp(self):
-        self.boss = User.objects.create_user(email="director@example.org", role="manager", full_name="Director")
+        self.boss = User.objects.create_user(email="director@example.org", role="admin", full_name="Director")
         self.owner = User.objects.create_user(email="admin@example.org", role="admin", full_name="Admin")
         self.now = timezone.now()
         self.url = reverse("ai_agents:coordinator")
@@ -121,13 +121,29 @@ class SupervisionTests(TestCase):
         job.save()
         self.assertEqual(self.client.get(self.url, {"state": "overdue"}).context["overdue_count"], 0)
 
+    def test_manager_email_does_not_grant_escalations_or_digest(self):
+        self.boss.role = User.Role.MANAGER
+        self.boss.save(update_fields=["role"])
+        self.assertEqual(list(supervision.report_recipients()), [self.owner])
+        self.card(owner=self.boss)
+        self.assertEqual(self.check(), 1)
+        self.notify.assert_called_once()
+        self.assertEqual(self.notify.call_args.args[0], self.owner)
+        self.notify.reset_mock()
+        with self.captureOnCommitCallbacks(execute=True):
+            coordinator_digest()
+        self.notify.assert_called_once()
+        self.assertEqual(self.notify.call_args.args[0], self.owner)
+
     def test_deadline_confirmation_owner_and_closed_card(self):
         item = self.card()
         url = reverse("ai_agents:assignment", args=[item.pk])
         payload = {"action": "deadline", "deadline": "2099-01-01T14:30"}
         self.client.force_login(self.boss)
         self.assertEqual(self.client.post(url, payload).status_code, 404)
-        other = self.card(owner=self.boss)
+        manager = User.objects.create_user(email="deadline-viewer@example.org", role="manager")
+        other = self.card(owner=manager)
+        self.client.force_login(manager)
         self.assertEqual(self.client.post(reverse("ai_agents:assignment", args=[other.pk]), payload).status_code, 403)
         self.client.force_login(self.owner)
         self.client.post(url, payload)
@@ -167,6 +183,8 @@ class SupervisionTests(TestCase):
 
     @override_settings(GASTEC_DIRECTOR_EMAIL="")
     def test_admin_receives_digest_when_director_unset(self):
+        self.boss.is_active = False
+        self.boss.save(update_fields=["is_active"])
         self.card()
         self.assertEqual(self.check(), 1)
         self.notify.assert_called_once()
@@ -223,6 +241,15 @@ class SupervisionTests(TestCase):
         self.notify.assert_called_once()
         self.assertEqual(CoordinatorRun.objects.get(name=entry.name).finished_at, due)
 
+    def test_daily_control_registers_dispatcher_without_other_workflows(self):
+        call_command("setup_pult_periodic_tasks", daily_control=True, verbosity=0)
+        jobs = PeriodicTask.objects.filter(enabled=True).select_related("crontab")
+        self.assertEqual({j.name: (j.crontab.hour, j.crontab.minute) for j in jobs}, {
+            "coordinator_acceptance": ("*", "*"), "coordinator_daily": ("17", "30"),
+            "pult_pending_decisions_digest": ("8", "30"), "pult_morning_tasks": ("9", "0"),
+            "pult_task_alarms": ("10", "0"), "pult_daily_report_reminder": ("19", "30"),
+        })
+
     def test_schedules_are_idempotent(self):
         for _ in range(2):
             call_command("setup_pult_periodic_tasks", verbosity=0)
@@ -235,6 +262,8 @@ class SupervisionTests(TestCase):
         self.assertEqual((reminder.hour, reminder.minute), ("19", "30"))
 
     def test_managers_can_read_but_cannot_confirm_agent_actions(self):
+        self.boss.role = User.Role.MANAGER
+        self.boss.save(update_fields=["role"])
         from . import control, orchestrator, secretary, supply
         from .models import KpiPublication
 

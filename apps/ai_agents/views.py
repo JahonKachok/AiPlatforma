@@ -9,6 +9,7 @@ from django.utils.translation import override
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 
+from apps.accounts.models import can_confirm
 from apps.core.permissions import role_required
 
 from . import services
@@ -22,7 +23,7 @@ def office(request):
     with override("uz"):
         agents = request.GET.get("team") != "office"
         return render(request, "ai_agents/office.html", {
-            "agent_floor": agents, "office": office_stations() if agents else virtual_office.workspace(),
+            "can_confirm": can_confirm(request.user), "agent_floor": agents, "office": office_stations() if agents else virtual_office.workspace(),
         })
 
 
@@ -46,7 +47,7 @@ def office_data(request):
     return response
 
 
-@role_required("admin", "manager")
+@role_required("admin")
 @require_POST
 def office_action(request, action):
     data = request.POST
@@ -108,14 +109,14 @@ def ai_dashboard(request):
     last_run = AILog.objects.filter(agent="deadline").first()
 
     return render(request, "ai_agents/dashboard.html", {
-        "provider": services.get_provider(),
+        "can_confirm": can_confirm(request.user), "provider": services.get_provider(),
         "schedule": schedule,
         "last_run": last_run,
         **monitor_context(request.GET),
     })
 
 
-@role_required("admin", "manager")
+@role_required("admin")
 @require_POST
 def run_deadline_now(request):
     """Muddat agentini qo'lda ishga tushirish."""
@@ -130,5 +131,5 @@ def run_deadline_now(request):
     if outcome == "skipped: nothing to report":
         messages.info(request, _("Kechikkan yoki muddati yaqin vazifalar yo'q — hisobot kerak emas."))
     else:
-        messages.success(request, _("Agent ishga tushirildi. Hisobot admin va rahbarlarga yuborildi."))
+        messages.success(request, _("Agent ishga tushirildi. Hisobot administratorlar uchun tayyorlanadi."))
     return redirect("ai_agents:dashboard")

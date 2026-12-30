@@ -7,19 +7,16 @@ from collections import defaultdict
 from datetime import timedelta
 
 from celery import shared_task
-from django.db.models import Q
 from django.utils import timezone
 
-from apps.accounts.models import User
+from apps.accounts.models import User, approval_admins
 from apps.notifications.models import Notification
 from apps.notifications.services import notify_user
-from apps.projects.permissions import visible_projects_for
-from apps.tasks.permissions import resolve_reviewer
 
 from .models import ProgressReport, TaskWorkflow
 from .models import WorkflowStatus as WS
 from .dispatcher import ask_daily_reports, deliver_assignment, send_alarms
-from .services import ACTIVE, BOSS, GIP, WorkCalendar, can_approve, effective_status, pult_role, today, plan_date
+from .services import ACTIVE, WorkCalendar, can_approve, effective_status, today, plan_date
 
 REPORT_TITLE = "Пульт: отметьте процент за сегодня"
 DIGEST_TITLE = "Ertalabki hisobot · Vazifalar"
@@ -126,18 +123,6 @@ def remind_daily_reports():
     return sent
 
 
-def _candidates(pending_tasks):
-    """Qaror qabul qila oladigan barcha odamlar: rahbarlar, ГИПлар, tekshiruvchilar va mualliflar."""
-    ids = set()
-    for wf in pending_tasks:
-        ids.add(wf.task.creator_id)
-        reviewer = resolve_reviewer(wf.task)
-        if reviewer is not None:
-            ids.add(reviewer.pk)
-    q = Q(pk__in=ids) | Q(is_superuser=True) | Q(role__in=(User.Role.ADMIN, User.Role.MANAGER, User.Role.GIP, User.Role.GIP_ASSISTANT))
-    return User.objects.filter(q, is_active=True).distinct()
-
-
 def task_summary(day, *, evening=False):
     """Do not count paused approvals as overdue work."""
     stats = defaultdict(int)
@@ -174,7 +159,7 @@ def task_summary(day, *, evening=False):
 
 @shared_task
 def digest_pending_decisions():
-    """Ertalab: har bir ГИП/rahbarga uning qarorini kutayotgan vazifalar soni."""
+    """Qaror kutayotgan topshiriqlarni faqat faol administratorlarga yuboramiz."""
     if not WorkCalendar().is_work(today()):
         return 0
     pending = [
@@ -184,22 +169,17 @@ def digest_pending_decisions():
     ]
     summary = task_summary(today())
     sent = 0
-    for user in _candidates(pending):
-        role = pult_role(user)
-        if role is None or _sent_today(user, DIGEST_TITLE):
+    for user in approval_admins():
+        if _sent_today(user, DIGEST_TITLE):
             continue
-        visible = None if role == BOSS else set(visible_projects_for(user).values_list("pk", flat=True))
         counts = defaultdict(int)
         for wf in pending:
-            if can_approve(user, wf.task, wf, visible if role == GIP else None):
+            if can_approve(user, wf.task, wf):
                 counts[effective_status(wf.task, wf)] += 1
-        if not counts and role != BOSS:
-            continue
         total = sum(counts.values())
         parts = ", ".join(f"{PENDING_TEXT[s]}: {n}" for s, n in counts.items())
         text = f"Qaroringiz kutilmoqda · {total} · {parts}" if total else ""
-        if role == BOSS:
-            text = (summary + "\n" + text).strip()
+        text = (summary + "\n" + text).strip()
         notify_user(user, "approval", DIGEST_TITLE, text, link="/tasks/")
         sent += 1
     return sent

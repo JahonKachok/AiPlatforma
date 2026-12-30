@@ -5,7 +5,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from apps.accounts.models import User, can_confirm
+from apps.accounts.models import approval_admins, can_confirm
 from apps.pult.services import PultError
 
 from . import journal
@@ -17,15 +17,17 @@ def _accountant():
     email = settings.GASTEC_ACCOUNTANT_EMAIL.strip()
     if not email:
         return None
-    person = User.objects.filter(email__iexact=email, is_active=True, role=User.Role.FINANCE).first()
-    if not person or not person.telegram_chat_id or can_confirm(person):
-        raise PultError("Проверьте учётную запись бухгалтера и подключение Telegram.", 403)
+    person = approval_admins().filter(email__iexact=email).first()
+    if not person or not person.telegram_chat_id:
+        raise PultError("Для второго подтверждения укажите активного администратора с Telegram.", 403)
     return person
 
 
 def queue_review(admin, kind, data, lang, request=None):
     from apps.telegram_bot.services import send_message
 
+    if not can_confirm(admin):
+        raise PultError("Подтверждение доступно только администратору.", 403)
     try:
         reviewer = _accountant()
     except PultError as exc:
@@ -33,6 +35,9 @@ def queue_review(admin, kind, data, lang, request=None):
         return Reply(exc.message)
     if not reviewer:
         return None
+    if reviewer.pk == admin.pk:
+        transaction.set_rollback(True)
+        return Reply("Ikkinchi tasdiqni boshqa administrator berishi kerak.")
     cutoff = timezone.now() - PENDING_TTL
     if request and PendingAction.objects.filter(kind="finance_review", done_at=None, created_at__gte=cutoff,
                                                 payload__request=request.pk).exists():
@@ -62,7 +67,7 @@ def countersign(user, data, lang):
         return expired
     try:
         key = UUID(parts[2])
-        if _accountant() != user:
+        if not can_confirm(user) or _accountant() != user:
             return expired
     except (ValueError, PultError):
         return expired
@@ -72,8 +77,8 @@ def countersign(user, data, lang):
     if not pending:
         return expired
     approval = pending.payload
-    admin = User.objects.filter(pk=approval["admin"]).first()
-    if not can_confirm(admin) or admin == user:
+    admin = approval_admins().filter(pk=approval["admin"]).first()
+    if not admin or admin == user:
         return expired
     pending.done_at = timezone.now()
     pending.save(update_fields=["done_at"])

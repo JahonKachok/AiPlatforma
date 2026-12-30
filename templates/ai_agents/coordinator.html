@@ -36,6 +36,7 @@
 {% endblock %}
 {% block content %}
 <div class="coord">
+  {% if can_confirm %}
   <form method="post" class="card" action="{% url 'ai_agents:coordinator' %}">
     {% csrf_token %}{{ form.batch }}{{ form.batch.errors }}
     <div class="row spread"><h2><label for="id_brief">Yangi topshiriqlar</label></h2>
@@ -63,6 +64,9 @@
       </div>
     </div>
   </form>
+  {% else %}
+    <p class="card muted">Ko‘rish rejimi. Topshiriqlarni faqat administrator taqsimlaydi, ishga tushiradi va tasdiqlaydi.</p>
+  {% endif %}
   {% if results %}
   <section class="card" id="results">
     <div class="row spread" style="margin-bottom:14px">
@@ -169,7 +173,7 @@
         {% for remark in item.job.result.remarks %}<p>{{ remark.sheet }} · {{ remark.issue }}</p>{% endfor %}
         {% if item.job.result_document_id %}<div class="row"><a href="{% url 'documents:detail' item.job.result_document_id %}">Natijani ochish →</a>
           {% if item.job.kind == 'docx_to_pdf' %}<a class="btn btn-primary btn-sm" href="{% url 'documents:download' item.job.result_document_id %}">PDF yuklash</a>{% endif %}</div>{% endif %}
-      {% elif not item.busy %}
+      {% elif can_confirm and not item.busy %}
         {% if item.action %}
         <form method="post" action="{% url 'ai_agents:assignment' item.pk %}" class="row">
           {% csrf_token %}<input type="hidden" name="agent" value="{{ item.agent }}">

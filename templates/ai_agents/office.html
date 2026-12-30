@@ -4,12 +4,12 @@
 <title>AI Ofis · GASTEC</title><link rel="icon" href="{% static 'img/logo-mark.svg' %}">
 <link rel="stylesheet" href="{% static 'css/agent-office.css' %}?v=4">
 <script defer src="{% static 'js/agent-office.js' %}?v=9"></script>
-{% if agent_floor %}<script defer src="{% static 'js/office-agents.js' %}"></script>{% else %}<script defer src="{% static 'js/office-workspace.js' %}?v=3"></script>{% endif %}
+{% if agent_floor %}<script defer src="{% static 'js/office-agents.js' %}"></script>{% else %}<script defer src="{% static 'js/office-workspace.js' %}?v=4"></script>{% endif %}
 </head><body>
 <header class="top"><div class="brand"><img src="{% static 'img/logo-mark.svg' %}" alt="GASTEC"><h1>AI Ofis</h1></div>
 <nav>{% if agent_floor %}<a href="{% url 'ai_agents:coordinator' %}">Koordinator</a><a href="?team=office">Savdo ofisi</a>{% else %}<a href="{% url 'ai_agents:office' %}">GASTEC agentlari</a>{% endif %}
-<a href="{% url 'ai_agents:dashboard' %}">Agentlar paneli</a>{% if not agent_floor %}<span class="mode">{% if office.demo %}Demo rejimi{% else %}AI ulangan{% endif %}</span>{% endif %}</nav></header>
-<main id="office" data-floor="{% if agent_floor %}agents{% else %}office{% endif %}" data-source="{% if agent_floor %}{% url 'ai_agents:office_status' %}{% else %}{% url 'ai_agents:office_data' %}{% endif %}" data-action="{% url 'ai_agents:office_action' 'ACTION' %}">
+<a href="{% url 'ai_agents:dashboard' %}">Agentlar paneli</a>{% if not agent_floor %}<span class="mode">{% if not can_confirm %}Ko‘rish rejimi{% elif office.demo %}Demo rejimi{% else %}AI ulangan{% endif %}</span>{% endif %}</nav></header>
+<main id="office" data-floor="{% if agent_floor %}agents{% else %}office{% endif %}" data-source="{% if agent_floor %}{% url 'ai_agents:office_status' %}{% else %}{% url 'ai_agents:office_data' %}{% endif %}"{% if can_confirm %} data-action="{% url 'ai_agents:office_action' 'ACTION' %}"{% endif %}>
 {% csrf_token %}
 <section class="office-stage" aria-label="Interaktiv ofis maketi">
 <div class="scene-title"><span class="eyebrow">GASTEC</span><h2>{% if agent_floor %}Agentlar ofisi{% else %}Savdo ofisi{% endif %}</h2></div>

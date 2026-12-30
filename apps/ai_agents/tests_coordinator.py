@@ -17,7 +17,7 @@ from .monitoring import AGENT_NAMES
 
 class CoordinatorTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(email="boss@example.org", full_name="Boss", role="manager")
+        self.user = User.objects.create_user(email="boss@example.org", full_name="Boss", role="admin")
         self.client.force_login(self.user)
         self.url = reverse("ai_agents:coordinator")
 
@@ -106,6 +106,40 @@ class CoordinatorTests(TestCase):
         self.assertEqual(self.client.post(url, {"action": "run", "agent": "kpi"}).status_code, 404)
         self.client.force_login(User.objects.create_user(email="employee@example.org", role="designer"))
         self.assertEqual(self.client.get(self.url).status_code, 403)
+
+    def test_manager_can_view_own_history_but_cannot_assign_run_or_use_old_buttons(self):
+        from django.core.exceptions import PermissionDenied
+        from . import telegram_coordinator
+
+        viewer = User.objects.create_user(email="readonly@test.org", role="manager", telegram_chat_id="654")
+        card = AgentAssignment.objects.create(owner=viewer, agent="kpi", brief="Old card")
+        unknown = AgentAssignment.objects.create(owner=viewer, brief="Unknown agent")
+        self.client.force_login(viewer)
+        page = self.client.get(self.url)
+        self.assertContains(page, card.brief)
+        self.assertNotContains(page, 'name="action"')
+        self.assertNotContains(page, 'name="mode"')
+        for mode in ("run", "assign"):
+            result = self.client.post(self.url, {"batch": uuid.uuid4(), "brief": "KPI", "mode": mode})
+            self.assertEqual(result.status_code, 403)
+        for action in ("assign", "run", "deadline"):
+            url = reverse("ai_agents:assignment", args=[card.pk])
+            self.assertEqual(self.client.post(url, {"action": action, "agent": "kpi"}).status_code, 403)
+        replies = telegram_coordinator.handle(viewer, "/coordinator", 654, 1)
+        self.assertFalse(any(r.buttons for r in replies))
+        telegram_coordinator.handle(viewer, "/coordinator KPI", 654, 2)
+        telegram_coordinator.callback(viewer, f"co:run:{card.pk}:kpi", 654)
+        telegram_coordinator.callback(viewer, f"co:set:{unknown.pk}:dispatcher", 654)
+        with self.assertRaises(PermissionDenied):
+            coordinator.assign(viewer, uuid.uuid4(), [("KPI", "kpi")])
+        with self.assertRaises(PermissionDenied):
+            coordinator.execute(card, {})
+        card.refresh_from_db()
+        unknown.refresh_from_db()
+        self.assertEqual(AgentAssignment.objects.count(), 2)
+        self.assertFalse(unknown.agent)
+        self.assertIsNone(card.started_at)
+        self.assertIsNone(card.finished_at)
 
     def test_worker_receives_only_one_valid_job(self):
         project = Project.objects.create(name="Demo", created_by=self.user)

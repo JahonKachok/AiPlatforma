@@ -4,6 +4,17 @@
 
 $python = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
 $celery = Join-Path $PSScriptRoot ".venv\Scripts\celery.exe"
+$env:DJANGO_SETTINGS_MODULE = "aiplatforma.settings.dev"
+
+Push-Location -LiteralPath $PSScriptRoot
+try {
+    & $python manage.py migrate --check
+    if ($LASTEXITCODE -ne 0) { throw "Avval python manage.py migrate buyrug'ini bajaring." }
+    & $python manage.py setup_pult_periodic_tasks --coordinator-only
+    if ($LASTEXITCODE -ne 0) { throw "Koordinator jadvalini sozlab bo'lmadi." }
+} finally {
+    Pop-Location
+}
 
 Write-Host "BuildFlow ishga tushmoqda..." -ForegroundColor Cyan
 
@@ -19,9 +30,9 @@ Start-Process -FilePath $celery -ArgumentList "-A", "aiplatforma", "worker", "--
     -WorkingDirectory $PSScriptRoot -WindowStyle Minimized
 Write-Host "  [3/4] Celery worker     -> fon vazifalari" -ForegroundColor Green
 
-Start-Process -FilePath $celery -ArgumentList "-A", "aiplatforma", "beat", "-l", "info" `
+Start-Process -FilePath $celery -ArgumentList "-A", "aiplatforma", "beat", "--pidfile=.venv/dev-beat.pid", "-l", "warning" `
     -WorkingDirectory $PSScriptRoot -WindowStyle Minimized
-Write-Host "  [4/4] Celery beat       -> kunlik AI hisobot (08:00)" -ForegroundColor Green
+Write-Host "  [4/4] Celery beat       -> Koordinator: har daqiqada nazorat, 17:30 hisobot" -ForegroundColor Green
 
 Write-Host ""
 Write-Host "Tayyor! Sayt: http://localhost:8000" -ForegroundColor Cyan

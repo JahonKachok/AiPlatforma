@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.documents.models import Document, DocumentVersion
@@ -30,6 +31,51 @@ class CoordinatorTests(TestCase):
         self.assertEqual(len(coordinator.plan("KPI va ofis xarajatlari")), 2)
         with self.assertRaises(ValueError):
             coordinator.plan("KPI\n" * 21)
+
+    def test_project_and_deadline_web_and_telegram(self):
+        from .telegram_coordinator import handle
+
+        self.user.telegram_chat_id = "450"
+        self.user.save()
+        first = Project.objects.create(name="Zavod", created_by=self.user)
+        other = Project.objects.create(name="Ofis", created_by=self.user)
+        text = "Проект: Zavod\nСрок: 31.12.2099 17:30\nWord faylini PDFga o‘tkaz"
+        replies = handle(self.user, "/coordinator " + text, 450, 19)
+        self.assertIn("Zavod", replies[0].text)
+        self.assertIn("31.12.2099 17:30", replies[0].text)
+        card = AgentAssignment.objects.get()
+        self.assertEqual(card.project, first)
+        self.assertEqual(card.agent, "printer")
+        self.assertEqual(timezone.localtime(card.due_at).hour, 17)
+        for project in (first, other):
+            self.client.post(self.url, {"mode": "assign", "batch": uuid.uuid4(),
+                                        "brief": text.replace("Zavod", project.name)})
+        self.assertEqual(AgentAssignment.objects.count(), 2)
+        question = handle(self.user, "/coordinator Word faylini PDFga o‘tkaz", 450, 20)
+        self.assertIn("Loyiha:", question[0].text)
+        self.assertEqual(AgentAssignment.objects.count(), 2)
+        for project in (first, other):
+            doc = Document.objects.create(project=project, uploaded_by=self.user, name=project.name, file="plan.docx")
+            DocumentVersion.objects.create(document=doc, file="plan.docx", uploaded_by=self.user, version_number="1")
+        page = self.client.get(self.url, {"card": card.pk})
+        self.assertContains(page, "Zavod · Zavod")
+        self.assertNotContains(page, "Ofis · Ofis")
+        with self.assertRaises(ValueError):
+            coordinator.execute(card, {"document": doc.pk})
+        self.assertFalse(WorkerJob.objects.exists())
+        self.assertEqual(coordinator.report(AgentAssignment(owner=self.user, agent="archivist", project=first),
+                                            "Ofis"), "Hujjat topilmadi.")
+
+    def test_clarification_before_any_assignment(self):
+        Project.objects.create(name="Demo", created_by=self.user)
+        Project.objects.create(name="Demo", created_by=self.user)
+        for field in ("Loyiha: Demo", "Проект: xxx", "Muddat: 31.02.2099", "Срок: 01.01.2001",
+                      "Muddat: 2099-12-31\nСрок: 31.12.2099"):
+            with self.subTest(field=field):
+                response = self.client.post(self.url, {"mode": "assign", "batch": uuid.uuid4(),
+                                                       "brief": "KPI\n" + field})
+                self.assertIn("brief", response.context["form"].errors)
+                self.assertFalse(AgentAssignment.objects.exists())
 
     @patch("apps.ai_agents.services.is_configured", return_value=True)
     @patch("apps.ai_agents.services.ask_json", return_value={"agents": ["other"]})
@@ -207,3 +253,10 @@ class CoordinatorTests(TestCase):
         self.assertIn("Kechiktirilgan (2)", text)
         self.assertIn("Bajarilgan (1)", text)
         self.assertIn("Tugallanmagan (1)", text)
+        other = Project.objects.create(name="Other", created_by=self.user)
+        Task.objects.create(project=other, creator=self.user, assignee=self.user, title="Outside",
+                            deadline=today-timedelta(days=2))
+        scoped = briefs.overview(self.user, today, project=p)
+        self.assertIn("Late", scoped)
+        self.assertNotIn("Outside", scoped)
+        self.assertEqual(briefs.search_archive(self.user, "Arxivdan gaz ta’minoti bilan bog‘liq", project=other), [])

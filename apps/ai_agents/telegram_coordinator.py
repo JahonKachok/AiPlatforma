@@ -20,6 +20,7 @@ from .orchestrator import Reply
 PREFIX = re.compile(r"^(?:/coordinator(?:@\w+)?|koordinator|координатор)(?=$|[\s,:])[\s,:]*", re.I)
 GUIDE = ("Har bir topshiriqni yangi qatordan yozing. Masalan\n"
          "/coordinator Xodimlar yuklamasi\nKPI\n\n"
+         "Ixtiyoriy alohida qatorlar: Loyiha: nomi va Muddat: 31.12.2027 17:30.\n"
          "Ovozli xabarni «Koordinator» deb boshlang.")
 DENIED = "Koordinator faqat Telegramga ulangan rahbar yoki admin uchun ochiq."
 FILE_CODES = {"printer": "p", "gost": "g", "norm_control": "n", "translator": "t"}
@@ -43,6 +44,11 @@ def _chunks(text):
 def _card(item, note):
     label = AGENT_NAMES.get(item.agent, "Qaysi agent bajarsin?")
     text = f"#{item.pk} · {label} · {note}\n{item.brief[:350]}"
+    if item.project_id:
+        text += f"\nLoyiha · {item.project.name}"
+    if item.due_at:
+        label_due = "Muddat o‘tdi" if getattr(item, "overdue", False) else "Muddat"
+        text += f"\n{label_due} · {timezone.localtime(item.due_at):%d.%m.%Y %H:%M}"
     if item.job_id:
         return Reply(text + "\n" + item.job.get_status_display())
     if item.finished_at or coordinator.busy(item):
@@ -54,7 +60,7 @@ def _card(item, note):
         kinds = coordinator.file_kinds(item.agent, item.brief)
         extensions = [ext[1:] for kind in kinds for ext in INPUT_EXT[kind]]
         latest = DocumentVersion.objects.filter(document=OuterRef("pk")).order_by("-revision")
-        docs = coordinator.documents(item.owner).annotate(latest=Subquery(latest.values("pk")[:1])).filter(
+        docs = coordinator.documents(item.owner, item.project_id).annotate(latest=Subquery(latest.values("pk")[:1])).filter(
             latest__isnull=False, file__iregex=r"\.(" + "|".join(extensions) + ")$"
         ).order_by("-updated_at", "-pk")[:5]
         buttons = [[(f"{doc.project.name[:18]} · {file_basename(doc)[:40]}",
@@ -79,9 +85,10 @@ def handle(user, text, chat_id, message_id):
         text = text[explicit.end():].strip()
     if not text:
         cards = supervision.tracked(AgentAssignment.objects.filter(owner=user), timezone.now())
-        cards = cards.exclude(state__in=("done", "error")).select_related("job").order_by("assigned_at")
+        cards = cards.exclude(state__in=("done", "error")).select_related("job", "project").order_by("assigned_at")
         return [Reply(GUIDE)] + [_card(c, supervision.STATES[c.state]) for c in cards[:10]]
     try:
+        text, project, due_at = coordinator.parse_brief(user, text)
         items = coordinator.plan(text)
     except ValueError as exc:
         return [Reply(str(exc))] if explicit else None
@@ -90,14 +97,17 @@ def handle(user, text, chat_id, message_id):
     batch = uuid.uuid5(uuid.NAMESPACE_URL, f"gastec:telegram:{chat_id}:{message_id}")
     if coordinator.preview_only(text, items):
         parts = []
-        for row in coordinator.run_batch(user, batch, items):
+        for row in coordinator.run_batch(user, batch, items, project=project, due_at=due_at):
             name = AGENT_NAMES.get(row["key"], "Koordinator")
             parts.append(f"{name} · {row['state']}\n{row['body']}")
             for doc in row.get("documents", []):
                 url = _url("documents:download" if doc["download"] else "documents:detail", doc["pk"])
                 parts.append(f"{doc['date']:%d.%m.%Y} · {doc['name']}\n{url}")
         return list(_chunks("\n\n".join(parts)))
-    cards = coordinator.assign(user, batch, items)
+    try:
+        cards = coordinator.assign(user, batch, items, project=project, due_at=due_at)
+    except ValueError as exc:
+        return [Reply(str(exc))]
     seen = set()
     replies = []
     for item, created in cards:
@@ -118,7 +128,7 @@ def callback(user, data, chat_id):
         item = AgentAssignment.objects.filter(owner=user, pk=pk, finished_at=None).first()
         if not item or FILE_CODES.get(item.agent) != code:
             return stale
-        doc = coordinator.documents(user).filter(versions__pk=version).first()
+        doc = coordinator.documents(user, item.project_id).filter(versions__pk=version).first()
         if not doc:
             return stale
         if code == "t" and not lang:

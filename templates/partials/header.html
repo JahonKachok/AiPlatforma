@@ -1,13 +1,13 @@
-{% load i18n static core_extras %}
+{% load i18n static %}
 <header class="flex items-center justify-between border-b border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-800 md:px-6">
   <button type="button" data-sidebar-toggle class="btn btn-ghost btn-sm ap-menu-btn" aria-label="{% trans 'Open menu' %}">☰</button>
   {% if document_registry %}
-  <a class="reg-brand" href="{% url 'core:dashboard' %}"><img src="{% static 'img/logo-mark.svg' %}" alt="" width="38" height="38"><span>GASTEC</span></a>
   {% get_current_language as lang %}
-  <label class="registry-search">
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-    <input type="search" form="registry-filters" name="search" value="{{ filters.search }}" placeholder="{% if lang == 'ru' %}Поиск по документам...{% else %}Hujjatlarni qidirish...{% endif %}" aria-label="{% trans 'Search' %}">
-  </label>
+  <div class="ap-search registry-search">
+    <input type="search" form="registry-filters" name="search" value="{{ filters.search }}"
+           placeholder="🔍 {% if lang == 'ru' %}Поиск по документам...{% else %}Hujjatlarni qidirish...{% endif %}" aria-label="{% trans 'Search' %}"
+           class="field-input w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm dark:border-gray-600 dark:bg-gray-700">
+  </div>
   {% else %}
   <form method="get" action="{% url 'core:search' %}" class="ap-search">
     <input type="search" name="q" value="{{ request.GET.q|default:'' }}"
@@ -18,7 +18,7 @@
   <div class="ap-header-right flex items-center gap-3">
     <div class="relative" data-notification-bell>
       <button type="button" data-bell-toggle class="btn btn-ghost btn-sm relative">
-        {% if document_registry %}<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-label="{% trans 'Notifications' %}"><path d="M4 18h16l-2-3V9a6 6 0 0 0-12 0v6Zm6 2a2 2 0 0 0 4 0"/></svg>{% else %}🔔{% endif %}
+        🔔
         <span data-unread-badge class="absolute -right-1 -top-1 hidden min-w-[1.1rem] rounded-full bg-red-500 px-1 text-center text-[10px] leading-4 text-white"></span>
       </button>
       <div data-bell-dropdown class="absolute right-0 z-20 mt-2 hidden w-80 rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800">
@@ -40,15 +40,11 @@
       </button>
     </form>
 
-    {% if document_registry %}<details class="reg-profile">
-      <summary aria-label="{% trans 'Profile' %}"><span>{{ user.full_name|initials }}</span>⌄</summary>
-      <div>{% endif %}
-    <a href="{% url 'accounts:profile' %}" class="btn btn-ghost btn-sm{% if not document_registry %} ap-hide-sm{% endif %}">{% trans "Profile" %}</a>
+    <a href="{% url 'accounts:profile' %}" class="btn btn-ghost btn-sm ap-hide-sm">{% trans "Profile" %}</a>
     <form method="post" action="{% url 'accounts:logout' %}">
       {% csrf_token %}
       <button type="submit" class="btn btn-secondary btn-sm">{% trans "Log out" %}</button>
     </form>
-    {% if document_registry %}</div></details>{% endif %}
   </div>
 </header>
 <script>

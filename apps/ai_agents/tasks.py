@@ -7,16 +7,22 @@ logger = logging.getLogger(__name__)
 
 @shared_task
 def check_agent_acceptance():
+    from .models import CoordinatorRun
     from .supervision import remind_unaccepted
 
-    return remind_unaccepted()
+    count = remind_unaccepted()
+    CoordinatorRun.objects.update_or_create(name="coordinator_acceptance", defaults={"result": str(count)})
+    return count
 
 
 @shared_task
 def coordinator_digest():
+    from .models import CoordinatorRun
     from .supervision import daily_digest
 
-    return daily_digest()
+    result = daily_digest()
+    CoordinatorRun.objects.update_or_create(name="coordinator_daily", defaults={"result": result})
+    return result
 
 
 @shared_task(bind=True, max_retries=3, default_retry_delay=300)

@@ -16,6 +16,8 @@ class AgentAssignment(models.Model):
     position = models.PositiveSmallIntegerField(default=0)
     brief = models.TextField(max_length=2000)
     agent = models.CharField(max_length=32, blank=True)
+    project = models.ForeignKey("projects.Project", null=True, blank=True, on_delete=models.SET_NULL)
+    due_at = models.DateTimeField(null=True, blank=True, db_index=True)
     result = models.TextField(blank=True)
     job = models.OneToOneField("worker.WorkerJob", null=True, blank=True, on_delete=models.SET_NULL)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -29,6 +31,14 @@ class AgentAssignment(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["owner", "batch", "position"], name="unique_agent_batch_item"),
         ]
+
+
+class CoordinatorRun(models.Model):
+    """Har bir davriy tekshiruvning oxirgi muvaffaqiyatli natijasi."""
+
+    name = models.CharField(max_length=40, primary_key=True)
+    finished_at = models.DateTimeField(auto_now=True)
+    result = models.CharField(max_length=64)
 
 
 class AILog(models.Model):

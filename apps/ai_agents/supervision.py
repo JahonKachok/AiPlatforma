@@ -41,11 +41,55 @@ def tracked(items, now):
         When(agent="", then=Value("unknown")),
         When(assigned_at__lte=now - ACCEPT_WITHIN, then=Value("late")),
         default=Value("waiting"),
-    ))
+    )).annotate(overdue=Q(due_at__lte=now, due_at__isnull=False) & ~Q(state="done"))
 
 
 def counts(items):
     return dict(items.order_by().values_list("state").annotate(total=Count("pk")))
+
+
+def schedule_status(now):
+    """Beat navbatga qo‘ygan vaqtni vazifa tugagan vaqtdan ajratamiz."""
+    from django_celery_beat.models import PeriodicTask
+    from .models import CoordinatorRun
+
+    jobs = {job.name: job for job in PeriodicTask.objects.filter(
+        name__in=("coordinator_acceptance", "coordinator_daily"), enabled=True
+    ).select_related("crontab")}
+    runs = CoordinatorRun.objects.in_bulk(jobs)
+    rows = []
+    for name, label in (("coordinator_acceptance", "Qabul nazorati"), ("coordinator_daily", "Kunlik hisobot")):
+        job = jobs.get(name)
+        if not job or not job.crontab:
+            rows.append({"label": label, "status": "Jadval o‘chirilgan yoki sozlanmagan", "warning": True})
+            continue
+        status = "Har daqiqada" if name == "coordinator_acceptance" else f"{job.crontab.hour}:{job.crontab.minute}"
+        delay = timedelta(minutes=3) if name == "coordinator_acceptance" else timedelta(days=1, minutes=5)
+        run = runs.get(name)
+        warning = not run or now - run.finished_at > delay
+        if job.last_run_at:
+            status += f" · oxirgi navbatga qo‘yish {timezone.localtime(job.last_run_at):%d.%m %H:%M}"
+            if now - job.last_run_at > delay:
+                status += " · rejalashtiruvchini tekshiring"
+                warning = True
+            elif not run or job.last_run_at - run.finished_at > timedelta(minutes=3):
+                status += " · bajarilishini tekshiring"
+                warning = True
+        else:
+            status += " · birinchi ishga tushirish kutilmoqda"
+        if run:
+            status += f" · bajarildi {timezone.localtime(run.finished_at):%d.%m %H:%M}"
+            if name == "coordinator_acceptance":
+                status += f" · kechikkan qabul bo‘yicha eslatmalar: {run.result}"
+            else:
+                status += " · " + {
+                    "reported": "hisobot tayyorlandi",
+                    "skipped: already reported": "bugungi hisobot avval tayyorlangan",
+                    "skipped: no director": "hisobot oluvchi topilmadi",
+                }.get(run.result, run.result)
+                warning |= run.result == "skipped: no director"
+        rows.append({"label": label, "status": status, "warning": warning})
+    return rows
 
 
 def report_recipients():
@@ -122,6 +166,11 @@ def _daily_for(boss):
     totals = counts(snapshot)
     open_count = sum(n for key, n in totals.items() if key != "done")
     lines = [f"Ochiq — {open_count}", f"Bugun yakunlangan — {totals.get('done', 0)}"]
+    overdue = snapshot.filter(overdue=True).order_by("due_at", "pk")
+    total_due = overdue.count()
+    if total_due:
+        ids = ", ".join(f"#{pk}" for pk in overdue.values_list("pk", flat=True)[:5])
+        lines.append(f"Bajarish muddati o‘tdi — {total_due} · {ids}")
     for key in ("late", "unknown", "error", "waiting", "running"):
         n = totals.get(key, 0)
         label = f"{STATES[key]} — {n}"

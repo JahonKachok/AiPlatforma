@@ -33,7 +33,7 @@ def _boss(user):
 
 # ---------------------------------------------------------------- vazifalar
 
-def load_view(user, lang="uz"):
+def load_view(user, lang="uz", *, project=None):
     """Rahbar: har xodim bo'yicha faol vazifalar, o'rtacha foiz, trevogalar."""
     from apps.pult.dispatcher import alarm_level
     from apps.pult.models import PultSettings, TaskWorkflow
@@ -43,7 +43,10 @@ def load_view(user, lang="uz"):
         return [Reply(t("ctl.boss_only", lang))]
     settings = PultSettings.load()
     people = {}
-    for wf in (TaskWorkflow.objects.filter(status__in=ACTIVE, task__assignee__isnull=False)
+    workflows = TaskWorkflow.objects.all()
+    if project:
+        workflows = workflows.filter(task__project=project)
+    for wf in (workflows.filter(status__in=ACTIVE, task__assignee__isnull=False)
                .select_related("task", "task__assignee")):
         if effective_status(wf.task, wf) not in ACTIVE:
             continue
@@ -53,7 +56,7 @@ def load_view(user, lang="uz"):
         row[1] += wf.done
         row[2] += level == 70
         row[3] += level == 50
-    waiting = TaskWorkflow.objects.filter(status__in=("На проверке", "На согласовании")).count()
+    waiting = workflows.filter(status__in=("На проверке", "На согласовании")).count()
     if not people:
         return [Reply(t("ctl.load_empty", lang, waiting=waiting))]
     lines = [t("ctl.load_head", lang, people=len(people), tasks=sum(r[0] for r in people.values()), waiting=waiting)]

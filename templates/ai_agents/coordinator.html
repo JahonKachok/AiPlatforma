@@ -45,6 +45,8 @@
       </div>
     </div>
     <p class="muted">Har bir topshiriqni yangi qatordan yoki \ belgisi bilan ajrating. Bir safarda 20 tagacha topshiriq berish mumkin.</p>
+    <p class="muted">Loyiha va muddatni alohida qatorda yozing. Masalan, <code>Loyiha: Zavod</code> va <code>Muddat: 31.12.2027 17:30</code>.
+      Ikkalasi ham ixtiyoriy va barcha kartochkalarga tegishli. Vaqtni ko‘rsatmasangiz, muddat 23:59 da tugaydi.</p>
     {{ form.brief }}{{ form.brief.errors }}
     <p class="muted">Telegramda ham <code>/coordinator</code> buyrug‘i bilan topshiriq bering yoki ochiq kartochkalarni ko‘ring.</p>
     <div class="row drawing-choice">
@@ -106,8 +108,15 @@
         <a href="{% querystring state=key card=None page=None %}" {% if key == state %}aria-current="page"{% endif %}
            {% if total and key == 'late' %}class="late"{% endif %}>{{ label }} <b>{{ total }}</b></a>
       {% endfor %}
+      <a href="{% querystring state='overdue' card=None page=None %}" {% if state == 'overdue' %}aria-current="page"{% endif %}
+         {% if overdue_count %}class="late"{% endif %}>Bajarish muddati o‘tdi <b>{{ overdue_count }}</b></a>
     </nav>
     <p class="muted acceptance">Qabul muddati 15 daqiqa. Faylli ishni ishchi kompyuter olganda, qolgan ishlarni «Boshlash» bosilganda qabul qayd etiladi.</p>
+    <div class="muted acceptance">
+      {% for schedule in schedules %}
+        <p {% if schedule.warning %}class="tag warn"{% endif %}>{{ schedule.label }} · {{ schedule.status }}</p>
+      {% endfor %}
+    </div>
     {% if not director_ready %}
       <p class="tag warn acceptance">Hisobot oluvchi topilmadi. 17:30 dagi jamlanma uchun faol administrator yoki direktor hisobi kerak.</p>
     {% endif %}
@@ -126,8 +135,30 @@
         {% elif item.agent %}<span class="muted">Biriktirildi</span>{% endif %}
       </div>
       <h2>{{ item.brief }}</h2>
+      {% if item.project_id or item.due_at %}
+        <div class="row">
+          {% if item.project_id %}<span>Loyiha · {{ item.project.name }}</span>{% endif %}
+          {% if item.due_at %}
+            <span class="tag {% if item.overdue %}late{% endif %}">
+              {% if item.overdue %}Bajarish muddati o‘tdi{% else %}Bajarish muddati{% endif %} · {{ item.due_at|date:"d.m.Y H:i" }}
+            </span>
+          {% endif %}
+        </div>
+      {% endif %}
       {% if item.state == "late" and item.job %}
         <span class="muted">Ishchi kompyuter hali faylni olmadi. Ulanish va navbatni tekshiring.</span>
+      {% endif %}
+      {% if can_confirm and item.state != "done" %}
+        <details>
+          <summary class="muted">Bajarish muddatini belgilash</summary>
+          <form method="post" action="{% url 'ai_agents:assignment' item.pk %}" class="row">
+            {% csrf_token %}
+            <label for="due-{{ item.pk }}">Yangi muddat</label>
+            <input type="datetime-local" id="due-{{ item.pk }}" class="field-input" name="deadline" required
+                   value="{{ item.due_at|date:'Y-m-d\TH:i' }}">
+            <button class="btn btn-secondary btn-sm" name="action" value="deadline">Muddatni tasdiqlash</button>
+          </form>
+        </details>
       {% endif %}
       {% if item.state == "late" and item.reminded_at %}
         <span class="muted">Eslatma qayd etildi · {{ item.reminded_at|date:"d.m H:i" }}</span>

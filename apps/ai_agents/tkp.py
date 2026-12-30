@@ -76,9 +76,12 @@ def _extract(text):
     return works, questions[:10]
 
 
-def draft(user, number, use_ai=False):
+def draft(user, number, use_ai=False, *, project_id=None):
     inquiries.require_requests(user)
-    req = CommercialRequest.objects.filter(number=number).first()
+    requests = CommercialRequest.objects.filter(number=number)
+    if project_id:
+        requests = requests.filter(project_id=project_id)
+    req = requests.first()
     if not req:
         raise PultError("Запрос не найден.", 404)
     text = req.specification.strip()
@@ -140,14 +143,17 @@ def draft(user, number, use_ai=False):
             "net": net, "vat": vat, "total": total, "vatRate": rate, "pay": payment, "ai": ai_used}
 
 
-def report(user, text, composition=False):
+def report(user, text, composition=False, *, project_id=None):
     inquiries.require_requests(user)
     match = re.search(r"\bR\d+\b", text, re.I)
     if not match:
         raise ValueError("Запишите номер запроса, например TKP R001.")
     number = match[0].upper()
     if composition:
-        offer = CommercialRequest.objects.filter(number=number, status=CommercialRequest.Status.WON).first()
+        requests = CommercialRequest.objects.filter(number=number, status=CommercialRequest.Status.WON)
+        if project_id:
+            requests = requests.filter(project_id=project_id)
+        offer = requests.first()
         if not offer or not offer.offers.exists():
             raise ValueError("Нужен выигранный запрос с ТКП.")
         from .composition import proposal
@@ -161,7 +167,7 @@ def report(user, text, composition=False):
                          f"{row['owner'] or 'нужен исполнитель'} · {row['start']} — {row['finish']} · {row['doc']}")
         lines.append("Для утверждения откройте карточку в разделе «Запросы» → «Состав проекта».")
         return "\n".join(lines)
-    result = draft(user, number)
+    result = draft(user, number, project_id=project_id)
     lines = [f"ТКП · {number} · Черновик"]
     for item in result["items"]:
         price = f"{item['price']:,.0f} UZS" if item["price"] else "уточнить цену"
@@ -186,7 +192,7 @@ def handoff(user, req):
     cards = assign(user, batch, [
         (f"Подготовить проект договора · {name}\n{details}\n{scope}"[:2000], "secretary"),
         (f"Подготовить состав проекта · {name}\n{details}\n{scope}"[:2000], "composition"),
-    ])
+    ], project=req.project)
     inquiries._log(req, "Передано в Координатор · " + ", ".join(f"#{item.pk}" for item, _ in cards), user.full_name)
 
 

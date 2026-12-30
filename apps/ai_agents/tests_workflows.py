@@ -117,6 +117,20 @@ class AgentWorkflowTests(PultTestBase):
         submit(7000000)
         self.assertEqual(FinancialRecord.objects.count(), 1)
 
+    def test_won_offer_transfers_project_and_prevents_cross_project_drafts(self):
+        from apps.projects.models import Project
+        from . import coordinator, tkp
+        from .models import AgentAssignment
+
+        tkp.handoff(self.boss, self.req)
+        cards = AgentAssignment.objects.filter(owner=self.boss)
+        self.assertEqual(cards.filter(project=self.project).count(), 2)
+        unrelated = Project.objects.create(name="Other", created_by=self.boss)
+        for card in cards:
+            card.project = unrelated
+            with self.assertRaises(ValueError):
+                coordinator.report(card, "")
+
     def test_contract_from_approved_offer(self):
         from .secretary import contract_preview
         result = contract_preview(self.boss, self.req.number)

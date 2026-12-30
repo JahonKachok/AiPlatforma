@@ -4,12 +4,14 @@ from pathlib import Path
 
 from django import forms
 from django.contrib import messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from apps.accounts.models import can_confirm
 from apps.core.permissions import role_required
 from apps.documents.services import file_basename
 from apps.worker.services import accepts, online_kinds
@@ -62,17 +64,19 @@ def board(request):
             use_ai = data["use_ai"] and not briefs.restricted(data["brief"])
             if use_ai and services.rate_limited(request.user):
                 raise ValueError("AI so‘rovlari chegarasiga yetdingiz. Keyinroq urinib ko‘ring.")
-            items = coordinator.plan(data["brief"], use_ai)
+            brief, project, due_at = coordinator.parse_brief(request.user, data["brief"])
+            items = coordinator.plan(brief, use_ai)
             mode = request.POST.get("mode")
-            transient = coordinator.preview_only(data["brief"], items)
+            transient = coordinator.preview_only(brief, items)
             if mode == "assign" and transient:
                 preview = True
                 results = [{"brief": text, "key": key} for text, key in items]
             elif mode == "run" or transient:
                 drawing = data.get("drawing") if mode == "run" else None
-                results = coordinator.run_batch(request.user, data["batch"], items, drawing, use_ai)
+                results = coordinator.run_batch(request.user, data["batch"], items, drawing, use_ai,
+                                                project=project, due_at=due_at)
             else:
-                cards = coordinator.assign(request.user, data["batch"], items)
+                cards = coordinator.assign(request.user, data["batch"], items, project=project, due_at=due_at)
                 new = [item for item, created in cards if created]
                 duplicates = sorted({item.pk for item, created in cards if not created})
                 if new:
@@ -96,15 +100,18 @@ def board(request):
     now = timezone.now()
     mine = supervision.tracked(mine, now)
     counts = supervision.counts(mine)
+    overdue_count = mine.filter(overdue=True).count()
     state = request.GET.get("state", "")
-    if state in supervision.STATES:
+    if state == "overdue":
+        mine = mine.filter(overdue=True)
+    elif state in supervision.STATES:
         mine = mine.filter(state=state)
     else:
         state = ""
     card = request.GET.get("card", "")
     if card.isascii() and card.isdecimal() and len(card) <= 18:
         mine = mine.filter(pk=int(card))
-    page = Paginator(mine.select_related("job"), 15).get_page(request.GET.get("page"))
+    page = Paginator(mine.select_related("job", "project"), 15).get_page(request.GET.get("page"))
     docs = coordinator.documents(request.user).exclude(file="").filter(versions__isnull=False).distinct()
     for item in page:
         item.label = AGENT_NAMES.get(item.agent, "Agent tanlang")
@@ -114,14 +121,14 @@ def board(request):
         if not item.finished_at and item.agent in coordinator.FILE_AGENTS:
             kinds = coordinator.file_kinds(item.agent, item.brief)
             item.online = bool(available.intersection(kinds))
-            item.documents = [doc for doc in docs if any(
+            item.documents = [doc for doc in docs if (not item.project_id or doc.project_id == item.project_id) and any(
                 accepts(kind, file_basename(doc)) for kind in kinds)]
     return render(request, "ai_agents/coordinator.html", {
         "form": form, "results": results, "preview": preview, "page": page, "agents": AGENT_NAMES, "selected": agent,
         "ai_ready": services.is_configured(),
-        "director_ready": supervision.report_recipients().exists(),
+        "director_ready": supervision.report_recipients().exists(), "schedules": supervision.schedule_status(now),
         "state": state, "states": [(k, label, counts.get(k, 0)) for k, label in supervision.STATES.items()],
-        "card": card,
+        "card": card, "overdue_count": overdue_count, "can_confirm": can_confirm(request.user),
     })
 
 
@@ -130,8 +137,21 @@ def board(request):
 def update(request, pk):
     item = get_object_or_404(AgentAssignment, owner=request.user, pk=pk)
     action = request.POST.get("action")
+    if action == "deadline" and not can_confirm(request.user):
+        raise PermissionDenied
     try:
-        if action == "assign":
+        if action == "deadline":
+            due_at = coordinator.parse_deadline(request.POST.get("deadline", ""))
+            with transaction.atomic():
+                pending = supervision.tracked(AgentAssignment.objects.filter(
+                    pk=pk, owner=request.user, due_at=item.due_at
+                ), timezone.now()).exclude(state="done")
+                if not pending.update(due_at=due_at):
+                    raise ValueError("Kartochka o‘zgardi yoki yakunlandi. Sahifani yangilang.")
+                journal.record(request.user, item.agent or "coordinator", "deadline",
+                               f"#{pk} · {timezone.localtime(due_at):%d.%m.%Y %H:%M}")
+            messages.success(request, f"#{pk} · Bajarish muddati tasdiqlandi.")
+        elif action == "assign":
             key = request.POST.get("agent")
             if key not in AGENT_NAMES:
                 raise ValueError("Agentni tanlang.")

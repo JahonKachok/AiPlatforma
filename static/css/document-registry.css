@@ -1,114 +1,73 @@
-/* Hujjatlar reyestri. Ranglar va o'lchamlar umumiy mavzu (theme.css, Tailwind
-   gray palitrasi, brend #1d6fa5, 14px asosiy matn) bilan bir xil. */
-:root {
-  --reg-bg:#f4f7fe; --reg-surface:#fff; --reg-raised:#f9fafb; --reg-line:#e5e7eb;
-  --reg-ink:#1b2559; --reg-soft:#6b7280; --reg-link:#2563eb; --reg-blue:#1d6fa5;
+/* Hujjatlar reyestri: umumiy mavzudagi komponentlarning joylashuvi. */
+.registry {
+  container-type:inline-size;
+  --reg-raised:var(--color-gray-50);
+  --reg-line:var(--color-gray-200);
+  --reg-soft:var(--color-gray-500);
 }
-:root.dark {
-  --reg-bg:#111827; --reg-surface:#1f2937; --reg-raised:#374151; --reg-line:#374151;
-  --reg-ink:#f3f4f6; --reg-soft:#9ca3af; --reg-link:#60a5fa; --reg-blue:#1d6fa5;
+.dark .registry {
+  --reg-raised:var(--color-gray-700);
+  --reg-line:var(--color-gray-700);
+  --reg-soft:var(--color-gray-400);
 }
 body main:has(.registry) {min-width:0}
-header:has(.registry-search) {gap:18px}
-.registry-search {display:flex;align-items:center;gap:10px;flex:1;min-width:0;max-width:790px;padding:0 12px;height:36px;border-radius:.5rem;background:var(--reg-surface);border:1px solid #d1d5db;color:var(--reg-soft)}
-.dark .registry-search {background:#374151;border-color:#4b5563}
-.registry-search svg {width:18px;height:18px}
-.registry-search input {background:none;border:0;outline:none;min-width:0;width:100%;color:var(--reg-ink);font-size:14px}
-.registry-search svg,.registry svg {flex:none}
-.registry-search input::placeholder {color:var(--reg-soft)}
-.registry-search:focus-within,.registry :focus-visible {outline:2px solid #1d6fa5;outline-offset:2px}
-.registry {font-size:14px;color:var(--reg-ink);container-type:inline-size}
-.reg-title,.reg-actions,.reg-footer,.reg-footer nav,.reg-name a,.reg-project,.reg-tg,.reg-delete,.reg-upload,.reg-filter-actions,.reg-filter-actions>* {display:flex;align-items:center}
+@media (max-width:639.98px) {
+  header:has(.registry-search) {flex-wrap:wrap;row-gap:10px}
+  .registry-search {display:block;order:3;flex-basis:100%}
+}
+.registry :focus-visible {outline:2px solid var(--ap-primary-2);outline-offset:2px}
+.registry svg {flex:none}
+.reg-title,.reg-actions,.reg-footer,.reg-footer nav,.reg-name a,.reg-project {display:flex;align-items:center}
 .reg-title {position:relative;gap:12px;margin:0 0 16px}
-.reg-title h1 {font-size:1.125rem;font-weight:600;line-height:1.75rem}
-.reg-emblem {display:grid;place-items:center;background:linear-gradient(135deg,var(--ap-primary,#0b3c5d),var(--ap-primary-2,#1d6fa5));color:#cfe3f3;width:40px;height:40px;border-radius:10px;flex:none}
-.reg-emblem svg {width:22px;height:25px}
+.reg-upload {margin-left:auto;white-space:nowrap}
 .reg-info {position:relative}
-.reg-info summary {list-style:none;display:grid;place-items:center;font:bold 15px Georgia,serif;width:28px;height:28px;color:var(--reg-soft);background:var(--reg-raised);border-radius:10px;cursor:pointer}
+.reg-info summary {list-style:none;display:grid;place-items:center;width:28px;height:28px;color:var(--reg-soft);background:var(--reg-raised);border-radius:10px;cursor:pointer}
 .reg-info summary::-webkit-details-marker {display:none}
-.reg-info>div {display:none;position:absolute;left:calc(100% + 13px);top:50%;transform:translateY(-50%);padding:14px 16px;gap:4px 13px;background:var(--reg-surface);border:1px solid var(--reg-line);border-radius:.75rem;box-shadow:0 10px 32px #0002;width:325px;z-index:8;font-size:13px;flex-wrap:wrap}
+.reg-info>div {display:none;position:absolute;left:calc(100% + 13px);top:50%;transform:translateY(-50%);padding:14px 16px;gap:4px 13px;box-shadow:0 10px 32px #0002;width:325px;z-index:8;flex-wrap:wrap}
 .reg-info[open]>div,.reg-info:hover>div,.reg-info:focus-within>div {display:flex}
 .reg-info>div:before {content:"";position:absolute;left:-7px;top:45%;width:12px;height:12px;background:inherit;border:inherit;border-width:0 0 1px 1px;transform:rotate(45deg)}
-.reg-upload {margin-left:auto;color:#fff;font-weight:600;white-space:nowrap;padding:6px 12px;background:linear-gradient(135deg,var(--ap-primary,#0b3c5d),var(--ap-primary-2,#1d6fa5));border-radius:.625rem;box-shadow:0 2px 6px #0b3c5d59}
-#registry-filters {display:grid;grid-template-columns:1fr 1fr 1.1fr 1.05fr 1.14fr auto;gap:12px;margin:0 0 16px}
-#registry-filters :is(select,button,a) {justify-content:center;min-width:0;height:38px;border-radius:.5rem;font:inherit;font-weight:400;color:var(--reg-ink);background-color:var(--reg-surface);border:1px solid #d1d5db;cursor:pointer}
-#registry-filters select {width:100%;appearance:none;padding:0 34px 0 14px;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'%3E%3Cpath fill='none' stroke='%238caede' stroke-width='2.3' stroke-linecap='round' d='M2 2l6 6 6-6'/%3E%3C/svg%3E");background-position:right 13px center;background-repeat:no-repeat}
-.reg-filter-actions {gap:8px;justify-content:flex-end}
-.reg-filter-actions>* {aspect-ratio:1;padding:0}
-.dark #registry-filters :is(select,button,a) {background-color:#374151;border-color:#4b5563}
-#registry-filters .reg-filter,.dark #registry-filters .reg-filter,.reg-footer a[aria-current] {color:white;background:var(--reg-blue);border-color:var(--reg-blue);box-shadow:0 2px 6px #0b3c5d59}
-.reg-reset svg {color:var(--reg-soft)}
-.registry-table,.reg-footer,[data-bulk-bar] {border-radius:.75rem;background:var(--reg-surface);border:1px solid var(--reg-line);overflow:auto}
-.registry-table table {width:100%;font:inherit;text-align:left;border-collapse:collapse;min-width:950px}
-.registry-table :is(th,td) {padding:9px clamp(7px,.8vw,14px);font-size:inherit;line-height:1.35;color:inherit}
-.registry-table thead th {height:44px;background:var(--reg-raised);font-weight:600;color:var(--reg-soft);white-space:nowrap}
-.registry-table tbody tr {border:0;border-top:1px solid color-mix(in srgb,var(--reg-line) 65%,transparent)}
-.registry-table tbody tr:nth-child(even) {background:#6b72800a}
-.registry-table tbody tr:is(:hover,:has(input:checked)) {background:#1d6fa514}
+#registry-filters {display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:12px;margin-bottom:16px}
+#registry-filters select {min-width:0;text-overflow:ellipsis;cursor:pointer}
+.registry-table {overflow:auto}
+.registry-table table {min-width:950px}
+.registry-table :is(th,td) {padding:.5rem clamp(7px,.8vw,14px)}
+.registry-table thead th {white-space:nowrap}
+.registry-table tbody tr:is(:hover,:has(input:checked)) {background:var(--ap-primary-soft)}
 .registry-table :is(td,th):first-child {text-align:center;width:5%}
 .registry-table :is(td,th):last-child {text-align:center}
-/* A single centered mark for both full and partial selection. */
-.registry-table input[type=checkbox] {width:18px;height:18px;border:1.5px solid #9ca3af;border-radius:6px;background:transparent;box-shadow:none}
-.registry-table input[type=checkbox]::before {content:none}
-.registry-table input[type=checkbox]:hover {border-color:var(--reg-blue);box-shadow:0 0 0 3px #1d6fa520}
-.registry-table input[type=checkbox]:is(:checked,:indeterminate) {background:var(--reg-blue);border-color:var(--reg-blue)}
-.registry-table input:checked::after {content:"";width:6px;height:11px;transform:translateY(-1px) rotate(45deg);border:solid white;border-width:0 2px 2px 0}
+/* Qisman tanlash belgisi ham katak markazida turadi. */
+.registry-table input:indeterminate {background:var(--ap-primary-2);border-color:transparent}
 .registry-table input:indeterminate::after {content:"";width:10px;height:2px;background:white;border-radius:2px}
-.reg-name {width:30%}
-.reg-name a {color:var(--reg-link);gap:13px;overflow-wrap:anywhere}
-.reg-name a:hover,.reg-version:hover,.reg-upload:hover {text-decoration:underline}
-.reg-name svg {color:#93c5fd;width:18px;height:21px}
+.reg-name a {gap:13px;overflow-wrap:anywhere}
+.reg-name svg {width:18px;height:21px}
 .reg-project {overflow-wrap:anywhere}
 .doc-folder {flex:none;color:var(--reg-soft)}
 .doc-folder svg {width:16px;height:16px}
-.reg-pill {display:inline-block;padding:2px 10px;background:#1d6fa5;border-radius:999px;color:white;font-size:.75rem;font-weight:500}
-.reg-pill.source {background:#7c5cd6}
-.reg-pill[data-code=KR],.reg-pill[data-code=GEOLOGY] {background:#159a6b}
-.reg-pill[data-code=OV] {background:#0b3c5d}
 .reg-version,.registry-table td:nth-child(7) {white-space:nowrap}
-.reg-status {display:inline-flex;align-items:center;gap:6px;line-height:1.35}
-.reg-status:before {content:"";flex:none;width:8px;height:8px;background:#879fce;border-radius:50%}
-.reg-status[data-state=review]:before {background:#ffa722}
-.reg-status[data-state=approved]:before {background:#09bec1}
-.reg-status[data-state=rejected]:before {background:#ff395b}
-.reg-status[data-state=archived]:before {background:#9122dc}
 .reg-actions {gap:10px;justify-content:center}
-.reg-actions>* {height:30px;width:32px;justify-content:center;border-radius:.5rem;color:white;cursor:pointer}
-.reg-tg {background:linear-gradient(135deg,#1d6fa5,#0b3c5d)}
-.reg-delete {background:#dc2626}
-.reg-actions>*:hover,#registry-filters :is(select,button,a):hover,.reg-footer a[href]:hover {filter:brightness(1.14);box-shadow:0 0 0 1px #1d6fa585}
+.reg-actions>* {height:32px;width:32px}
 .reg-footer {justify-content:space-between;color:var(--reg-soft);margin-top:16px;padding:10px 16px;gap:12px;flex-wrap:wrap}
-.reg-footer nav {gap:10px}
-.reg-footer a {display:grid;place-items:center;border-radius:.5rem;background:var(--reg-raised);width:32px;height:32px;font-weight:600}
-.reg-footer a[aria-label] {font-size:18px}
+.reg-footer nav {gap:10px;flex-wrap:wrap}
+.reg-footer a {min-width:32px;padding-inline:6px}
 .reg-footer a[aria-disabled] {opacity:.65}
-[data-bulk-bar] {display:flex;align-items:center;gap:16px;padding:10px 14px;margin-bottom:12px;overflow:visible}
+[data-bulk-bar] {display:flex;align-items:center;gap:16px;padding:10px 14px;margin-bottom:12px}
 [data-bulk-bar][hidden] {display:none}
-.bulk-count,.bulk-actions,[data-bulk-bar] button {display:flex;align-items:center;gap:8px}
+.bulk-count,.bulk-actions {display:flex;align-items:center;gap:8px}
 .bulk-count {font-weight:500;color:var(--reg-soft)}
-.bulk-count strong {display:grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:8px;background:#1d6fa522;color:var(--reg-link);font-weight:600}
 .bulk-actions {padding-left:16px;border-left:1px solid var(--reg-line);flex-wrap:wrap}
-[data-bulk-bar] button {justify-content:center;font-size:14px;font-weight:500;height:34px;padding:0 12px;border:1px solid var(--reg-line);border-radius:.5rem;color:var(--reg-ink);background:var(--reg-raised);transition:background .15s,border-color .15s;cursor:pointer}
 [data-bulk-bar] svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-[data-bulk-bar] button:hover {border-color:var(--reg-blue)}
-[data-bulk-bar] [data-send-selected] {background:var(--reg-blue);border-color:var(--reg-blue);color:white}
-[data-bulk-bar] [data-send-selected]:hover {background:#0b3c5d}
-[data-bulk-bar] [name=delete_selected] {background:#fa416610;border-color:#fa416639;color:#bc2343}
-.dark [data-bulk-bar] [name=delete_selected] {color:#ff859a}
-[data-bulk-bar] [name=delete_selected]:hover {background:#fa416621;border-color:#fa416680}
-[data-bulk-bar] [data-clear-selection] {margin-left:auto;padding:0;width:34px;height:34px;background:transparent;color:var(--reg-soft);border-color:transparent}
-[data-bulk-bar] [data-clear-selection]:hover {background:var(--reg-raised)}
+[data-clear-selection] {margin-left:auto;padding:0;width:34px;height:34px}
 @container (max-width:740px) {
   [data-bulk-bar] {flex-wrap:wrap;gap:8px;padding:10px 12px}
   .bulk-actions {order:3;width:100%;padding:0;border:0}
-  .bulk-actions button {flex:1 1 auto;padding:0 9px;font-size:13px}
+  .bulk-actions button {flex:1 1 auto}
 }
 @container (max-width:490px) {
   .bulk-actions [data-send-selected] {order:-1;flex-basis:100%}
 }
-#reg-send {background:var(--reg-surface);color:var(--reg-ink);padding:24px;border:1px solid var(--reg-line);width:min(420px,95vw);border-radius:.75rem;margin:auto}
+#reg-send {color:inherit;padding:24px;width:min(420px,95vw);margin:auto}
 #reg-send::backdrop {background:#050c1ca8}
-#reg-send h2 {font-size:1.125rem;font-weight:600;margin:0 0 16px}
+#reg-send h2 {margin:0 0 16px}
 .reg-send-close {float:right;color:var(--reg-soft);padding:2px 6px}
 #reg-send [data-send-files] {list-style:none;max-height:32vh;overflow:auto;border-radius:10px;background:var(--reg-raised)}
 #reg-send li {padding:10px 14px;overflow-wrap:anywhere}
@@ -126,45 +85,13 @@ header:has(.registry-search) {gap:18px}
 @container (max-width:620px) {
   #registry-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
   .reg-title {gap:8px;flex-wrap:wrap}
-  .reg-emblem {height:40px;width:40px;border-radius:10px;margin:0}
-  .reg-emblem svg {width:23px}
-  .reg-upload {padding:8px}
   .reg-footer {justify-content:center}
 }
-@media(max-width:900px) {
-  header:has(.registry-search) {flex-wrap:wrap;gap:10px}
-  .registry-search {order:3;flex:1 0 100%;height:40px;max-width:none}
-}
-
-
-.reg-brand,.reg-profile summary {display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600;color:var(--reg-ink)}
-.reg-brand {margin-right:clamp(0px,2vw,48px)}
-.reg-profile {position:relative}
-.reg-profile summary {cursor:pointer;background:var(--reg-raised);border-radius:18px;padding:4px 12px 4px 5px;list-style:none;color:var(--reg-soft)}
-.reg-profile summary span {display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--reg-blue);font-size:14px;color:white}
-.reg-profile>div {position:absolute;right:0;top:110%;padding:12px;background:var(--reg-surface);box-shadow:0 8px 25px #0003;z-index:10;border:1px solid var(--reg-line);border-radius:14px}
-.reg-profile .btn {width:100%}
-header:has(.registry-search) [data-bell-toggle] {color:var(--reg-soft)}
-header:has(.registry-search) .ap-header-right {gap:clamp(8px,1.6vw,32px)}
-.registry-table thead th {text-transform:none;letter-spacing:normal;font-weight:500}
-.registry-table td {padding-block:7px}
 .registry-table td:nth-child(3) {width:13%}
 .registry-table td:nth-child(4) {width:10%}
 .registry-table td:nth-child(8) {width:12%}
 .registry-table .reg-name {width:29%}
-@media(max-width:650px) {
-  .reg-brand span {display:none}
-  .reg-brand {margin:0}
-  .reg-brand img {width:28px}
-  header:has(.registry-search) .ap-header-right {gap:4px}
-  header:has(.registry-search) .ap-header-right .btn {padding:6px}
-  header:has(.registry-search) [data-bell-dropdown] {position:fixed;top:62px;right:10px;max-width:94vw}
-  .reg-profile summary {padding:0;gap:0;font-size:0}
-  .reg-profile summary span {width:32px;height:32px;font-size:12px}
-}
-
 .reg-mobile {display:none}
-.reg-upload {gap:5px}
 @container (max-width:720px) {
   .registry-table table,.registry-table thead,.registry-table tbody {display:block;min-width:0;width:100%}
   .registry-table thead tr {display:flex;background:var(--reg-raised);align-items:center}
@@ -177,18 +104,15 @@ header:has(.registry-search) .ap-header-right {gap:clamp(8px,1.6vw,32px)}
   .registry-table tbody tr td:nth-child(odd):not(:first-child) {grid-column:2}
   .registry-table tbody tr .reg-name {grid-column:2/-1}
   .registry-table tbody tr td:last-child {grid-column:2/-1}
-  .reg-name a {gap:7px;font-size:14px;font-weight:600}
+  .reg-name a {gap:7px}
   .reg-name svg {display:none}
-  .registry-table [data-label]::before {content:attr(data-label);display:block;color:var(--reg-soft);font-size:11px;margin-bottom:3px}
+  .registry-table [data-label]::before {content:attr(data-label);display:block;color:var(--reg-soft);font-size:var(--text-xs);margin-bottom:3px}
   .reg-actions {justify-content:flex-end}
   .reg-actions>* {width:39px;height:36px}
-  .reg-footer nav {gap:6px;flex-wrap:wrap}
-  .reg-footer a {width:31px;height:33px}
+  .reg-footer nav {gap:6px}
 }
 @container (max-width:460px) {
   .reg-upload span {display:none}
-  .reg-upload {font-size:19px;padding:0;justify-content:center;width:35px;height:35px}
-  .reg-title h1 {font-size:clamp(15px,5cqw,20px)}
+  .reg-upload {padding:0;min-width:35px;height:35px}
   .reg-title {gap:6px}
-  .reg-emblem {width:34px;height:35px}
 }

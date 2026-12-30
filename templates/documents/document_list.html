@@ -11,20 +11,19 @@
     <path stroke="#154598" stroke-width="1.8" stroke-linecap="round" d="M7 14h10M7 19h8"/>
   </symbol>
 </svg>
-<section class="registry">
+<section class="registry text-sm">
   <div class="reg-title">
-    <span class="reg-emblem"><svg width="34" height="39"><use href="#reg-file"/></svg></span>
-    <h1>{% if lang == "ru" %}Реестр документов{% else %}Hujjatlar reyestri{% endif %}</h1>
+    <h1 class="text-lg font-semibold">{% if lang == "ru" %}Реестр документов{% else %}Hujjatlar reyestri{% endif %}</h1>
     <details class="reg-info">
-      <summary aria-label="{% trans 'Total' %}">i</summary>
-      <div><b>{% trans "Total" %}: {{ total }}</b>
-        {% for value,label in statuses %}<span class="reg-status" data-state="{{ value }}">{{ label }}: {{ status_counts|get_item:value|default:0 }}</span>{% endfor %}
+      <summary class="font-semibold" aria-label="{% trans 'Total' %}">i</summary>
+      <div class="card"><b>{% trans "Total" %}: {{ total }}</b>
+        {% for value,label in statuses %}<span class="{{ value|document_status_badge }}">{{ label }}: {{ status_counts|get_item:value|default:0 }}</span>{% endfor %}
       </div>
     </details>
-    <a data-panel href="{% url 'documents:upload' %}" class="reg-upload" aria-label="{% trans 'Upload' %}">＋<span>{% trans "Upload" %}</span></a>
+    <a data-panel href="{% url 'documents:upload' %}" class="reg-upload btn btn-primary btn-sm" aria-label="{% trans 'Upload' %}">＋<span>{% trans "Upload" %}</span></a>
   </div>
   <form method="get" id="registry-filters">
-    <select name="project" onchange="this.form.sub_object.value = ''; syncObjects(this.value)" class="field-input w-auto" aria-label="{% trans 'Project' %}">
+    <select name="project" onchange="this.form.sub_object.value = ''; syncObjects(this.value)" class="field-input" aria-label="{% trans 'Project' %}">
       <option value="">{% trans "Project" %}</option>
       {% for project in projects %}
         <option value="{{ project.pk }}" {% if filters.project == project.pk|stringformat:"s" %}selected{% endif %}>{{ project.name }}</option>
@@ -32,7 +31,7 @@
     </select>
     {% comment %} Filtr nomlari jadval ustunlari bilan bir xil: Объект → Дисциплина. «Исходные данные» — obyektlar
        ro'yxatida, uning turlari (АПЗ, Геология...) — disciplinalar ichida. {% endcomment %}
-    <select name="sub_object" class="field-input w-auto" aria-label="{% trans 'Object' %}">
+    <select name="sub_object" class="field-input" aria-label="{% trans 'Object' %}">
       <option value="">{% trans "Object" %}</option>
       <option value="source" {% if filters.sub_object == "source" %}selected{% endif %}>{% trans "Source data" %}</option>
       {% regroup sub_objects by project as so_groups %}
@@ -44,7 +43,7 @@
         </optgroup>
       {% endfor %}
     </select>
-    <select name="discipline" class="field-input w-auto" aria-label="{% trans 'Discipline' %}">
+    <select name="discipline" class="field-input" aria-label="{% trans 'Discipline' %}">
       <option value="">{% trans "Discipline" %}</option>
       {% for d in disciplines %}
         <option value="{{ d.pk }}" {% if filters.discipline == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.code }} · {{ d.name }}</option>
@@ -57,50 +56,45 @@
         {% endfor %}
       </optgroup>
     </select>
-    <select name="kind" class="field-input w-auto" aria-label="{% trans 'File type' %}">
+    <select name="kind" class="field-input" aria-label="{% trans 'File type' %}">
       <option value="">{% trans "File type" %}</option>
       {% for value, label in file_kinds %}
         <option value="{{ value }}" {% if value == filters.kind %}selected{% endif %}>{{ label }}</option>
       {% endfor %}
     </select>
-    <select name="status" class="field-input w-auto" aria-label="{% trans 'Status' %}">
+    <select name="status" class="field-input" aria-label="{% trans 'Status' %}">
       <option value="">{% trans "Status" %}</option>
       {% for value, label in statuses %}
         <option value="{{ value }}" {% if value == filters.status %}selected{% endif %}>{{ label }}</option>
       {% endfor %}
     </select>
-    <div class="reg-filter-actions">
-      <button type="submit" class="reg-filter" title="{% trans 'Filter' %}" aria-label="{% trans 'Filter' %}">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20l-8 9v8l-4-2v-6Z"/></svg>
-      </button>
-      <a class="reg-reset" href="{% url 'documents:list' %}" title="{% trans 'Reset' %}" aria-label="{% trans 'Reset' %}">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 0 5"/></svg>
-      </a>
+    <div class="flex items-center justify-end gap-2">
+      {% include "partials/filter_actions.html" %}
     </div>
   </form>
 <form method="post" id="bulk-form">
   {% csrf_token %}
-  <div data-bulk-bar hidden>
-    <span class="bulk-count" aria-live="polite">{% trans "Selected" %} <strong data-bulk-count>0</strong></span>
+  <div data-bulk-bar class="card" hidden>
+    <span class="bulk-count" aria-live="polite">{% trans "Selected" %} <strong class="badge badge-info" data-bulk-count>0</strong></span>
     <div class="bulk-actions">
-      <button type="button" onclick="submitBulkGet()" title="{% trans 'One file is downloaded as is, several files as a ZIP' %}">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="submitBulkGet()" title="{% trans 'One file is downloaded as is, several files as a ZIP' %}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
         {% trans "Download" %}
       </button>
-      <button type="button" data-send-selected title="{% trans 'One file is sent as is, several files as a ZIP' %}">
+      <button type="button" data-send-selected class="btn btn-primary btn-sm" title="{% trans 'One file is sent as is, several files as a ZIP' %}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-4 18-7-5-4 3 1-6-5-3 19-7ZM7 13l14-10M10 16l-3-3"/></svg>
         {% trans "Send to Telegram" %}
       </button>
-      <button type="submit" name="delete_selected" value="1" onclick="return confirm('{% trans "Delete selected documents?" %}')">
+      <button type="submit" class="btn btn-danger btn-sm" name="delete_selected" value="1" onclick="return confirm('{% trans "Delete selected documents?" %}')">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
         {% trans "Delete" %}
       </button>
     </div>
-    <button type="button" data-clear-selection aria-label="{% trans 'Reset' %}" title="{% trans 'Reset' %}">
+    <button type="button" class="btn btn-ghost btn-sm" data-clear-selection aria-label="{% trans 'Reset' %}" title="{% trans 'Reset' %}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
     </button>
   </div>
-  <div class="registry-table">
+  <div class="registry-table card">
     <table class="w-full text-left text-sm">
       <thead class="border-b border-gray-200 text-gray-500 dark:border-gray-700 dark:text-gray-400">
         <tr>
@@ -117,7 +111,7 @@
         {% for document in page_obj %}
           <tr class="border-b border-gray-100 dark:border-gray-700">
             <td class="px-3 py-2"><input type="checkbox" aria-label="{{ document.name }}" class="doc-checkbox" name="selected" value="{{ document.pk }}" onchange="updateBulkBar()"></td>
-            <td class="reg-name"><a title="{{ document.name }} · {{ document.uploaded_by.get_short_name }}" href="{% url 'documents:detail' document.pk %}" class="text-blue-600 hover:underline dark:text-blue-400"><svg width="24" height="28" aria-hidden="true"><use href="#reg-file"/></svg><span>{{ document.name }}</span></a></td>
+            <td class="reg-name"><a title="{{ document.name }} · {{ document.uploaded_by.get_short_name }}" href="{% url 'documents:detail' document.pk %}" class="flex items-center text-blue-600 hover:underline dark:text-blue-400"><svg width="24" height="28" aria-hidden="true"><use href="#reg-file"/></svg><span>{{ document.name }}</span></a></td>
             <td data-label="{% trans 'Project' %}"><div class="reg-project">
               {% if document.drive_folder_id %}
                 <a href="{{ document.drive_folder_id|drive_folder_url }}" target="_blank" rel="noopener" class="doc-folder mr-2" title="{% trans 'Open the folder in Google Drive' %}" aria-label="{% trans 'Open the folder in Google Drive' %}">
@@ -136,23 +130,23 @@
               {% else %}<span class="text-gray-400 dark:text-gray-500">—</span>{% endif %}
             </td>
             <td data-label="{% trans 'Discipline' %}">
-              {% if s %}<span class="reg-pill" data-code="{{ s.discipline.code }}" title="{{ s.discipline.name }}">{{ s.discipline.code }}</span>
-              {% elif document.doc_type|source_type_label %}<span class="reg-pill source" data-code="{{ document.doc_type }}">{{ document.doc_type|source_type_label }}</span>
+              {% if s %}<span class="badge badge-info" title="{{ s.discipline.name }}">{{ s.discipline.code }}</span>
+              {% elif document.doc_type|source_type_label %}<span class="badge badge-purple">{{ document.doc_type|source_type_label }}</span>
               {% else %}<span class="text-gray-400 dark:text-gray-500">—</span>{% endif %}
             </td>
             {% endwith %}
-            <td data-label="{% trans 'Version' %}">{% if document.file %}<a class="reg-version" title="{% trans 'Download' %}" href="{% url 'documents:download' document.pk %}" download>v{{ document.version }} ↓</a>{% else %}v{{ document.version }}{% endif %}</td>
+            <td data-label="{% trans 'Version' %}">{% if document.file %}<a class="reg-version text-blue-600 hover:underline dark:text-blue-400" title="{% trans 'Download' %}" href="{% url 'documents:download' document.pk %}" download>v{{ document.version }} ↓</a>{% else %}v{{ document.version }}{% endif %}</td>
             <td data-label="{% trans 'Size' %}">{{ document.file_size|filesizeformat_short }}</td>
 
-            <td data-label="{% trans 'Status' %}"><span class="reg-status" data-state="{{ document.status }}">{{ document.get_status_display }}</span></td>
+            <td data-label="{% trans 'Status' %}"><span class="{{ document.status|document_status_badge }}">{{ document.get_status_display }}</span></td>
             <td><div class="reg-actions">
               {% if document.file %}
-              <button type="button" class="reg-tg" data-send="{{ document.pk }}" data-name="{{ document.name }}" title="{% trans 'Send to Telegram' %}" aria-label="{% trans 'Send to Telegram' %}">
+              <button type="button" class="btn btn-primary" data-send="{{ document.pk }}" data-name="{{ document.name }}" title="{% trans 'Send to Telegram' %}" aria-label="{% trans 'Send to Telegram' %}">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M22 3 18 21 11 16 7 19 8 14 18 6 6 13 1 11Z"/></svg>
               </button>
               {% endif %}
               {% if document.can_delete %}
-              <a class="reg-delete" href="{% url 'documents:delete' document.pk %}" title="{% trans 'Delete' %}" aria-label="{% trans 'Delete' %}">
+              <a class="btn btn-danger" href="{% url 'documents:delete' document.pk %}" title="{% trans 'Delete' %}" aria-label="{% trans 'Delete' %}">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
               </a>
               {% endif %}
@@ -167,19 +161,19 @@
   </div>
 </form>
 
-<div class="reg-footer">
+<div class="reg-footer card">
   <span>{% if lang == "ru" %}Показано {{ page_obj.start_index }}–{{ page_obj.end_index }} из {{ filtered_total }} документов{% else %}{{ filtered_total }} ta hujjatdan {{ page_obj.start_index }}–{{ page_obj.end_index }}{% endif %}</span>
   <nav aria-label="{% trans 'Documents' %}">
-    <a aria-label="{% trans 'Previous' %}" {% if page_obj.has_previous %}href="{% querystring page=page_obj.previous_page_number %}"{% else %}aria-disabled="true"{% endif %}>‹</a>
+    <a class="btn btn-secondary btn-sm" aria-label="{% trans 'Previous' %}" {% if page_obj.has_previous %}href="{% querystring page=page_obj.previous_page_number %}"{% else %}aria-disabled="true"{% endif %}>‹</a>
     {% for n in page_numbers %}
-      {% if n == page_obj.paginator.ELLIPSIS %}<span>{{ n }}</span>{% else %}<a href="{% querystring page=n %}" {% if n == page_obj.number %}aria-current="page"{% endif %}>{{ n }}</a>{% endif %}
+      {% if n == page_obj.paginator.ELLIPSIS %}<span>{{ n }}</span>{% else %}<a class="btn btn-sm {% if n == page_obj.number %}btn-primary{% else %}btn-secondary{% endif %}" href="{% querystring page=n %}" {% if n == page_obj.number %}aria-current="page"{% endif %}>{{ n }}</a>{% endif %}
     {% endfor %}
-    <a aria-label="{% trans 'Next' %}" {% if page_obj.has_next %}href="{% querystring page=page_obj.next_page_number %}"{% else %}aria-disabled="true"{% endif %}>›</a>
+    <a class="btn btn-secondary btn-sm" aria-label="{% trans 'Next' %}" {% if page_obj.has_next %}href="{% querystring page=page_obj.next_page_number %}"{% else %}aria-disabled="true"{% endif %}>›</a>
   </nav>
 </div>
-<dialog id="reg-send" aria-labelledby="reg-send-title">
+<dialog id="reg-send" class="card" aria-labelledby="reg-send-title">
   <button type="button" class="reg-send-close" onclick="this.closest('dialog').close()" aria-label="{% trans 'Close' %}">✕</button>
-  <h2 id="reg-send-title">{% trans "Send to Telegram" %}</h2>
+  <h2 id="reg-send-title" class="text-lg font-semibold">{% trans "Send to Telegram" %}</h2>
   <form method="post">
     {% csrf_token %}
     <ul data-send-files></ul>
@@ -229,9 +223,8 @@ function syncObjects(id) {
   });
 }
 document.addEventListener("click", event => {
-  document.querySelectorAll(".reg-info[open],.reg-profile[open]").forEach(menu => {
-    if (!menu.contains(event.target)) menu.open = false;
-  });
+  const menu = document.querySelector(".reg-info");
+  if (!menu.contains(event.target)) menu.open = false;
 });
 syncObjects(document.querySelector("#registry-filters [name=project]").value);
 function openSendDialog(files, missing = false) {

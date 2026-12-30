@@ -251,7 +251,7 @@ def decide(user, data, lang="uz"):
     return Reply(t("ag.signed", lang, name=document.name))
 
 
-def contract_preview(user, brief):
+def contract_preview(user, brief, *, project_id=None):
     """Taklifdagi ma’lumotlarni saqlangan versiyadan olamiz, modelga yubormaymiz."""
     from apps.pult import inquiries
     from apps.pult.models import CommercialRequest
@@ -262,7 +262,10 @@ def contract_preview(user, brief):
     if not match:
         return None
     inquiries.require_requests(user)
-    req = CommercialRequest.objects.filter(number=match[0].upper(), status=CommercialRequest.Status.WON).first()
+    requests = CommercialRequest.objects.filter(number=match[0].upper(), status=CommercialRequest.Status.WON)
+    if project_id:
+        requests = requests.filter(project_id=project_id)
+    req = requests.first()
     offer = req.offers.first() if req else None
     if not offer:
         raise ValueError("Для договора нужен выигранный запрос с утверждённым ТКП.")

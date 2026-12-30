@@ -63,14 +63,15 @@ def project_name(text):
     return match[1].strip(' «»"') if match else "[Loyiha nomi]"
 
 
-def schedule(text, today):
+def schedule(text, today, *, project=None):
     number = re.search(r"(\d+)\s*ta\s+(?:vazifa|topshiriq)", text, re.I)
     span = re.search(r"(\d+)\s*kun", text, re.I)
     names = re.split(r"[,.]\s*|\s+va\s+", text.partition(":")[2].split(".")[0].strip(), flags=re.I)
     if not number or not span or not 1 <= int(span[1]) <= 365 or len(names) != int(number[1]) or not all(names):
         raise ValueError("Vazifalar soni, ikki nuqtadan keyin nomlari va kunlar sonini kiriting.")
     days = int(span[1])
-    lines = [f"{project_name(text)} · {days} kunlik reja (bugundan)"]
+    name = project.name if project else project_name(text)
+    lines = [f"{name} · {days} kunlik reja (bugundan)"]
     for i, name in enumerate(names):
         start = today + timedelta(days=i * days // len(names))
         end = today + timedelta(days=max(i * days // len(names), (i + 1) * days // len(names) - 1))
@@ -80,8 +81,8 @@ def schedule(text, today):
     return "\n".join(lines)
 
 
-def letter(text):
-    project = project_name(text)
+def letter(text, *, project=None):
+    project = project.name if project else project_name(text)
     return (f"Buyurtmachiga · {project}\nMavzu: loyiha hujjatlarini kelishish\n\n"
             "Hurmatli buyurtmachi!\n\n"
             f"«{project}» loyihasi bo‘yicha tayyorlangan loyiha hujjatlarini ko‘rib chiqib, "
@@ -158,7 +159,7 @@ def translate(text):
     return "\n".join(rows), missing
 
 
-def search_archive(user, text):
+def search_archive(user, text, *, project=None):
     s = normalize(text)
     count = re.search(r"(\d+)\s*(?:ta|dona)", s)
     limit = max(1, min(int(count[1]), 50)) if count else 5
@@ -171,6 +172,8 @@ def search_archive(user, text):
                 "газоснаб", "газопровод", "газ та", "газ тар", "gas supply", "gas pipeline"]
     docs = Document.objects.filter(project__in=visible_projects_for(user)).select_related(
         "project", "section__discipline", "section__sub_object").order_by("-updated_at", "pk")
+    if project:
+        docs = docs.filter(project=project)
     found = []
     for doc in docs.iterator():
         section = doc.section
@@ -186,12 +189,14 @@ def search_archive(user, text):
     return found
 
 
-def performance(user, today, days):
+def performance(user, today, days, *, project=None):
     start = today - timedelta(days=days-1)
     rows = {}
     tasks = Task.objects.filter(project__in=visible_projects_for(user), created_at__date__lte=today).exclude(
         workflow__status__in=[WorkflowStatus.CANCELLED, WorkflowStatus.DRAFT]
     ).select_related("workflow", "assignee", "project")
+    if project:
+        tasks = tasks.filter(project=project)
     estimated = False
     for task in tasks:
         wf = getattr(task, "workflow", None)
@@ -230,9 +235,11 @@ def performance(user, today, days):
     return "\n".join(lines + details)
 
 
-def overview(user, today):
+def overview(user, today, *, project=None):
     projects = visible_projects_for(user)
-    lines = [f"Rahbar hisoboti · {today:%d.%m.%Y}", performance(user, today, 1)]
+    if project:
+        projects = projects.filter(pk=project.pk)
+    lines = [f"Rahbar hisoboti · {today:%d.%m.%Y}", performance(user, today, 1, project=project)]
     amounts = defaultdict(lambda: defaultdict(Decimal))
     posted = FinancialRecord.objects.filter(project__in=projects).exclude(status=RecordStatus.CANCELLED)
     totals = posted.order_by().values_list("currency", "status", "date", "type").annotate(total=Sum("amount"))
